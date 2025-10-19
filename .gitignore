@@ -5,6 +5,7 @@
 /vendor
 .env
 .env.backup
+.env.production
 .phpunit.result.cache
 docker-compose.override.yml
 Homestead.json
@@ -13,3 +14,92 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+
+# Database files
+*.sql
+*.sqlite
+*.db
+exsghs_segh_student_Registration.sql
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Log files
+*.log
+laravel.log
+
+# Backup files
+*.backup
+*.bak
+*.tmp
+
+# Cache and temporary files
+/bootstrap/cache/*.php
+/storage/app/*
+!/storage/app/.gitkeep
+/storage/framework/cache/*
+!/storage/framework/cache/.gitkeep
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitkeep
+/storage/framework/views/*
+!/storage/framework/views/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+
+# Uploads and user content
+/public/uploads/*
+/public/Uploads/*
+/public/storage/*
+/Uploads/*
+
+# Compiled assets
+/public/mix-manifest.json
+/public/css/app.css
+/public/js/app.js
+
+# Package manager files
+package-lock.json
+yarn.lock
+
+# Testing
+/coverage
+/.nyc_output
+
+# Local configuration
+.vagrant
+/.vagrant
+auth.json
+
+# Deployment files
+deploy.php
+/public_html
+
+# SSL certificates
+*.pem
+*.key
+*.crt
+
+# Archive files
+*.zip
+*.tar.gz
+*.rar
+
+# Documentation build
+/docs/_build/
+
+# Local environment variables
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE specific files
+*.swp
+*.swo
+*~
