@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Generator</title>
+    <style>
+        body {
+            margin: 0px;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .main {
+            width: 640px;
+            height: 1004px;
+            margin: 0 auto;
+        }
+
+        .bg {
+            background: url("{{ 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('idcard/bg.png'))) }}");
+            background-size: cover;
+            width: 100%;
+            height: 100%;
+        }
+
+        .profile-photo {
+            text-align: center;
+            padding-top: 100px;
+        }
+
+        .profile-photo img {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+        }
+
+        .batch {
+            position: absolute;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 100px;
+            color: red;
+            -moz-transform: rotate(-90deg);
+            -o-transform: rotate(-90deg);
+            -webkit-transform: rotate(-90deg);
+            margin-top: 100px;
+            margin-left: -10px;
+        }
+
+        .title {
+            text-align: center;
+            margin-top: 120px;
+            margin-bottom: 30px;
+        }
+
+        .name {
+            margin: 0;
+            text-align: center;
+            font-size: 33px;
+            text-transform: uppercase;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .qr {
+            text-align: center;
+            margin: 0 auto;
+        }
+
+        .qr img {
+            width: 100px;
+            height: 100px;
+            border-radius: 2%;
+        }
+
+        .member-info {
+            margin-top: 30px;
+            margin-left: 400px;
+        }
+
+        .member-info p {
+            text-align: left;
+            margin: 0;
+            padding: 6px 0;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 21px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main">
+        <div class="bg">
+            <div class="profile-photo">
+                <div class="batch">
+                    {{ $student->Batch ?? '' }}
+                </div>
+                @if ($student->FilePath)
+                    <img src="{{ 'data:image/png;base64,' . base64_encode(file_get_contents(asset('Uploads/' . $student->FilePath))) }}" />
+                @else
+                    <img src="{{ 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('idcard/no-image.png'))) }}" />
+                @endif
+            </div>
+            <div class="title">
+                <h1 class="name">{{ $student->FullName ?? '' }}</h1>
+            </div>
+            <div class="qr">
+                {{-- <img src="{{ 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('idcard/qr.png'))) }}" /> --}}
+                @php
+                    $FullName = $student->FullName ?? '';
+                    $Batch = $student->Batch ?? '';
+                    $PhoneNumber = $student->PhoneNumber ?? '';
+                    $BloodGroup = $student->BloodGroup ?? '';
+                    $Profession = $student->Profession ?? '';
+                    $UserId = $student->UserId ?? '';
+                    $qr = 'Name: ' . $FullName . ', ' . 'Batch: ' . $Batch . ', ' . 'Phone: ' . $PhoneNumber . ', ' . 'BloodGroup: ' . $BloodGroup . ', ' . 'Profession: ' . $Profession . ', ' . 'UserId: ' . $UserId;
+                @endphp
+                <img src="data:image/png;base64,{{ DNS2D::getBarcodePNG($qr, 'QRCODE') }}" alt="QR">
+            </div>
+            <div class="member-info">
+                <p>{{ $student->UserId ?? '' }}</p>
+                <p>{{ $student->PhoneNumber ?? '' }}</p>
+                <p>{{ $student->BloodGroup ?? '' }}</p>
+                <p>{{ $student->Profession ?? '' }}</p>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
