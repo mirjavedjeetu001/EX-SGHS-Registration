@@ -14,7 +14,7 @@ class PublicController extends Controller
 {
     public function batchwise_chart()
     {
-        $result = DB::select(DB::raw("SELECT Batch,count(*) as Total from students where students.status = 1 group by Batch ORDER BY Batch DESC "));
+        $result = DB::select("SELECT Batch, count(*) as Total FROM students WHERE students.status = 1 GROUP BY Batch ORDER BY Batch DESC");
         // $data = "";
         // foreach($result as $val){
 

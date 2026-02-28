@@ -117,7 +117,7 @@
                     $UserId = $student->UserId ?? '';
                     $qr = 'Name: ' . $FullName . ', ' . 'Batch: ' . $Batch . ', ' . 'Phone: ' . $PhoneNumber . ', ' . 'BloodGroup: ' . $BloodGroup . ', ' . 'Profession: ' . $Profession . ', ' . 'UserId: ' . $UserId;
                 @endphp
-                <img src="data:image/png;base64,{{ DNS2D::getBarcodePNG($qr, 'QRCODE') }}" alt="QR">
+                <img src="data:image/png;base64,{!! base64_encode(QrCode::format('png')->size(120)->generate($qr)) !!}" alt="QR">
             </div>
             <div class="member-info">
                 <p>{{ $student->UserId ?? '' }}</p>

@@ -1,109 +1,75 @@
 @extends('Home.app')
-@section('title')
-    My Profile | Donation Report
-@endsection
+@section('title') Donation Report @endsection
 @section('content')
-<div class="container">
-    <div class="row row-xs mg-b-25">
-        <div class="package-buttons w-100 pd-l-5 pd-r-10 pd-b-15 pd-t-15 bg-light border-bottom">
-                <div class="d-flex w-100 align-items-center">
-                    <div class="container-fluid">
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('user_dashboard') }}">Profile</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('admin_list') }}">Admin List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_list') }}">BR List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('batchmates') }}">My Batchmates</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('member_list') }}">All Members</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('registration_copy') }}">Member Card</a>&nbsp;&nbsp;&nbsp;
-                        @if($loginginfo->br_status != NULL or 0)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_panel') }}">BR Dashboard</a>&nbsp;&nbsp;&nbsp;
-                        @endif
-                         @if($loginginfo->br_status == 2)
-                       <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('manage_member_view') }}">Admin Dashboard</a>
-                         @endif
-                           
-                    </div>
-                </div>
-            </div>
-        </div>
+@push('header')
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.3.6/css/buttons.dataTables.min.css">
+@endpush
 
-        
-        </h5><br/><br/><br/>
-        @if ($errors->any())
-        <div class="alert alert-danger">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-        @endif
-        @if(session('success'))
-        <div class="alert alert-success">
-            {{session('success')}}
-        </div>
-        @endif
-        @if(session('fail'))
-        <div class="alert alert-danger">
-            {{session('fail')}}
-        </div>
-        @endif
-        
-        <div class="pull-left">
-            <label style="font-weight:bold">Total Donation :</label>
-            <span style="font-weight:bold">{{ $total_donation }}</span>
-        </div><br><br><br><br>
+@include('StudentRegistration._member_nav')
 
-        
-        <div class="container">
-            
-          <div style="overflow-x: auto">
-          <table id="example" class="table table-bordered" style="">
+<div class="max-w-7xl mx-auto px-4 pb-10">
+    @if ($errors->any())
+    <div class="alert-error mb-4"><ul class="list-disc pl-5 space-y-1">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+    @endif
+    @if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+    @if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
 
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Batch</th>
-                <th>Name</th>
-                <th>Number</th>
-                <th>Email</th>
-                <th>Category</th>
-                <th>Donation Amount</th>
-                <th>Remarks</th>
-            </tr>
-        </thead>
-        <tbody>
-            @php
-            $sl=1;
-            @endphp
-            @foreach($all_donation as $donations)
-            <tr>
-                <td>{{ $sl++ }}</td>
-                <td>{{ $donations->batch }}</td>
-                <td>{{ $donations->name }}</td>
-                <td>{{ $donations->phone }}</td>
-                <td>{{ $donations->email }}</td>
-                <td>{{ $donations->category }}</td>
-                <td>{{ $donations->donation_amount }}</td>
-                <td>{{ $donations->remarks }}</td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="page-title">Donation Report</h1>
+            <p class="page-subtitle">Total Donation: <span class="font-bold text-green-700">৳{{ $total_donation }}</span></p>
+        </div>
     </div>
+
+    <div class="card">
+        <div class="card-body overflow-x-auto">
+            <table id="dataTable" class="table-auto w-full">
+                <thead>
+                    <tr class="bg-gray-50">
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Batch</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Name</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Phone</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Email</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Category</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Remarks</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @php $sl=1; @endphp
+                    @foreach($all_donation as $donations)
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ $sl++ }}</td>
+                        <td class="px-4 py-3"><span class="badge-blue">{{ $donations->batch }}</span></td>
+                        <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $donations->name }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ $donations->phone }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ $donations->email }}</td>
+                        <td class="px-4 py-3"><span class="badge-green">{{ $donations->category }}</span></td>
+                        <td class="px-4 py-3 text-right font-semibold text-green-700">৳{{ $donations->donation_amount }}</td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ $donations->remarks }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </div>
-  </div> 
-        
-        <script>
-            function printDiv(divName) {
-              var printContents = document.getElementById(divName).innerHTML;
-              var originalContents = document.body.innerHTML;
-  
-              document.body.innerHTML = printContents;
-  
-              window.print();
-  
-              document.body.innerHTML = originalContents;
-          }
-          </script>
-        
+</div>
+
+@push('footer')
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
+<script>
+$(document).ready(function(){
+    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print']});
+});
+</script>
+@endpush
 @endsection

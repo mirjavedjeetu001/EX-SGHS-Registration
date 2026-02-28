@@ -2,69 +2,96 @@
 @section('title')
     EX-SGHS Events
 @endsection
+
 @section('content')
-    <!--== Event Page Content Start ==-->
-    <div class="card my-3">
-        <div class="card-header">
-            <h4>Events List</h4>
-        </div>
-        <div class="card-body pt-0">
-            <div class="event-page-content-wrap">
-                <div class="all-event-list">
-                    @forelse ($events as $event)
-                        <!-- Single Event Start -->
-                        <div class="single-upcoming-event">
-                            <div class="row">
-                                <div class="col-lg-5">
-                                    <div class="up-event-thumb">
-                                        @if ($event->image)
-                                            <img class="img-fluid" src="{{ asset('/storage/event/' . $event->image) }}" alt="{{ $event->title }}" title="{{ $event->title }}" />
-                                        @else
-                                            <img class="img-fluid" src="{{ asset('event/events.jpg') }}" alt="{{ $event->title }}" title="{{ $event->title }}" />
-                                        @endif
-                                        <h4 class="up-event-date">It's {{ $event->to_date->format('d F, Y') }}</h4>
-                                    </div>
-                                </div>
-                                <div class="col-lg-7">
-                                    <div class="display-table">
-                                        <div class="display-table-cell">
-                                            <div class="up-event-text">
-                                                <div class="event-countdown">
-                                                    <div class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d') }}"></div>
-                                                    <p>Remaining</p>
-                                                </div>
-                                                <h3>
-                                                    <a href="{{ route('event', [$event->id]) }}">{{ $event->title }}</a>
-                                                </h3>
-                                                <p>
-                                                    {!! Str::words($event->description, 30, '...') !!}
-                                                </p>
-                                                @if ($event->is_active && $event->to_date->format('Y-m-d') !== now()->format('Y-m-d'))
-                                                    <a href="{{ route('event.register', [$event->id]) }}" class="btn btn-danger">Join</a>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Single Event End -->
-                    @empty
-                        <p class="text-center pt-4">No Event Found!</p>
-                    @endforelse
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    {{-- Page header --}}
+    <div class="mb-8">
+        <h1 class="page-title">Events</h1>
+        <p class="page-subtitle">Stay updated with EX-SGHS gatherings and celebrations</p>
+    </div>
+
+    @forelse ($events as $event)
+    <div class="card mb-6 overflow-hidden">
+        <div class="flex flex-col md:flex-row">
+            {{-- Event image --}}
+            <div class="md:w-80 flex-shrink-0">
+                @if ($event->image)
+                    <img class="w-full h-56 md:h-full object-cover"
+                         src="{{ asset('/storage/event/' . $event->image) }}"
+                         alt="{{ $event->title }}" />
+                @else
+                    <img class="w-full h-56 md:h-full object-cover"
+                         src="{{ asset('event/events.jpg') }}"
+                         alt="{{ $event->title }}" />
+                @endif
+            </div>
+
+            {{-- Event content --}}
+            <div class="flex-1 p-6 flex flex-col justify-between">
+                <div>
+                    {{-- Date badge --}}
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100 rounded-full px-3 py-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            {{ $event->to_date->format('d F, Y') }}
+                        </span>
+                        @if ($event->is_active)
+                            <span class="badge-green">Active</span>
+                        @else
+                            <span class="badge-gray">Closed</span>
+                        @endif
+                    </div>
+
+                    {{-- Countdown --}}
+                    <div class="flex items-center gap-1.5 text-sm text-orange-600 font-medium mb-3">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="event-countdown-counter text-sm" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
+                        <span>Remaining</span>
+                    </div>
+
+                    <h2 class="text-xl font-bold text-gray-900 mb-2">
+                        <a href="{{ route('event', [$event->id]) }}" class="hover:text-blue-700 transition-colors">{{ $event->title }}</a>
+                    </h2>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        {!! Str::words($event->description, 30, '...') !!}
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3 mt-5">
+                    <a href="{{ route('event', [$event->id]) }}" class="btn-secondary btn-sm">
+                        View Details
+                    </a>
+                    @if ($event->is_active && $event->to_date->format('Y-m-d') !== now()->format('Y-m-d'))
+                        <a href="{{ route('event.register', [$event->id]) }}" class="btn-primary btn-sm">
+                            <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                            Join Event
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
-        <div class="card-footer d-flex justify-content-center">
-            {{ $events->links() }}
+    </div>
+    @empty
+    <div class="card">
+        <div class="card-body text-center py-16">
+            <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <p class="text-gray-500 text-lg font-medium">No events found</p>
+            <p class="text-gray-400 text-sm mt-1">Check back soon for upcoming events.</p>
         </div>
     </div>
-    <!--== Event Page Content End ==-->
-@endsection
+    @endforelse
 
-@push('header')
-    <link rel="stylesheet" href="{{ asset('event/css/style.css') }}">
-@endpush
+    {{-- Pagination --}}
+    @if ($events->hasPages())
+    <div class="flex justify-center mt-8">
+        {{ $events->links() }}
+    </div>
+    @endif
+
+</div>
+@endsection
 
 @push('footer')
     <script src="{{ asset('event/js/jquery.countdown.min.js') }}"></script>

@@ -169,7 +169,6 @@ return [
 
         shurjopayv2\ShurjopayLaravelPackage8\ShurjopayServiceProvider::class,
         Barryvdh\Snappy\ServiceProvider::class,
-        Milon\Barcode\BarcodeServiceProvider::class,
         SimpleSoftwareIO\QrCode\QrCodeServiceProvider::class,
         // Barryvdh\Debugbar\ServiceProvider::class,
 
@@ -177,10 +176,6 @@ return [
          * Application Service Providers...
          */
         App\Providers\AppServiceProvider::class,
-        App\Providers\AuthServiceProvider::class,
-        // App\Providers\BroadcastServiceProvider::class,
-        App\Providers\EventServiceProvider::class,
-        App\Providers\RouteServiceProvider::class,
 
     ],
 
@@ -238,8 +233,6 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
         'PDF' => Barryvdh\Snappy\Facades\SnappyPdf::class,
         'SnappyImage' => Barryvdh\Snappy\Facades\SnappyImage::class,
-        'DNS1D' => Milon\Barcode\Facades\DNS1DFacade::class,
-        'DNS2D' => Milon\Barcode\Facades\DNS2DFacade::class,
         'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class,
         // 'Debugbar' => Barryvdh\Debugbar\Facades\Debugbar::class,
     ],

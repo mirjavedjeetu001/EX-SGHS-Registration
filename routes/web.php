@@ -185,8 +185,8 @@ Route::get('/donation-success-page', [StudentRegistrationController::class, 'don
 
 
 
-Route::get('/Admin', [StudentRegistrationController::class, 'Admin']);
-Route::POST('/AdminSubmit', [StudentRegistrationController::class, 'AdminSubmit']);
+Route::get('/Admin', function() { return redirect()->route('dashboard_index'); });
+Route::POST('/AdminSubmit', function() { return redirect()->route('login'); });
 
 Route::get('/ForgotPasswordView', [StudentRegistrationController::class, 'ForgotPasswordView']);
 Route::POST('/ForgotPassword', [StudentRegistrationController::class, 'ForgotPassword']);

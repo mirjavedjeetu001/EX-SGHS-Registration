@@ -1,71 +1,62 @@
 @extends('Admin.master')
-
-@section('title')
-    Users
-@endsection
+@section('title')Users@endsection
 
 @section('content')
-        <h5 class="card-title mb-0">
-          <div class="col-lg-10 margin-tb">
-                <div class="pull-left">
-                    <h2>User Information</h2>
-                </div>
-            </div>
-      </h5><br/><br/>
-      @if ($errors->any())
-        <div class="alert alert-danger">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-        @endif
-    @if(session('success'))
-    <div class="alert alert-success">
-        {{session('success')}}
-    </div>
-    @endif
-    @if(session('fail'))
-    <div class="alert alert-danger">
-        {{session('fail')}}
-    </div>
-    @endif
-      <a href="{{ route('add_newUser_form') }}" class="btn btn-primary"><i class="mdi mdi-account-plus"></i> Add New User</a><br><br>
-        <div style="overflow-x: auto">
-            <table id="example" class="display nowrap" style="">
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>User Role</th>
-                        <th style="">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @php
-                    $sl = 1;
-                    @endphp
-                    @foreach($all_user_info as $users)
-                    <tr>
-                        <td>{{ $sl++; }}</td>
-                        <td>{{ $users->name }}</td>
-                        <td>{{ $users->email }}</td>
+<div class="page-header flex items-center justify-between">
+    <h1 class="page-title">User Management</h1>
+    <a href="{{ route('add_newUser_form') }}" class="btn-primary">+ Add New User</a>
+</div>
+
+@if ($errors->any())
+<div class="alert-error mb-4">
+    <ul class="list-disc list-inside">
+        @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+    </ul>
+</div>
+@endif
+@if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+@if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
+
+<div class="card mt-4">
+    <div class="card-body overflow-x-auto p-0">
+        <table id="dataTable" class="table-auto w-full">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @php $sl = 1; @endphp
+                @foreach($all_user_info as $users)
+                <tr>
+                    <td>{{ $sl++ }}</td>
+                    <td class="font-medium text-gray-800">{{ $users->name }}</td>
+                    <td>{{ $users->email }}</td>
+                    <td>
                         @if($users->role_id == 1)
-                        <td>Admin</td>
+                            <span class="badge-blue">Admin</span>
                         @elseif($users->role_id == 2)
-                        <td>Moderator</td>
+                            <span class="badge-yellow">Moderator</span>
                         @else
-                        <td>BR</td>
+                            <span class="badge-green">BR</span>
                         @endif
-                        <td>
-                            <a href="{{ url('/user/edit')  }}/{{ $users->id }}" class="btn btn-primary">Edit</a>
-                            <a href="{{ url('/user/delete') }}/{{ $users->id }}" class="btn btn-danger" onclick="return confirm('Are you sure?')">Del</a>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                    </td>
+                    <td>
+                        <div class="flex gap-1">
+                            <a href="{{ url('/user/edit') }}/{{ $users->id }}" class="btn-primary btn-sm">Edit</a>
+                            <a href="{{ url('/user/delete') }}/{{ $users->id }}"
+                                class="btn-danger btn-sm"
+                                onclick="return confirm('Are you sure?')">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection

@@ -1,77 +1,73 @@
 @extends('Home.app')
 @section('title')
-Admin Login
+    Admin Login
 @endsection
+
 @section('content')
-<br/><br/><br/><br/><br/><br/><br/><br/><br/><br/><br/><br/>
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header text-center">Admin Login</div>
+<div class="min-h-[80vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-md">
 
-                <div class="card-body">
-                    <form method="POST" action="{{ route('login') }}">
-                        @csrf
+        {{-- Logo / heading --}}
+        <div class="text-center mb-8">
+            <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"
+                 alt="EX-SGHS" class="h-16 w-auto mx-auto mb-4" />
+            <h1 class="text-2xl font-extrabold text-gray-900">Admin Login</h1>
+            <p class="text-gray-500 text-sm mt-1">EX-SGHS Administration System</p>
+        </div>
 
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="{{ route('login') }}">
+                    @csrf
 
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
+                    {{-- Email --}}
+                    <div class="mb-5">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input id="email" type="email" name="email"
+                               class="form-input @error('email') border-red-400 @enderror"
+                               value="{{ old('email') }}" required autocomplete="email" autofocus />
+                        @error('email')
+                            <p class="form-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+                    {{-- Password --}}
+                    <div class="mb-5">
+                        <label for="password" class="form-label">Password</label>
+                        <input id="password" type="password" name="password"
+                               class="form-input @error('password') border-red-400 @enderror"
+                               required autocomplete="current-password" />
+                        @error('password')
+                            <p class="form-error">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                        <div class="row mb-3">
-                            <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
+                    {{-- Remember me --}}
+                    <div class="flex items-center justify-between mb-6">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-600">
+                            <input type="checkbox" name="remember" id="remember"
+                                   class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                   {{ old('remember') ? 'checked' : '' }}>
+                            Remember Me
+                        </label>
+                        @if (Route::has('password.request'))
+                            <a href="{{ route('password.request') }}"
+                               class="text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors">
+                                Forgot Password?
+                            </a>
+                        @endif
+                    </div>
 
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="current-password">
-
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <div class="col-md-6 offset-md-4">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
-
-                                    <label class="form-check-label" for="remember">
-                                        {{ __('Remember Me') }}
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row mb-0">
-                            <div class="col-md-8 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Login') }}
-                                </button>
-
-                                @if (Route::has('password.request'))
-                                    <a class="btn btn-link" href="{{ route('password.request') }}">
-                                        {{ __('Forgot Your Password?') }}
-                                    </a>
-                                @endif
-                            </div>
-                        </div>
-                    </form>
-                </div>
+                    <button type="submit" class="btn-primary w-full justify-center">
+                        Login
+                    </button>
+                </form>
             </div>
         </div>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+            <a href="{{ url('/') }}" class="text-blue-600 hover:underline">← Back to Home</a>
+        </p>
     </div>
 </div>
-<br/><br/>
 @endsection

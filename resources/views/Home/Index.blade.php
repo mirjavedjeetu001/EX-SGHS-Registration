@@ -3,82 +3,104 @@
     EX-SGHS Registration System
 @endsection
 
+@push('header')
+    <script src="https://canvasjs.com/assets/script/canvasjs.min.js"></script>
+@endpush
+
 @section('content')
-    <!-- Professional Hero Section -->
-    <div class="hero-section position-relative overflow-hidden mb-5">
-        <div class="hero-background position-absolute w-100 h-100" style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #4a90e2 100%);"></div>
-        <div class="hero-overlay position-absolute w-100 h-100" style="background: rgba(0,0,0,0.05);"></div>
-        
-        <div class="container position-relative">
-            <div class="row align-items-center py-5">
-                <div class="col-lg-8 col-md-12">
-                    <div class="hero-content text-white py-4 text-center text-lg-left">
-                        <div class="badge badge-light-custom mb-3 px-4 py-2 rounded-pill">
-                            <i class="feather-16" data-feather="graduation-cap"></i>
-                            <span class="ml-2 font-weight-bold text-primary">Registration Portal</span>
-                        </div>
-                        <h1 class="display-4 font-weight-bold mb-3 hero-title">
-                            EX-SGHS Registration System
-                        </h1>
-                        <p class="lead mb-4 hero-subtitle">
-                            Join our prestigious alumni network and be part of the legacy. 
-                            <strong class="text-warning">Membership Registration</strong> is now open for all batches.
-                        </p>
-                        <div class="hero-buttons d-flex flex-column flex-lg-row gap-3 justify-content-center justify-content-lg-start">
-                            <a class="btn btn-white btn-lg px-4 py-3 rounded-lg shadow-sm btn-hover-lift text-primary font-weight-bold" href="{{ route('data_entry') }}">
-                                <i class="feather-16 mr-2" data-feather="user-plus"></i>
-                                <span class="font-weight-bold">Member Registration</span>
-                            </a>
-                            <a class="btn btn-outline-white btn-lg px-4 py-3 rounded-lg btn-hover-lift" href="{{ route('events') }}">
-                                <i class="feather-16 mr-2" data-feather="calendar"></i>
-                                <span>View Events</span>
-                            </a>
-                            <a class="btn btn-success btn-lg px-4 py-3 rounded-lg shadow-sm btn-hover-lift" href="{{ route('donation_form') }}">
-                                <i class="feather-16 mr-2" data-feather="heart"></i>
-                                <span class="font-weight-bold">Donate Now</span>
-                            </a>
-                        </div>
-                    </div>
+
+{{-- ===== HERO SECTION ===== --}}
+<section class="relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-800 to-blue-600 text-white">
+    {{-- Decorative background circles --}}
+    <div class="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 -left-20 w-80 h-80 bg-blue-400/10 rounded-full blur-2xl"></div>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div class="grid lg:grid-cols-2 gap-10 items-center">
+
+            {{-- Left: Text --}}
+            <div class="text-center lg:text-left">
+                <span class="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm font-medium mb-6 backdrop-blur-sm">
+                    <svg class="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.175c.969 0 1.371 1.24.588 1.81l-3.38 2.455a1 1 0 00-.364 1.118l1.287 3.966c.3.922-.755 1.688-1.54 1.118l-3.38-2.454a1 1 0 00-1.175 0l-3.38 2.454c-.784.57-1.838-.196-1.54-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.175a1 1 0 00.95-.69l1.286-3.967z"/></svg>
+                    Alumni Registration Portal
+                </span>
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight mb-4">
+                    Welcome to <span class="text-yellow-300">EX-SGHS</span>
+                </h1>
+                <p class="text-lg sm:text-xl text-blue-100 mb-3">
+                    Ex-Students' Association of <strong class="text-white">Satkhira Govt. High School</strong>
+                </p>
+                <p class="text-blue-200 text-base mb-8 max-w-lg mx-auto lg:mx-0">
+                    Join our prestigious alumni network. Membership Registration is now open for all batches (1962–{{ date('Y') }}).
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+                    <a href="{{ route('data_entry') }}" class="btn-primary btn-lg inline-flex items-center justify-center gap-2 shadow-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Member Registration
+                    </a>
+                    <a href="{{ route('events') }}" class="inline-flex items-center justify-center gap-2 bg-white/10 border border-white/30 hover:bg-white/20 transition-colors text-white font-semibold py-3 px-6 rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        View Events
+                    </a>
+                    <a href="{{ route('donation_form') }}" class="inline-flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 transition-colors text-white font-semibold py-3 px-6 rounded-xl shadow">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        Donate Now
+                    </a>
                 </div>
-                <div class="col-lg-4 col-md-12 text-center">
-                    <div class="hero-stats bg-white rounded-xl shadow-lg p-4 mt-4 mt-lg-0 border">
-                        <div class="stats-header mb-3">
-                            <h6 class="font-weight-bold text-primary mb-0">Live Statistics</h6>
-                            <small class="text-muted">Updated in real-time</small>
+            </div>
+
+            {{-- Right: Stats Card --}}
+            <div class="flex justify-center lg:justify-end">
+                <div class="bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl p-6 w-full max-w-sm shadow-2xl"
+                     x-data="{
+                         totalMembers: 0,
+                         totalEvents: 0,
+                         totalDonations: 0,
+                         animate(target, endVal, duration) {
+                             let start = null;
+                             const step = (ts) => {
+                                 if (!start) start = ts;
+                                 const progress = Math.min((ts - start) / duration, 1);
+                                 this[target] = Math.floor(progress * endVal);
+                                 if (progress < 1) requestAnimationFrame(step);
+                             };
+                             requestAnimationFrame(step);
+                         }
+                     }"
+                     x-init="
+                         animate('totalMembers', {{ $totalMembers ?? 0 }}, 1800);
+                         animate('totalEvents', {{ $totalEvents ?? 0 }}, 1800);
+                         animate('totalDonations', {{ $totalDonations ?? 0 }}, 1800);
+                     ">
+                    <p class="text-sm font-semibold text-blue-200 uppercase tracking-wider mb-5 text-center">Live Statistics</p>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4 bg-white/10 rounded-xl p-4">
+                            <div class="flex-shrink-0 w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-extrabold text-white" x-text="totalMembers.toLocaleString()">0</div>
+                                <div class="text-blue-200 text-sm">Total Members</div>
+                            </div>
                         </div>
-                        <div class="stats-grid">
-                            <div class="stat-item mb-3 p-2 p-md-3 bg-light rounded-lg">
-                                <div class="d-flex align-items-center justify-content-center justify-content-md-start">
-                                    <div class="stat-icon bg-primary-light rounded-circle p-2 mr-3">
-                                        <i class="feather-16 text-primary" data-feather="users"></i>
-                                    </div>
-                                    <div class="text-center text-md-left">
-                                        <div class="stat-number h4 font-weight-bold text-primary mb-0">{{ $totalMembers ?? '0' }}</div>
-                                        <div class="stat-label text-muted small">Total Members</div>
-                                    </div>
-                                </div>
+                        <div class="flex items-center gap-4 bg-white/10 rounded-xl p-4">
+                            <div class="flex-shrink-0 w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
-                            <div class="stat-item mb-3 p-2 p-md-3 bg-light rounded-lg">
-                                <div class="d-flex align-items-center justify-content-center justify-content-md-start">
-                                    <div class="stat-icon bg-success-light rounded-circle p-2 mr-3">
-                                        <i class="feather-16 text-success" data-feather="calendar"></i>
-                                    </div>
-                                    <div class="text-center text-md-left">
-                                        <div class="stat-number h4 font-weight-bold text-success mb-0">{{ $totalEvents ?? '0' }}</div>
-                                        <div class="stat-label text-muted small">Total Events</div>
-                                    </div>
-                                </div>
+                            <div>
+                                <div class="text-2xl font-extrabold text-white" x-text="totalEvents.toLocaleString()">0</div>
+                                <div class="text-blue-200 text-sm">Total Events</div>
                             </div>
-                            <div class="stat-item p-2 p-md-3 bg-light rounded-lg">
-                                <div class="d-flex align-items-center justify-content-center justify-content-md-start">
-                                    <div class="stat-icon bg-warning-light rounded-circle p-2 mr-3">
-                                        <i class="feather-16 text-warning" data-feather="heart"></i>
-                                    </div>
-                                    <div class="text-center text-md-left">
-                                        <div class="stat-number h4 font-weight-bold text-warning mb-0">{{ $totalDonations ?? '0' }}</div>
-                                        <div class="stat-label text-muted small">Donations</div>
-                                    </div>
-                                </div>
+                        </div>
+                        <div class="flex items-center gap-4 bg-white/10 rounded-xl p-4">
+                            <div class="flex-shrink-0 w-12 h-12 bg-yellow-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-extrabold text-white" x-text="totalDonations.toLocaleString()">0</div>
+                                <div class="text-blue-200 text-sm">Donations</div>
                             </div>
                         </div>
                     </div>
@@ -86,884 +108,238 @@
             </div>
         </div>
     </div>
+</section>
 
-    <div class="container">
-
-            <style>
-                /* (A) FIXED WRAPPER */
-                .hwrap {
-                    overflow: hidden;
-                    /* HIDE SCROLL BAR */
-                    background: #eee;
-                }
-
-                /* (B) MOVING TICKER WRAPPER */
-                .hmove {
-                    display: flex;
-                }
-
-                /* (C) ITEMS - INTO A LONG HORIZONTAL ROW */
-                .hitem {
-                    flex-shrink: 0;
-                    width: 100%;
-                    box-sizing: border-box;
-                    padding: 10px;
-                    text-align: center;
-                }
-
-                /* (D) ANIMATION - MOVE ITEMS FROM RIGHT TO LEFT */
-                /* 4 ITEMS -400%, CHANGE THIS IF YOU ADD/REMOVE ITEMS */
-                @keyframes tickerh {
-                    0% {
-                        transform: translate3d(100%, 0, 0);
-                    }
-
-                    100% {
-                        transform: translate3d(-400%, 0, 0);
-                    }
-                }
-
-                .hmove {
-                    animation: tickerh linear 40s infinite;
-                }
-
-                .hmove:hover {
-                    animation-play-state: paused;
-                }
-            </style>
-            <div class="hwrap d-block d-md-none">
-                <!-- Mobile Announcement -->
-                <div class="mobile-announcements bg-gradient-primary text-white p-3 rounded-lg mb-4">
-                    <div class="announcement-slider">
-                        <div class="announcement-slide text-center py-2">
-                            <i class="feather-16 mr-2" data-feather="users"></i>
-                            <strong>Membership Registration Open</strong> - Join our alumni network today!
-                        </div>
+{{-- ===== BATCHWISE CHART ===== --}}
+<section class="py-12 bg-white" x-data="batchChart()" x-init="init()">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="card overflow-hidden">
+            <div class="card-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="page-title mb-1">Membership Statistics</h2>
+                    <p class="page-subtitle">Registration count by batch</p>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <div class="flex rounded-xl border border-gray-200 overflow-hidden text-sm">
+                        <button @click="setType('column')" :class="type==='column' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'" class="px-4 py-2 font-medium transition-colors">Columns</button>
+                        <button @click="setType('line')" :class="type==='line' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'" class="px-4 py-2 font-medium transition-colors border-x border-gray-200">Line</button>
+                        <button @click="setType('pie')" :class="type==='pie' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'" class="px-4 py-2 font-medium transition-colors">Pie</button>
                     </div>
+                    <select x-model="filter" @change="renderChart()" class="form-select text-sm py-2">
+                        <option value="all">All Batches</option>
+                        <option value="recent">Recent (2010–{{ date('Y') }})</option>
+                        <option value="classic">Classic (1990–2009)</option>
+                        <option value="vintage">Vintage (1962–1989)</option>
+                    </select>
                 </div>
             </div>
-
-            <div class="col-12 offers-list">
-
-                <p class="h4 mg-t-25 mg-b-0 text-theme text-center">Advertisement:</p>
-                <div class="w-100 d-block p-1 m-1">
-
-
-                    <div class="slider banner-slider d-none d-md-block">
-                        <div><a class="p-0 m-0" href=""><img width="1040px" height="250px" src="https://ex-students-sghs.org/Uploads/Banner/1677060792.png" class="w-100 m-0 d-none" /></a></div>
-                       <!-- <div><a class="p-0 m-0" href=""><img width="1040px" height="250px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/4c5480da-1d7e-4118-980a-c773de39a0681666870110.jpg" class="w-100 m-0 d-none" /></a></div>
-                        <div><a class="p-0 m-0" href=""><img width="1040px" height="250px" src="http://ex-students-sghs.org/old_website/assets/uploads/media-uploader/01-web-page1669688186.jpg" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href=""><img width="1040px" height="250px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/screenshot-5-1074x2501672162594.png" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href="https://www.facebook.com/amdc.satkhira/"><img width="1040px" height="250px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/21668948477.png" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href="https://www.facebook.com/amcd.satkhira/"><img width="1040px" height="250px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/11668948477.png" class="w-100 m-0" /></a></div>-->
-
-                    </div>
-
-                    <div class="slider banner-slider d-block d-md-none">
-                        <div><a class="p-0 m-0" href=""><img width="437px" height="101px" src="https://ex-students-sghs.org/Uploads/Banner/1677060792.png" class="w-100 m-0 d-none" /></a></div>
-                        <!--<div><a class="p-0 m-0" href=""><img width="437px" height="101px" src="http://ex-students-sghs.org/old_website/assets/uploads/media-uploader/01-web-page1669688186.jpg" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href=""><img width="437px" height="101px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/screenshot-5-1-437x1011672162735.png" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href="https://www.facebook.com/amdc.satkhira/"><img width="437px" height="101px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/21668948477.png" class="w-100 m-0" /></a></div>
-                        <div><a class="p-0 m-0" href="https://www.facebook.com/amcd.satkhira/"><img width="437px" height="101px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/11668948477.png" class="w-100 m-0" /></a></div>-->
-
-                    </div>
-
+            <div class="card-body p-0">
+                <div class="p-4 sm:p-6">
+                    <div id="chartContainer" style="height: 380px; width: 100%;"></div>
                 </div>
-        <!-- Enhanced Statistics Dashboard -->
-        <div class="statistics-section mb-5">
-            <div class="row">
-                <div class="col-12">
-                    <div class="card border-0 shadow-lg rounded-xl overflow-hidden">
-                        <div class="card-header bg-gradient-primary text-white py-4">
-                            <div class="row align-items-center">
-                                <div class="col-md-6">
-                                    <div class="d-flex align-items-center">
-                                        <div class="stats-icon bg-white-light rounded-circle p-2 mr-3">
-                                            <i class="feather-24 text-white" data-feather="bar-chart-2"></i>
-                                        </div>
-                                        <div>
-                                            <h4 class="mb-1 font-weight-bold">Membership Statistics</h4>
-                                            <p class="mb-0 text-white-75">Registration count across all batches</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="statistics-summary d-flex justify-content-md-end justify-content-center mt-3 mt-md-0">
-                                        <div class="stat-item text-center mx-3">
-                                            <div class="stat-number h5 font-weight-bold text-white mb-0">{{ $totalMembers ?? '0' }}</div>
-                                            <small class="text-white-75">Total Members</small>
-                                        </div>
-                                        <div class="stat-item text-center mx-3">
-                                            <div class="stat-number h5 font-weight-bold text-white mb-0">{{ $totalEvents ?? '0' }}</div>
-                                            <small class="text-white-75">Events</small>
-                                        </div>
-                                        <div class="stat-item text-center mx-3">
-                                            <div class="stat-number h5 font-weight-bold text-white mb-0">{{ $totalDonations ?? '0' }}</div>
-                                            <small class="text-white-75">Donations</small>
-                                        </div>
-                                    </div>
-                                </div>
+                {{-- Batch breakdown grid --}}
+                <div class="bg-gray-50 border-t border-gray-100 p-4 sm:p-6">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-4">Batch Breakdown</h3>
+                    @php $maxTotal = collect($result)->max('Total') ?: 1; @endphp
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                        @foreach ($result as $res)
+                        <div class="bg-white rounded-xl p-3 text-center border border-gray-100 shadow-sm">
+                            <div class="font-bold text-blue-700 text-sm">{{ $res->Batch }}</div>
+                            <div class="text-gray-500 text-xs mt-0.5">{{ $res->Total }} members</div>
+                            <div class="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-500 rounded-full" style="width: {{ min(100, ($res->Total / max($maxTotal, 1)) * 100) }}%"></div>
                             </div>
                         </div>
-                        <div class="card-body p-0">
-                            <!-- Chart Filters -->
-                            <div class="chart-filters p-3 p-md-4 bg-light border-bottom">
-                                <div class="row align-items-center">
-                                    <div class="col-md-6 col-12 mb-3 mb-md-0">
-                                        <div class="filter-group text-center text-md-left">
-                                            <label class="small font-weight-bold text-muted mb-2 d-block">View Options:</label>
-                                            <div class="btn-group btn-group-sm w-100 w-md-auto d-flex d-md-inline-flex" role="group">
-                                                <button type="button" class="btn btn-outline-primary active flex-fill flex-md-auto" data-chart-type="column">
-                                                    <i class="feather-14 mr-1" data-feather="bar-chart"></i><span class="d-none d-sm-inline">Columns</span>
-                                                </button>
-                                                <button type="button" class="btn btn-outline-primary flex-fill flex-md-auto" data-chart-type="line">
-                                                    <i class="feather-14 mr-1" data-feather="trending-up"></i><span class="d-none d-sm-inline">Line</span>
-                                                </button>
-                                                <button type="button" class="btn btn-outline-primary flex-fill flex-md-auto" data-chart-type="pie">
-                                                    <i class="feather-14 mr-1" data-feather="pie-chart"></i><span class="d-none d-sm-inline">Pie</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 col-12">
-                                        <div class="filter-group text-center text-md-left">
-                                            <label class="small font-weight-bold text-muted mb-2 d-block">Batch Range:</label>
-                                            <select class="form-control form-control-sm" id="batchFilter">
-                                                <option value="all">All Batches</option>
-                                                <option value="recent">Recent (2010-2024)</option>
-                                                <option value="classic">Classic (1990-2009)</option>
-                                                <option value="vintage">Vintage (1962-1989)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Enhanced Chart Container -->
-                            <div class="chart-container position-relative">
-                                <div class="chart-wrapper p-4">
-                                    <div id="chartContainer" style="height: 400px; width: 100%;"></div>
-                                </div>
-                                <div class="chart-overlay position-absolute w-100 h-100 d-none" style="top: 0; left: 0; background: rgba(255,255,255,0.8); z-index: 10;">
-                                    <div class="d-flex align-items-center justify-content-center h-100">
-                                        <div class="text-center">
-                                            <div class="spinner-border text-primary mb-2" role="status"></div>
-                                            <div class="text-muted">Updating chart...</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Batch Details -->
-                            <div class="batch-details p-4 bg-light">
-                                <div class="row">
-                                    <div class="col-12">
-                                        <h6 class="font-weight-bold mb-3">Batch Breakdown:</h6>
-                                        <div class="batch-grid row">
-                                            @php
-                                                $maxTotal = collect($result)->max('Total') ?: 1;
-                                            @endphp
-                                            @foreach ($result as $res)
-                                            <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-3">
-                                                <div class="batch-card bg-white rounded-lg p-3 text-center border">
-                                                    <div class="batch-year font-weight-bold text-primary">{{ $res->Batch }}</div>
-                                                    <div class="batch-count text-muted small">{{ $res->Total }} members</div>
-                                                    <div class="progress mt-2" style="height: 4px;">
-                                                        <div class="progress-bar bg-primary" style="width: {{ min(100, ($res->Total / max($maxTotal, 1)) * 100) }}%"></div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+</section>
 
-                        <!--@if ($event && $event->id > 0)
-                            <div class="col-12" style="clear: both">
-                                <div class="w-100 mg-b-20 mg-t-10 text-center d-block card rounded-10">
+{{-- ===== MEMBERSHIP FEE SECTION ===== --}}
+<section class="py-12 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid md:grid-cols-2 gap-8">
 
-                                    <p class="h4 mg-t-25 mg-b-0 text-theme" style="text-transform: uppercase">{{ $event->title }} COUNTS</p>
-                                    <p class="mg-t-0 mg-b-15">All Batch</p>
-                                    <hr class="mg-0" />
-                                    <div class="row p-0 m-0">
-                                        <div class="ht-350 ht-lg-300 w-100 position-relative">
-                                            <div id="chartContainerEvent" style="height: 300px; width: 100%;"></div>
-                                        </div>
+            {{-- Fee Table --}}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="page-title mb-1">Membership Registration Fee</h2>
+                    <p class="page-subtitle">Transparent pricing for all batches</p>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table-auto">
+                        <thead>
+                            <tr>
+                                <th>Batch Range</th>
+                                <th class="text-center">Fee</th>
+                                <th class="text-center">Benefits</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-gray-800">1962 – {{ date('Y') }}</div>
+                                    <div class="text-xs text-gray-500">All batches welcome</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-green text-sm font-bold px-3 py-1">৳100</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="flex flex-wrap gap-1 justify-center">
+                                        <span class="badge-blue">ID Card</span>
+                                        <span class="badge-purple">Digital Profile</span>
+                                        <span class="badge-yellow">Events</span>
                                     </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-gray-800">Payment Gateway Charge</div>
+                                    <div class="text-xs text-gray-500">Processing fee</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-yellow text-sm font-bold px-3 py-1">2.5%</span>
+                                </td>
+                                <td class="text-center text-sm text-gray-500">Secure processing</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between flex-wrap gap-3">
+                        <p class="text-xs text-gray-500 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            Fees are non-refundable and non-transferable
+                        </p>
+                        <a href="{{ route('data_entry') }}" class="btn-primary btn-sm">Register Now →</a>
+                    </div>
+                </div>
+            </div>
 
-                                </div>
-                            </div>
-                        @endif-->
+            {{-- Process Steps --}}
+            <div class="space-y-5">
+                {{-- Payment methods card --}}
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="font-semibold text-gray-800 flex items-center gap-2 mb-4">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                            Payment Methods
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="badge-blue">bKash</span>
+                            <span class="badge-green">Nagad</span>
+                            <span class="badge-orange">Rocket</span>
+                            <span class="badge-purple">VISA</span>
+                            <span class="badge-gray">MasterCard</span>
+                            <span class="badge-gray">AMEX</span>
+                        </div>
+                    </div>
+                </div>
 
-
-
-        <!-- Premium Registration Fee Section -->
-        <div class="registration-fee-section mb-5">
-            <div class="row">
-                <div class="col-12">
-                    <div class="card border-0 shadow-lg rounded-xl overflow-hidden">
-                        <div class="card-header bg-gradient-success text-white py-4">
-                            <div class="d-flex align-items-center">
-                                <div class="fee-icon bg-white-light rounded-circle p-2 mr-3">
-                                    <i class="feather-20 text-white" data-feather="credit-card"></i>
-                                </div>
+                {{-- Registration steps --}}
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="font-semibold text-gray-800 flex items-center gap-2 mb-4">
+                            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                            Registration Process
+                        </h3>
+                        <div class="space-y-3">
+                            @foreach([
+                                ['1', 'Online Registration', "Click 'Register' for instant online registration", 'bg-blue-600'],
+                                ['2', 'Offline Option', 'Contact EX-SGHS office directly for help', 'bg-gray-500'],
+                                ['3', 'Support', 'Contact your Batch Representative for any queries', 'bg-indigo-500'],
+                            ] as [$step, $title, $desc, $color])
+                            <div class="flex items-start gap-3">
+                                <div class="flex-shrink-0 w-7 h-7 {{ $color }} text-white rounded-full flex items-center justify-center text-xs font-bold">{{ $step }}</div>
                                 <div>
-                                    <h4 class="mb-1 font-weight-bold">Membership Registration Fee</h4>
-                                    <p class="mb-0 text-white-75">Transparent pricing for all batches</p>
+                                    <div class="font-medium text-gray-800 text-sm">{{ $title }}</div>
+                                    <div class="text-gray-500 text-xs">{{ $desc }}</div>
                                 </div>
                             </div>
+                            @endforeach
                         </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover mb-0">
-                                    <thead class="bg-light">
-                                        <tr>
-                                            <th class="border-0 py-3 px-4 font-weight-bold">Batch Range</th>
-                                            <th class="border-0 py-3 px-4 text-center font-weight-bold">Registration Fee</th>
-                                            <th class="border-0 py-3 px-4 text-center font-weight-bold">Benefits</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr class="border-bottom">
-                                            <td class="py-3 px-4">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="batch-icon bg-primary-light rounded-circle p-2 mr-3">
-                                                        <i class="feather-16 text-primary" data-feather="graduation-cap"></i>
-                                                    </div>
-                                                    <div>
-                                                        <div class="font-weight-bold">1962 to 2024</div>
-                                                        <small class="text-muted">ID Card Included</small>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-4 text-center">
-                                                <span class="badge badge-success-light px-3 py-2 rounded-pill">
-                                                    <strong>৳100</strong>
-                                                </span>
-                                            </td>
-                                            <td class="py-3 px-4 text-center">
-                                                <div class="benefits-list">
-                                                    <span class="badge badge-primary mr-1 mb-1">ID Card</span>
-                                                    <span class="badge badge-info mr-1 mb-1">Digital Profile</span>
-                                                    <span class="badge badge-warning mr-1 mb-1">Event Access</span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr class="bg-light">
-                                            <td class="py-3 px-4">
-                                                <div class="d-flex align-items-center">
-                                                    <div class="fee-icon bg-warning-light rounded-circle p-2 mr-3">
-                                                        <i class="feather-16 text-warning" data-feather="percent"></i>
-                                                    </div>
-                                                    <div>
-                                                        <div class="font-weight-bold">Payment Gateway Charge</div>
-                                                        <small class="text-muted">Processing fee</small>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-4 text-center">
-                                                <span class="badge badge-warning-light px-3 py-2 rounded-pill">
-                                                    <strong>2.5%</strong>
-                                                </span>
-                                            </td>
-                                            <td class="py-3 px-4 text-center">
-                                                <small class="text-muted">Secure payment processing</small>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="card-footer bg-light border-0 py-3">
-                                <div class="row align-items-center">
-                                    <div class="col-md-8">
-                                        <div class="d-flex align-items-center">
-                                            <i class="feather-16 text-success mr-2" data-feather="shield-check"></i>
-                                            <small class="text-muted">All fees are non-refundable and non-transferable</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4 text-right">
-                                        <a href="{{ route('data_entry') }}" class="btn btn-success btn-sm rounded-pill px-3">
-                                            <i class="feather-14 mr-1" data-feather="arrow-right"></i>
-                                            Register Now
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
+                    </div>
+                </div>
+
+                {{-- Important note --}}
+                <div class="alert-warning">
+                    <div class="flex gap-3">
+                        <svg class="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        <div>
+                            <div class="font-semibold text-yellow-800 text-sm mb-0.5">Non-Refundable Policy</div>
+                            <div class="text-yellow-700 text-xs">Registration fees are non-refundable and non-transferable. For support, contact your Batch Representative first.</div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+</section>
 
-
-
-                                             <!--<div class="col-12 d-block d-md-none">
-
-                                                <div class="w-100 mg-b-20 mg-t-0 text-center d-block card rounded-10">
-
-                                                    <h4 class="mg-t-15 mg-b-15 text-success">Polo/T-shirt Size Measurement:</h4>
-                                                    <h6 class="w-100 mg-b-0 mg-t-0">*All Measurements In Inches</h6>
-                                                    <hr class="mg-0" />
-                                                    <div class="row pd-20 mg-l-0 mg-r-0 text-left">
-                                                        <table class="table">
-                                                            <thead>
-                                                                <tr>
-                                                                     <th class="align-middle">Size</th>
-                                                                    <th class="align-middle">Chest</th>
-                                                                    <th class="align-middle text-center">Length</th>
-                                                                    <th class="align-middle text-center">Sleeve Length</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <tr>
-                                                                    <td class="align-middle">S</td>
-                                                                    <td class="align-middle text-center">38"</td>
-                                                                     <td class="align-middle text-center">26"</td>
-                                                                      <td class="align-middle text-center">7.5"</td>
-
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">M</td>
-                                                                    <td class="align-middle text-center">40"</td>
-                                                                     <td class="align-middle text-center">27"</td>
-                                                                      <td class="align-middle text-center">8"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">L</td>
-                                                                    <td class="align-middle text-center">42"</td>
-                                                                     <td class="align-middle text-center">28"</td>
-                                                                      <td class="align-middle text-center">8"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">XL</td>
-                                                                    <td class="align-middle text-center">44"</td>
-                                                                     <td class="align-middle text-center">29"</td>
-                                                                      <td class="align-middle text-center">8.5"</td>
-                                                                </tr>
-                                                                 <tr>
-                                                                 <td class="align-middle">2XL</td>
-                                                                    <td class="align-middle text-center">46"</td>
-                                                                     <td class="align-middle text-center">30"</td>
-                                                                      <td class="align-middle text-center">9"</td>
-                                                                </tr>
-                                                                 <tr>
-                                                                 <td class="align-middle">3XL</td>
-                                                                    <td class="align-middle text-center">48"</td>
-                                                                     <td class="align-middle text-center">31"</td>
-                                                                      <td class="align-middle text-center">9.5"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">4XL</td>
-                                                                    <td class="align-middle text-center">52"</td>
-                                                                     <td class="align-middle text-center">32"</td>
-                                                                      <td class="align-middle text-center">10"</td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-
-                                                </div>
-
-                                            </div>
-
-
-
-                                            <div class="col-12 d-none d-md-block">
-
-                                                <div class="w-100 mg-b-20 mg-t-0 text-center d-block card rounded-10">
-
-                                                    <h4 class="mg-t-15 mg-b-15 text-success">Polo/T-shirt Size Measurement:</h4>
-                                                    <h6 class="w-100 mg-b-0 mg-t-0">*All Measurements In Inches</h6>
-                                                    <hr class="mg-0" />
-                                                    <div class="row pd-20 mg-l-0 mg-r-0 text-left">
-                                                       <table class="table">
-                                                            <thead>
-                                                                <tr>
-                                                                     <th class="align-middle">Size</th>
-                                                                    <th class="align-middle text-center">Chest</th>
-                                                                    <th class="align-middle text-center">Length</th>
-                                                                    <th class="align-middle text-center">Sleeve Length</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <tr>
-                                                                    <td class="align-middle">S</td>
-                                                                    <td class="align-middle text-center">38"</td>
-                                                                     <td class="align-middle text-center">26"</td>
-                                                                      <td class="align-middle text-center">7.5"</td>
-
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">M</td>
-                                                                    <td class="align-middle text-center">40"</td>
-                                                                     <td class="align-middle text-center">27"</td>
-                                                                      <td class="align-middle text-center">8"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">L</td>
-                                                                    <td class="align-middle text-center">42"</td>
-                                                                     <td class="align-middle text-center">28"</td>
-                                                                      <td class="align-middle text-center">8"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">XL</td>
-                                                                    <td class="align-middle text-center">44"</td>
-                                                                     <td class="align-middle text-center">29"</td>
-                                                                      <td class="align-middle text-center">8.5"</td>
-                                                                </tr>
-                                                                 <tr>
-                                                                 <td class="align-middle">2XL</td>
-                                                                    <td class="align-middle text-center">46"</td>
-                                                                     <td class="align-middle text-center">30"</td>
-                                                                      <td class="align-middle text-center">9"</td>
-                                                                </tr>
-                                                                 <tr>
-                                                                 <td class="align-middle">3XL</td>
-                                                                    <td class="align-middle text-center">48"</td>
-                                                                     <td class="align-middle text-center">31"</td>
-                                                                      <td class="align-middle text-center">9.5"</td>
-                                                                </tr>
-                                                                <tr>
-                                                                 <td class="align-middle">4XL</td>
-                                                                    <td class="align-middle text-center">52"</td>
-                                                                     <td class="align-middle text-center">32"</td>
-                                                                      <td class="align-middle text-center">10"</td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-
-                                                </div>
-
-                                            </div>
--->
-
-                                            
-
-
-                        <div class="col-12">
-
-                            <div class="w-100 mg-b-20 mg-t-0 text-center d-block card rounded-10">
-
-                                <h4 class="mg-t-15 mg-b-15 text-success">Important Notes</h4>
-                                <hr class="mg-0" />
-                                <div class="row pd-20 text-left mg-l-0 mg-r-0 text-left">
-                                    <ul class="w-100 pd-l-20 general-list">
-                                        <li>Registration fees are non-refundable and non-transferable</li>
-                                    </ul>
-
-
-                                    </p>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                    </div>
-
-        <!-- Premium Information Grid -->
-        <div class="info-grid-section mb-5">
-            <div class="row">
-                <!-- Payment Methods -->
-                <div class="col-lg-4 col-md-6 mb-4">
-                    <div class="card border-0 shadow-sm rounded-xl h-100">
-                        <div class="card-body p-4">
-                            <div class="info-header mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="info-icon bg-primary-light rounded-circle p-2 mr-3">
-                                        <i class="feather-20 text-primary" data-feather="credit-card"></i>
-                                    </div>
-                                    <h5 class="font-weight-bold mb-0">Payment Methods</h5>
-                                </div>
-                            </div>
-                            <div class="info-content">
-                                <div class="feature-item d-flex align-items-start mb-3">
-                                    <i class="feather-16 text-success mr-2 mt-1" data-feather="check-circle"></i>
-                                    <span>Membership registration and donation purpose</span>
-                                </div>
-                                <div class="feature-item d-flex align-items-start mb-3">
-                                    <i class="feather-16 text-success mr-2 mt-1" data-feather="check-circle"></i>
-                                    <span>Secure online payment gateway</span>
-                                </div>
-                                <div class="payment-logos mt-3">
-                                    <div class="d-flex flex-wrap">
-                                        <span class="badge badge-primary mr-1 mb-1">bKash</span>
-                                        <span class="badge badge-success mr-1 mb-1">Nagad</span>
-                                        <span class="badge badge-warning mr-1 mb-1">Rocket</span>
-                                        <span class="badge badge-info mr-1 mb-1">VISA</span>
-                                        <span class="badge badge-secondary mr-1 mb-1">MasterCard</span>
-                                        <span class="badge badge-dark mr-1 mb-1">AMEX</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Registration Process -->
-                <div class="col-lg-4 col-md-6 mb-4">
-                    <div class="card border-0 shadow-sm rounded-xl h-100">
-                        <div class="card-body p-4">
-                            <div class="info-header mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="info-icon bg-success-light rounded-circle p-2 mr-3">
-                                        <i class="feather-20 text-success" data-feather="user-plus"></i>
-                                    </div>
-                                    <h5 class="font-weight-bold mb-0">Registration Process</h5>
-                                </div>
-                            </div>
-                            <div class="info-content">
-                                <div class="process-step d-flex align-items-start mb-3">
-                                    <div class="step-number bg-primary text-white rounded-circle text-center mr-3" style="width: 24px; height: 24px; line-height: 20px; font-size: 12px;">1</div>
-                                    <div>
-                                        <div class="font-weight-bold">Online Registration</div>
-                                        <small class="text-muted">Click 'REGISTER' for instant registration</small>
-                                    </div>
-                                </div>
-                                <div class="process-step d-flex align-items-start mb-3">
-                                    <div class="step-number bg-secondary text-white rounded-circle text-center mr-3" style="width: 24px; height: 24px; line-height: 20px; font-size: 12px;">2</div>
-                                    <div>
-                                        <div class="font-weight-bold">Offline Option</div>
-                                        <small class="text-muted">Contact EX-SGHS office directly</small>
-                                    </div>
-                                </div>
-                                <div class="process-step d-flex align-items-start">
-                                    <div class="step-number bg-info text-white rounded-circle text-center mr-3" style="width: 24px; height: 24px; line-height: 20px; font-size: 12px;">3</div>
-                                    <div>
-                                        <div class="font-weight-bold">Support</div>
-                                        <small class="text-muted">Contact your batch representative for queries</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Important Notes -->
-                <div class="col-lg-4 col-md-12 mb-4">
-                    <div class="card border-0 shadow-sm rounded-xl h-100">
-                        <div class="card-body p-4">
-                            <div class="info-header mb-3">
-                                <div class="d-flex align-items-center">
-                                    <div class="info-icon bg-warning-light rounded-circle p-2 mr-3">
-                                        <i class="feather-20 text-warning" data-feather="alert-circle"></i>
-                                    </div>
-                                    <h5 class="font-weight-bold mb-0">Important Notes</h5>
-                                </div>
-                            </div>
-                            <div class="info-content">
-                                <div class="alert alert-warning-light border-warning rounded-lg">
-                                    <div class="d-flex align-items-start">
-                                        <i class="feather-16 text-warning mr-2 mt-1" data-feather="shield"></i>
-                                        <div>
-                                            <div class="font-weight-bold mb-1">Non-Refundable Policy</div>
-                                            <small>Registration fees are non-refundable and non-transferable</small>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="support-info p-3 bg-light rounded-lg">
-                                    <div class="d-flex align-items-center mb-2">
-                                        <i class="feather-16 text-primary mr-2" data-feather="help-circle"></i>
-                                        <strong>Need Support?</strong>
-                                    </div>
-                                    <small class="text-muted">For any issues, contact your Batch Representative first, then EX-SGHS office</small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+{{-- ===== CTA SECTION ===== --}}
+<section class="py-16 bg-gradient-to-r from-blue-700 to-blue-900 text-white">
+    <div class="max-w-3xl mx-auto px-4 text-center">
+        <h2 class="text-3xl sm:text-4xl font-extrabold mb-4">Ready to Join the Alumni Network?</h2>
+        <p class="text-blue-200 text-lg mb-8">Register today and become part of a growing community of <strong class="text-white">{{ $totalMembers ?? 0 }}+</strong> members.</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="{{ route('data_entry') }}" class="btn-primary btn-lg inline-flex items-center justify-center gap-2 bg-white !text-blue-700 hover:bg-blue-50">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                Register Now
+            </a>
+            <a href="{{ route('public_br') }}" class="inline-flex items-center justify-center gap-2 border border-white/40 hover:bg-white/10 transition-colors text-white font-semibold py-3 px-6 rounded-xl">
+                Find Batch Representative
+            </a>
         </div>
+    </div>
+</section>
 
+@endsection
 
-                </div>
-
-            </div>
-        </div>
-        <!--<div class="container d-none d-md-block">
-            <h4 style="text-align:center;border-bottom:solid 1px #eee">System Sponsors</h4>
-            <div class="row">
-                <div class="col-md-12 col-sm-12 col-xs-12">
-                    <div id="Carousel" class="carousel slide">
-
-                        <ol class="carousel-indicators">
-                            <li data-target="#Carousel" data-slide-to="0" class="active"></li>
-                            <li data-target="#Carousel" data-slide-to="1"></li>
-                            <li data-target="#Carousel" data-slide-to="2"></li>
-                        </ol>
-
-
-                        <div class="carousel-inner">
-
-                            <div class="item active">
-                                <div class="row">
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-lake-view-01667065257.png" alt="Image"></a></div>
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/7ba1435a-fc91-4e48-b36c-66d2f88e6e761667065410.jpg" alt="Image"></a></div>
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/screenshot-61672163356.png" alt="Image"></a></div>
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/2-20221120-184526-00011669005484.png" alt="Image"></a></div>
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px" src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/1-20221120-184526-00001669005486.png" alt="Image"></a></div>
-                                    <div class="col-md-2 col-xs-4"><a href="#" class="thumbnail"><img width="70px" height="70px"src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/308615398-850229229314696-8143350439015083360-n1665238236.jpg" alt="Image"></a></div>
-                                </div>
-                            </div>
-
-
-
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
--->
-
-
-
-
-
-        <script type="text/javascript">
-            let currentChart = null;
-            let chartData = [
-                @foreach ($result as $res)
-                    {
-                        label: "{{ $res->Batch }}",
-                        y: {{ $res->Total }},
-                        batch: {{ $res->Batch }}
-                    },
-                @endforeach
-            ];
-
-            window.onload = function() {
-                // Initialize Chart
-                renderChart('column', chartData);
-
-                // Initialize Feather Icons
-                if (typeof feather !== 'undefined') {
-                    feather.replace();
-                }
-
-                // Initialize batch card animations
-                initializeBatchCards();
-
-                // Chart Type Buttons
-                document.querySelectorAll('[data-chart-type]').forEach(button => {
-                    button.addEventListener('click', function() {
-                        const chartType = this.getAttribute('data-chart-type');
-                        
-                        // Update active button
-                        document.querySelectorAll('[data-chart-type]').forEach(btn => btn.classList.remove('active'));
-                        this.classList.add('active');
-                        
-                        // Show loading
-                        showChartLoading();
-                        
-                        // Update chart after delay for smooth transition
-                        setTimeout(() => {
-                            renderChart(chartType, getFilteredData());
-                            hideChartLoading();
-                        }, 300);
-                    });
-                });
-
-                // Batch Filter
-                const batchFilterElement = document.getElementById('batchFilter');
-                if (batchFilterElement) {
-                    batchFilterElement.addEventListener('change', function() {
-                        const filterValue = this.value;
-                        const activeChartType = document.querySelector('[data-chart-type].active').getAttribute('data-chart-type');
-                        
-                        showChartLoading();
-                        
-                        setTimeout(() => {
-                            renderChart(activeChartType, getFilteredData());
-                            hideChartLoading();
-                        }, 300);
-                    });
-                } else {
-                    console.error('Batch filter element not found');
-                }
-
-                // Add smooth scrolling for anchor links
-                document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-                    anchor.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        const target = document.querySelector(this.getAttribute('href'));
-                        if (target) {
-                            target.scrollIntoView({
-                                behavior: 'smooth',
-                                block: 'start'
-                            });
-                        }
-                    });
-                });
-
-                // Enhance announcement ticker
-                const tickerItems = document.querySelectorAll('.ticker-item');
-                if (tickerItems.length > 1) {
-                    let currentIndex = 0;
-                    setInterval(() => {
-                        tickerItems[currentIndex].classList.remove('active');
-                        currentIndex = (currentIndex + 1) % tickerItems.length;
-                        tickerItems[currentIndex].classList.add('active');
-                    }, 5000);
-                }
+@push('footer')
+<script>
+function batchChart() {
+    return {
+        type: 'column',
+        filter: 'all',
+        currentChart: null,
+        allData: [
+            @foreach ($result as $res)
+            { label: "{{ $res->Batch }}", y: {{ $res->Total }}, batch: {{ $res->Batch }} },
+            @endforeach
+        ],
+        init() { this.renderChart(); },
+        setType(t) { this.type = t; this.renderChart(); },
+        filteredData() {
+            switch(this.filter) {
+                case 'recent':  return this.allData.filter(d => d.batch >= 2010);
+                case 'classic': return this.allData.filter(d => d.batch >= 1990 && d.batch < 2010);
+                case 'vintage': return this.allData.filter(d => d.batch < 1990);
+                default:        return this.allData;
             }
-
-            function renderChart(type, data) {
-                if (currentChart) {
-                    currentChart.destroy();
-                }
-
-                const chartConfig = {
-                    theme: "light2",
-                    backgroundColor: "transparent",
-                    title: { text: "" },
-                    animationEnabled: true,
-                    animationDuration: 1000,
-                    axisX: {
-                        labelFontFamily: "Inter, sans-serif",
-                        labelFontSize: 11,
-                        gridThickness: 0,
-                        labelAngle: type === 'column' ? -45 : 0
-                    },
-                    axisY: {
-                        labelFontFamily: "Inter, sans-serif",
-                        labelFontSize: 11,
-                        gridThickness: 1,
-                        gridColor: "#f1f3f4"
-                    },
-                    toolTip: {
-                        fontFamily: "Inter, sans-serif",
-                        fontSize: 12,
-                        cornerRadius: 4
-                    },
-                    data: [{
-                        type: type,
-                        color: type === 'pie' ? null : "#4a90e2",
-                        dataPoints: data
-                    }]
-                };
-
-                // Pie chart specific configuration
-                if (type === 'pie') {
-                    chartConfig.data[0].showInLegend = true;
-                    chartConfig.data[0].legendText = "{label}";
-                    chartConfig.data[0].indexLabel = "{y}";
-                    chartConfig.legend = {
-                        fontSize: 11,
-                        fontFamily: "Inter, sans-serif"
-                    };
-                }
-
-                currentChart = new CanvasJS.Chart("chartContainer", chartConfig);
-                currentChart.render();
+        },
+        renderChart() {
+            if (this.currentChart) { this.currentChart.destroy(); }
+            const data = this.filteredData();
+            const cfg = {
+                theme: 'light2',
+                backgroundColor: 'transparent',
+                animationEnabled: true,
+                title: { text: '' },
+                axisX: { labelFontFamily: 'Inter,sans-serif', labelFontSize: 11, gridThickness: 0, labelAngle: this.type === 'column' ? -45 : 0 },
+                axisY: { labelFontFamily: 'Inter,sans-serif', labelFontSize: 11, gridColor: '#f1f3f4' },
+                toolTip: { cornerRadius: 4 },
+                data: [{ type: this.type, color: '#3b82f6', dataPoints: data }]
+            };
+            if (this.type === 'pie') {
+                cfg.data[0].showInLegend = true;
+                cfg.data[0].legendText = '{label}';
+                cfg.data[0].indexLabel = '{y}';
             }
-
-            function getFilteredData() {
-                const filter = document.getElementById('batchFilter').value;
-                let filteredData = [...chartData];
-
-                switch(filter) {
-                    case 'recent':
-                        filteredData = chartData.filter(item => parseInt(item.batch) >= 2010);
-                        break;
-                    case 'classic':
-                        filteredData = chartData.filter(item => parseInt(item.batch) >= 1990 && parseInt(item.batch) < 2010);
-                        break;
-                    case 'vintage':
-                        filteredData = chartData.filter(item => parseInt(item.batch) < 1990);
-                        break;
-                    default:
-                        filteredData = chartData;
-                }
-
-                // Also update batch breakdown visibility
-                updateBatchBreakdown(filter);
-                
-                return filteredData;
-            }
-
-            function updateBatchBreakdown(filter) {
-                const batchCards = document.querySelectorAll('.batch-card');
-                batchCards.forEach(card => {
-                    const batchYear = parseInt(card.querySelector('.batch-year').textContent);
-                    let shouldShow = true;
-                    
-                    switch(filter) {
-                        case 'recent':
-                            shouldShow = batchYear >= 2010;
-                            break;
-                        case 'classic':
-                            shouldShow = batchYear >= 1990 && batchYear < 2010;
-                            break;
-                        case 'vintage':
-                            shouldShow = batchYear < 1990;
-                            break;
-                        default:
-                            shouldShow = true;
-                    }
-                    
-                    const parentCol = card.closest('.col-lg-2, .col-md-3, .col-sm-4, .col-6');
-                    if (parentCol) {
-                        if (shouldShow) {
-                            parentCol.style.display = 'block';
-                            setTimeout(() => {
-                                parentCol.style.opacity = '1';
-                                parentCol.style.transform = 'translateY(0)';
-                            }, 50);
-                        } else {
-                            parentCol.style.opacity = '0';
-                            parentCol.style.transform = 'translateY(-10px)';
-                            setTimeout(() => {
-                                parentCol.style.display = 'none';
-                            }, 300);
-                        }
-                    }
-                });
-            }
-
-            function showChartLoading() {
-                document.querySelector('.chart-overlay').classList.remove('d-none');
-            }
-
-            function hideChartLoading() {
-                document.querySelector('.chart-overlay').classList.add('d-none');
-            }
-
-            function initializeBatchCards() {
-                const batchCards = document.querySelectorAll('.batch-card');
-                batchCards.forEach((card, index) => {
-                    const parentCol = card.closest('.col-lg-2, .col-md-3, .col-sm-4, .col-6');
-                    if (parentCol) {
-                        parentCol.style.transition = 'all 0.3s ease';
-                        parentCol.style.opacity = '1';
-                        parentCol.style.transform = 'translateY(0)';
-                        
-                        // Add staggered animation on load
-                        setTimeout(() => {
-                            card.style.animation = `fadeInUp 0.6s ease forwards ${index * 0.1}s`;
-                        }, 100);
-                    }
-                });
-            }
-        </script>
-        
-        <style>
-            @keyframes fadeInUp {
-                from {
-                    opacity: 0;
-                    transform: translateY(20px);
-                }
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-        </style>
-        
-        <script src="https://canvasjs.com/assets/script/canvasjs.min.js"></script>
-    @endsection
+            this.currentChart = new CanvasJS.Chart('chartContainer', cfg);
+            this.currentChart.render();
+        }
+    };
+}
+</script>
+@endpush

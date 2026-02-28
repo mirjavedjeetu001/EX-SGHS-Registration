@@ -1,203 +1,148 @@
 @extends('Home.app')
-@section('title')
-    My Profile
-@endsection
+@section('title') My Profile @endsection
 @section('content')
+<?php $date = explode("-", $loggeduserinfo->DoB); ?>
 
-<?php  
-$date = explode("-", $loggeduserinfo->DoB);
-?>
-<head>
-    <style>
-        body{
-          
-    
-        }
-       label{
+@include('StudentRegistration._member_nav')
 
-       }
-       .profile-data-value {
-          
-        }
-        span{
-            
-        }
-        h4{
-       
-        }
-    </style>
-    
-</head>
-<!--<div class="row row-xs mg-b-25">-->
-          
-            <div class="row row-xs mg-b-25">
+<div class="max-w-7xl mx-auto px-4 pb-10">
+    @if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+    @if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
 
-                <div class="package-buttons w-100 pd-l-10 pd-r-10 pd-b-15 pd-t-15 bg-light border-bottom">
-                    <div class="d-flex w-100 align-items-center">
-            
-                        <div class="container-fluid">
-                           
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('user_dashboard') }}">Profile</a>&nbsp;&nbsp;&nbsp;
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('admin_list') }}">Admin List</a>&nbsp;&nbsp;&nbsp;
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_list') }}">BR List</a>&nbsp;&nbsp;&nbsp;
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('batchmates') }}">My Batchmates</a>&nbsp;&nbsp;&nbsp;
-                            <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('member_list') }}">All Members</a>&nbsp;&nbsp;&nbsp;
-                            <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('registration_copy') }}">Member Card</a>&nbsp;&nbsp;&nbsp;
-                            @if($loggeduserinfo->br_status != NULL or 0)
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_panel') }}">BR Dashboard</a>&nbsp;&nbsp;&nbsp;
-                            @endif
-                             @if($loggeduserinfo->br_status == 2)
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('manage_member_view') }}">Admin Dashboard</a>&nbsp;&nbsp;&nbsp;
-                            @endif
-                            <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-white btn btn-success " href="{{ route('sghs_donation') }}">EX-SGHS CSR</a>
-                          
-                           
-                        </div>
-                    </div>
-                </div>
-
-       
-    
-    <div class="col-12 offers-list">
-    <div class="container rounded bg-white mt-5 mb-5" id="Profile">
-    
-    <div class="row">
-        <div class="col-md-3 border-right">
-            <div class="d-flex flex-column align-items-center text-center p-3 py-5"><img class="rounded-circle mt-5" width="150px" src="{{asset('Uploads/'.$loggeduserinfo->FilePath)}}"><span class="font-weight-bold">{{ $loggeduserinfo->FullName }}</span><span class="text-black-50">{{ $loggeduserinfo->Email }}</span><span> </span><span class="text-black-50">Member ID : {{ $loggeduserinfo->UserId }}</span><span> </span>
-            @if($loggeduserinfo->br_status ==1)
-            <span class="text-black-50 font-weight-bold">Member Status : Batch Representative (BR)</span><span></span>
-            @elseif($loggeduserinfo->br_status == 2)
-            <span class="text-black-50 font-weight-bold">Member Status : Admin & Moderator</span><span></span>
-            @else
-            <span class="text-black-50 font-weight-bold">Member Status : Member</span><span></span>
-            @endif
-            
-            </div>
-            
-        </div>
-        <div class="col-md-5 border-right">
-            <div class="p-3 py-5">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="text-right">Profile View</h4>
-                </div>
-                <hr>
-                <div class="row mt-2">
-                    <div class="col-md-6"><label class="labels">Batch : </label> <span>{{ $loggeduserinfo->Batch }}</span></div><br/>
-                    <div class="col-md-12"><label class="labels">Name : </label> <span>{{ $loggeduserinfo->FullName }}</span></div>
-                    <div class="col-md-12"><label class="labels">Mobile Number :&nbsp;</label><span>{{ $loggeduserinfo->PhoneNumber }}</span></div>
-                </div>
-                <div class="row mt-3">
-                   
-                    <div class="col-md-12"><label class="labels">Present Address : &nbsp;</label><span>{{ $loggeduserinfo->PresentAddress }}</span></div><br><br>  
-                    <div class="col-md-12"><label class="labels">Permanent Address : &nbsp;</label><span>{{ $loggeduserinfo->ParmanentAddress }}</span></div><br><br>
-                    <div class="col-md-12"><label class="labels">Profession : &nbsp;</label><span>{{ $loggeduserinfo->Profession }}</span></div><br><br>
-                    <div class="col-md-12"><label class="labels">Profession Details : &nbsp;</label><span>{{ $loggeduserinfo->ProfessionDetails }}</span></div><br><br>
-                    <div class="col-md-12"><label class="labels">Blood Group : &nbsp;</label><span>{{ $loggeduserinfo->BloodGroup }}</span></div><br><br>
-                    <div class="col-md-12"><label class="labels">Date of Birth : &nbsp;</label><span>{{ $loggeduserinfo->DoB }}</span></div><br><br>
-                    <div class="col-md-12"><label class="labels">Product : &nbsp;</label><span>{{ $loggeduserinfo->Product }}</span></div><br><br>
-                    <!--<div class="col-md-12"><label class="labels">Size : &nbsp;</label><span>{{ $loggeduserinfo->Size }}</span></div><br><br>-->
-
-                </div>
-                <div class="mt-5 text-center"><button class="btn btn-primary profile-button" type="button" id="EditProfile">Edit Profile</button></div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="p-3 py-5">
-                <div class="d-flex justify-content-between align-items-center experience"><span></span><span class=" px-3 p-1 add-experience">&nbsp;&nbsp;</span></div><br>
-                <!--<div class="col-md-12"><label class="labels">Batch : &nbsp;</label><span>{{ $loggeduserinfo->Batch }}</span></div> <br>-->
-                <!--<div class="col-md-12"><label class="labels">Amount : &nbsp;</label><span>{{ $loggeduserinfo->Amount }}</span></div><br>-->
-                <!--<div class="col-md-12"><label class="labels">Donation : &nbsp;</label><span>{{ $loggeduserinfo->AmountExt }}</span></div>-->
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="text-right">Payment Details</h4>
-                </div>
-                <table class="table table-bordered">
-                  <thead>
-                    <tr>
-                      <th scope="col">Purpose</th>
-                      <th scope="col">Date/Time</th>
-                      <th scope="col">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>Registration Fee</td>
-                      <td>{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }} </td>
-                      <td>{{ $loggeduserinfo->Amount }}</td>
-                    </tr>
-                    <tr>
-                      <td>Donation</td>
-                      <td>{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }}</td>
-                      <td>{{ $loggeduserinfo->AmountExt }}</td>
-                    </tr>
-                    @foreach($donation_info as $donation)
-                    @if($donation->phone == $loggeduserinfo->PhoneNumber)
-                    <tr>
-                        <td>{{ $donation->category }}</td>
-                        <td>{{ date('d-m-Y', strtotime($donation->created_at)) }}</td>
-                        <td>{{ $donation->donation_amount }}</td>
-                    </tr>
+    {{-- Profile View --}}
+    <div id="Profile">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {{-- Avatar & Identity --}}
+            <div class="card text-center p-6">
+                <img class="w-32 h-32 rounded-full object-cover mx-auto border-4 border-indigo-100 shadow"
+                     src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" alt="Photo">
+                <h2 class="mt-4 text-xl font-bold text-gray-900">{{ $loggeduserinfo->FullName }}</h2>
+                <p class="text-gray-500 text-sm mt-1">{{ $loggeduserinfo->Email }}</p>
+                <p class="text-gray-500 text-xs mt-1">Member ID: <span class="font-semibold">{{ $loggeduserinfo->UserId }}</span></p>
+                <div class="mt-3">
+                    @if($loggeduserinfo->br_status == 1)
+                        <span class="badge-blue">Batch Representative (BR)</span>
+                    @elseif($loggeduserinfo->br_status == 2)
+                        <span class="badge-purple">Admin &amp; Moderator</span>
+                    @else
+                        <span class="badge-green">Member</span>
                     @endif
-                    @endforeach
-                  </tbody>
-                </table>
+                </div>
+                <button id="EditProfile" class="btn-primary mt-4 w-full">Edit Profile</button>
+            </div>
+
+            {{-- Profile Details --}}
+            <div class="card p-6">
+                <h3 class="page-subtitle mb-4 border-b pb-2">Profile Details</h3>
+                <dl class="space-y-3 text-sm">
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Batch:</dt><dd class="text-gray-900 font-semibold">{{ $loggeduserinfo->Batch }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Name:</dt><dd class="text-gray-900">{{ $loggeduserinfo->FullName }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Mobile:</dt><dd class="text-gray-900">{{ $loggeduserinfo->PhoneNumber }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Profession:</dt><dd class="text-gray-900">{{ $loggeduserinfo->Profession }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Details:</dt><dd class="text-gray-900">{{ $loggeduserinfo->ProfessionDetails }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Blood Group:</dt><dd class="text-gray-900"><span class="badge-red">{{ $loggeduserinfo->BloodGroup }}</span></dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Date of Birth:</dt><dd class="text-gray-900">{{ $loggeduserinfo->DoB }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Present Addr:</dt><dd class="text-gray-900">{{ $loggeduserinfo->PresentAddress }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Perm. Addr:</dt><dd class="text-gray-900">{{ $loggeduserinfo->ParmanentAddress }}</dd></div>
+                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Product:</dt><dd class="text-gray-900">{{ $loggeduserinfo->Product }}</dd></div>
+                </dl>
+            </div>
+
+            {{-- Payment Details --}}
+            <div class="card p-6">
+                <h3 class="page-subtitle mb-4 border-b pb-2">Payment Details</h3>
+                <div class="overflow-x-auto">
+                    <table class="table-auto w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-50">
+                                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Purpose</th>
+                                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                                <th class="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr>
+                                <td class="px-3 py-2 text-gray-800">Registration Fee</td>
+                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }}</td>
+                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $loggeduserinfo->Amount }}</td>
+                            </tr>
+                            @if($loggeduserinfo->AmountExt)
+                            <tr>
+                                <td class="px-3 py-2 text-gray-800">Donation</td>
+                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }}</td>
+                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $loggeduserinfo->AmountExt }}</td>
+                            </tr>
+                            @endif
+                            @foreach($donation_info as $donation)
+                            @if($donation->phone == $loggeduserinfo->PhoneNumber)
+                            <tr>
+                                <td class="px-3 py-2 text-gray-800">{{ $donation->category }}</td>
+                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($donation->created_at)) }}</td>
+                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $donation->donation_amount }}</td>
+                            </tr>
+                            @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-
-
-
-<div class="container rounded bg-white mt-5 mb-5" id="EditForm">
-<form class="needs-validation" id="my_form" enctype="multipart/form-data" action="updateStudent" method="post" novalidate>
-                    {!! csrf_field() !!}
-    <div class="row">
-        <div class="col-md-3 border-right">
-            <div class="d-flex flex-column align-items-center text-center p-3 py-5"><img class="rounded-circle mt-5" width="150px" src="{{asset('Uploads/'.$loggeduserinfo->FilePath)}}" id="FilePath_Span"><span class="font-weight-bold">{{ $loggeduserinfo->FullName }}</span><span class="text-black-50">{{ $loggeduserinfo->Email }}</span></span><span class="text-black-50">Member ID : {{ $loggeduserinfo->UserId }}</span></div>
-            <div class="d-flex flex-column align-items-center text-center p-3 py-2 col-md-12"><input type="file" accept="image/*" id="src" name="FilePath"><br><span style="color: red;">*Not more than 512 kb</span>
-            <img src="#" id="target" with="70" height="70">
+    {{-- Edit Form (hidden by default) --}}
+    <div id="EditForm" class="hidden mt-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="page-subtitle">Edit Profile</h3>
             </div>
-            <script>
-                function showImage(src,target) {
-                  var fr=new FileReader();
-                  // when image is loaded, set the src of the image where you want to display it
-                  fr.onload = function(e) { target.src = this.result; };
-                  src.addEventListener("change",function() {
-                    // fill fr with image data    
-                    fr.readAsDataURL(src.files[0]);
-                  });
-                }
-                
-                var src = document.getElementById("src");
-                var target = document.getElementById("target");
-                showImage(src,target);
-            </script>
-        </div>
-        <div class="col-md-5 border-right">
-            <div class="p-3 py-5">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="text-right">Profile Settings</h4>
-                </div>
-                <div class="row mt-2">
-                    <div class="col-md-6"><label class="labels">Name</label><input type="text" class="form-control" placeholder="Name" value="{{ $loggeduserinfo->FullName }}" id="FullName" name="FullName"></div>
-                    <div class="col-md-6"><label class="labels">Mobile Number</label><input readonly type="text" class="form-control" placeholder="enter phone number" value="{{ $loggeduserinfo->PhoneNumber }}" id="PhoneNumber" name="PhoneNumber"></div>
-                </div>
-                <div class="row mt-3">
-                <div class="col-md-12"><label class="labels">Email</label><input type="email" class="form-control" placeholder="Enter email address" value="{{ $loggeduserinfo->Email }}" id="Email" name="Email"> <br></div>
-                <div class="col-md-12"><label class="labels">Shift</label>
-                <select name="shift" class="form-control suk-select-field" id="shift" tabindex="-1" aria-hidden="true" required>
+            <div class="card-body">
+                <form id="my_form" enctype="multipart/form-data" action="{{ url('updateStudent') }}" method="post">
+                    {!! csrf_field() !!}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {{-- Photo Column --}}
+                        <div class="text-center">
+                            <img class="w-32 h-32 rounded-full object-cover mx-auto border-4 border-indigo-100 shadow mb-4"
+                                 src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" id="FilePath_Span" alt="Photo">
+                            <input type="file" accept="image/*" id="src" name="FilePath" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <p class="text-xs text-red-500 mt-1">Max 512 KB</p>
+                            <img src="#" id="target" class="mt-2 w-20 h-28 object-cover rounded border mx-auto" alt="Preview">
+                        </div>
+                        {{-- Main Fields --}}
+                        <div class="space-y-4">
+                            <div>
+                                <label class="form-label">Full Name</label>
+                                <input type="text" name="FullName" class="form-input" value="{{ $loggeduserinfo->FullName }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Mobile Number</label>
+                                <input type="text" name="PhoneNumber" class="form-input bg-gray-100" value="{{ $loggeduserinfo->PhoneNumber }}" readonly>
+                            </div>
+                            <div>
+                                <label class="form-label">Email</label>
+                                <input type="email" name="Email" class="form-input" value="{{ $loggeduserinfo->Email }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Shift</label>
+                                <select name="shift" class="form-select">
                                     <option value="">Select Shift</option>
-                                    <option value="NotApplicable" <?php if($loggeduserinfo->shift == "NotApplicable") echo 'selected = "selected"'; ?>>Not Applicable</option>
-                                    <option value="Morning" <?php if($loggeduserinfo->shift == "Morning") echo 'selected = "selected"'; ?>>Morning</option>
-                                    <option value="Day" <?php if($loggeduserinfo->shift == "Day") echo 'selected = "selected"'; ?>>Day</option>
-                                    
-                                </select><br></div>
-                    <div class="col-md-12"><label class="labels">Present Address</label><input type="text" class="form-control" placeholder="enter address line 1" value="{{ $loggeduserinfo->PresentAddress }}" id="PresentAddress" name="PresentAddress"></div>
-                    <div class="col-md-12"><label class="labels">Permanent Address</label><input type="text" class="form-control" placeholder="enter address line 2" value="{{ $loggeduserinfo->ParmanentAddress }}" id="ParmanentAddress" name="ParmanentAddress"></div>
-                    <div class="col-md-12"><label class="labels">Profession</label>
-                    <select type="text" name="Profession" id="Profession" class="form-control" required> 
-                       
-                            <option class= "bg-success text-white" value="{{$loggeduserinfo->Profession}}">{{$loggeduserinfo->Profession}}</option>
+                                    <option value="NotApplicable" <?php if($loggeduserinfo->shift=='NotApplicable') echo 'selected'; ?>>Not Applicable</option>
+                                    <option value="Morning" <?php if($loggeduserinfo->shift=='Morning') echo 'selected'; ?>>Morning</option>
+                                    <option value="Day" <?php if($loggeduserinfo->shift=='Day') echo 'selected'; ?>>Day</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Present Address</label>
+                                <input type="text" name="PresentAddress" class="form-input" value="{{ $loggeduserinfo->PresentAddress }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Permanent Address</label>
+                                <input type="text" name="ParmanentAddress" class="form-input" value="{{ $loggeduserinfo->ParmanentAddress }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Profession</label>
+                                <select name="Profession" class="form-select">
+                                    <option class="bg-green-100" value="{{ $loggeduserinfo->Profession }}">{{ $loggeduserinfo->Profession }}</option>
+                            <option value="">Select Profession</option>
                             <option value="Accountant">Accountant</option>
                             <option value="Advocate">Advocate</option>
                             <option value="Advocate (High Court Division)">Advocate (High Court Division)</option>
@@ -256,104 +201,72 @@ $date = explode("-", $loggeduserinfo->DoB);
                             <option value="IT">IT</option>
                             <option value="Freelancer">IT Freelancer</option>
                             <option value="Others">Others</option>
-                            
-                        </select>
-                    
-                    
-                    
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Profession Details</label>
+                                <input type="text" name="ProfessionDetails" class="form-input" value="{{ $loggeduserinfo->ProfessionDetails }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Blood Group</label>
+                                <select name="BloodGroup" class="form-select">
+                                    <option value="">Select Group</option>
+                                    <option value="A+" <?php if($loggeduserinfo->BloodGroup=='A+') echo 'selected'; ?>>A+</option>
+                                    <option value="A-" <?php if($loggeduserinfo->BloodGroup=='A-') echo 'selected'; ?>>A-</option>
+                                    <option value="B+" <?php if($loggeduserinfo->BloodGroup=='B+') echo 'selected'; ?>>B+</option>
+                                    <option value="B-" <?php if($loggeduserinfo->BloodGroup=='B-') echo 'selected'; ?>>B-</option>
+                                    <option value="O+" <?php if($loggeduserinfo->BloodGroup=='O+') echo 'selected'; ?>>O+</option>
+                                    <option value="O-" <?php if($loggeduserinfo->BloodGroup=='O-') echo 'selected'; ?>>O-</option>
+                                    <option value="AB+" <?php if($loggeduserinfo->BloodGroup=='AB+') echo 'selected'; ?>>AB+</option>
+                                    <option value="AB-" <?php if($loggeduserinfo->BloodGroup=='AB-') echo 'selected'; ?>>AB-</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" name="DoB" class="form-input" value="{{ $loggeduserinfo->DoB }}">
+                            </div>
+                        </div>
+                        {{-- Extra Fields --}}
+                        <div class="space-y-4">
+                            <div>
+                                <label class="form-label">Batch</label>
+                                <input type="text" name="Batch" class="form-input bg-gray-100" value="{{ $loggeduserinfo->Batch }}" readonly>
+                            </div>
+                            <div>
+                                <label class="form-label">Password</label>
+                                <input type="text" name="password" class="form-input" value="{{ $loggeduserinfo->password }}">
+                            </div>
+                            <div class="pt-4 flex gap-3">
+                                <button type="submit" class="btn-success">Update Profile</button>
+                                <button type="button" onclick="window.location.reload()" class="btn-danger">Cancel</button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-md-12"><label class="labels">Profession Details</label><input type="text" class="form-control" placeholder="enter address line 2" value="{{ $loggeduserinfo->ProfessionDetails }}" id="ProfessionDetails" name="ProfessionDetails"></div>
-                    <div class="col-md-12"><label class="labels">Blood Group</label>
-                    <select name="BloodGroup" id="BloodGroup" class="form-control" required>
-                            <option value="">Select group</option>
-                            <option value="A+"<?php if($loggeduserinfo->BloodGroup == "A+") echo 'selected = "selected"'; ?>>A+</option>
-                            <option value="A-"<?php if($loggeduserinfo->BloodGroup == "A-") echo 'selected = "selected"'; ?>>A-</option>
-                            <option value="B+"<?php if($loggeduserinfo->BloodGroup == "B+") echo 'selected = "selected"'; ?>>B+</option>
-                            <option value="B-"<?php if($loggeduserinfo->BloodGroup == "B-") echo 'selected = "selected"'; ?>>B-</option>
-                            <option value="O+"<?php if($loggeduserinfo->BloodGroup == "O+") echo 'selected = "selected"'; ?>>O+</option>
-                            <option value="O-"<?php if($loggeduserinfo->BloodGroup == "O-") echo 'selected = "selected"'; ?>>O-</option>
-                            <option value="AB+"<?php if($loggeduserinfo->BloodGroup == "AB+") echo 'selected = "selected"'; ?>>AB+</option>
-                            <option value="AB-"<?php if($loggeduserinfo->BloodGroup == "AB-") echo 'selected = "selected"'; ?>>AB-</option>
-                        </select><br>
-                    </div>
-                    <div class="col-md-12"><label class="labels">Date of Birth</label>
-                       <input type="date" value="{{ $loggeduserinfo->DoB }}" class="form-control" name="DoB">     
-                    </div>
-                    
-                    <!--<input type="text" class="form-control" placeholder="enter email id" value="{{ $loggeduserinfo->DoB }}" id="DoB" name="DoB" hidden></div>-->
-
-                </div><br>
-                
+                    <input type="hidden" name="type" value="">
+                </form>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="p-3 py-5">
-                <!--<div class="d-flex justify-content-between align-items-center experience"><span>Edit Experience</span><span class="border px-3 p-1 add-experience"><i class="fa fa-plus"></i>&nbsp;Experience</span></div><br>-->
-                <div class="col-md-12"><label class="labels">Batch</label><input readonly type="text" class="form-control" placeholder="experience" value="{{ $loggeduserinfo->Batch }}" id="Batch" name="Batch"></div> <br>
-                <!--<div class="col-md-12"><label class="labels">Amount</label><input readonly type="text" class="form-control" placeholder="additional details" value="{{ $loggeduserinfo->Amount }}" id="Amount" name="Amount"></div><br>-->
-                <!--<div class="col-md-12"><label class="labels">Donation</label><input readonly type="text" class="form-control" placeholder="additional details" value="{{ $loggeduserinfo->AmountExt }}" id="AmountExt" name="AmountExt"></div><br>-->
-                <div class="col-md-12"><label class="labels">Password</label><input type="text" class="form-control" placeholder="additional details" value="{{ $loggeduserinfo->password }}" id="password" name="password"></div><br>
-                <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input id="submit" type="submit" value="Update Profile" class="btn btn-success">
-                <input type="button" value="Cancel" onClick="window.location.reload(true)"class="btn btn-danger">
-            </div>
-            
-        </div>
-        
     </div>
-    <input type="text" name="type" id="type" value="" hidden>
-    </form>
 </div>
-@stop
 
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js" type="text/javascript"></script>
+@push('footer')
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js"></script>
 <script>
-    $(document).ready(function() {
-        $("#EditForm").hide();
-
-
-        EditProfile.onclick= evt => {
-            $("#EditForm").show();
-            $("#Profile").hide();
-            
-
+$(document).ready(function(){
+    $("#EditForm").hide();
+    document.getElementById("EditProfile").onclick = function(){
+        $("#EditForm").show(); $("#Profile").hide();
+    };
+    var src = document.getElementById("src");
+    var target = document.getElementById("target");
+    if(src){
+        src.addEventListener("change", function(){
+            var fr = new FileReader();
+            fr.onload = function(e){ target.src = e.target.result; };
+            fr.readAsDataURL(src.files[0]);
+        });
     }
-   
 });
- FilePath.onchange = evt => {
-    const [file] = FilePath.files
-    if (file) {
-        FilePath_Span.src = URL.createObjectURL(file)
-    }
-    }
-
-
-    FilePath.onchange = evt => {
-    const [file] = FilePath.files
-    if (file) {
-        FilePath_Span.src = URL.createObjectURL(file)
-    }
-    }
-
-    
-    $("#basic_dob_day").change(function(){
-        map_date();
-    });
-    $("#basic_dob_month").change(function(){
-        map_date();
-    });
-    $("#basic_dob_year").change(function(){
-        map_date();
-    });
-
-    function map_date(){
-        var day =$('#basic_dob_day').val();
-        var month = $('#basic_dob_month').val();
-        var year = $('#basic_dob_year').val();
-        
-        var dd = year+'-'+month+'-'+day;
-        
-        console.log(dd);
-         $('#DoB').val(dd);
-     }
-    
 </script>
+@endpush
+@stop

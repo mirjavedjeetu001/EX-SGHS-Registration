@@ -1,79 +1,60 @@
 @extends('Admin.master')
-
-@section('title')
-    Donation Report
-@endsection
+@section('title')Donation Report@endsection
 
 @section('content')
-        <h5 class="card-title mb-0">
-          <div class="col-lg-10 margin-tb">
-                <div class="pull-left">
-                    <h2>Donation Report</h2>
-                </div>
-    
-    
-                <div class="pull-left">
-                    <label style="font-weight:bold">Total Donation :</label>
-                    <span style="font-weight:bold">{{ $total_donation }}</span>
-                </div>
-                
-               
-            </div>
-      </h5><br/><br/>
-            @if ($errors->any())
-                <div class="alert alert-danger">
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            @if(session('success'))
-            <div class="alert alert-success">
-                {{session('success')}}
-            </div>
-            @endif
-            @if(session('fail'))
-            <div class="alert alert-danger">
-                {{session('fail')}}
-            </div>
-            @endif
-            
-          <div style="overflow-x: auto">
-          <table id="example" class="display nowrap" style="">
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Batch</th>
-                <th>Name</th>
-                <th>Number</th>
-                <th>Email</th>
-                <th>Category</th>
-                <th>Donation Amount</th>
-                <th>Remarks</th>
-    
-                <!--<th style="width: 100%;">Action</th>-->
-            </tr>
-        </thead>
-        <tbody>
-            @php
-                $sl =1;
-            @endphp
-            @foreach($all_donation as $donations)
-            <tr>
-                <td>{{ $sl++; }}</td>
-                <td>{{ $donations->batch }}</td>
-                <td>{{ $donations->name }}</td>
-                <td>{{ $donations->phone }}</td>
-                <td>{{ $donations->email }}</td>
-                <td>{{ $donations->category }}</td>
-                <td>{{ $donations->donation_amount }}</td>
-                <td>{{ $donations->remarks }}</td>
-            
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
+<div class="page-header">
+    <h1 class="page-title">Donation Report</h1>
+</div>
+
+<div class="stat-card max-w-xs mb-6">
+    <p class="text-sm text-gray-500 uppercase tracking-wide">Total Donation</p>
+    <p class="text-3xl font-bold text-gray-800 mt-1">{{ $total_donation }}</p>
+</div>
+
+@if ($errors->any())
+<div class="alert-error mb-4">
+    <ul class="list-disc list-inside">
+        @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+    </ul>
+</div>
+@endif
+@if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+@if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="text-lg font-semibold text-gray-800">All Donations</h2>
     </div>
+    <div class="card-body overflow-x-auto p-0">
+        <table id="dataTable" class="table-auto w-full">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Batch</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Category</th>
+                    <th>Donation Amount</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                @php $sl = 1; @endphp
+                @foreach($all_donation as $donations)
+                <tr>
+                    <td>{{ $sl++ }}</td>
+                    <td>{{ $donations->batch }}</td>
+                    <td class="font-medium text-gray-800">{{ $donations->name }}</td>
+                    <td>{{ $donations->phone }}</td>
+                    <td>{{ $donations->email }}</td>
+                    <td><span class="badge-purple">{{ $donations->category }}</span></td>
+                    <td class="font-semibold text-green-700">{{ $donations->donation_amount }}</td>
+                    <td>{{ $donations->remarks }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection

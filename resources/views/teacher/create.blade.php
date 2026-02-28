@@ -2,217 +2,168 @@
 @section('title')
     Teacher Registration
 @endsection
+
 @section('content')
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
-<div style="margin-top: 2%;">
-<div class="col d-flex justify-content-center">
-
-    <div class="card col-md-5">
-        <div class="card-header text-center"><h3>Teacher Information Form</h3></div>
-        {{-- Error message show start --}}
-        @if ($errors->any())
-                  <div class="alert alert-danger">
-                      <ul>
-                          @foreach ($errors->all() as $error)
-                              <li>{{ $error }}</li>
-                          @endforeach
-                      </ul>
-                  </div>
-              @endif
-        {{-- Error message show End --}}
-
-        @if(session('success'))
-        <div class="alert alert-success">
-            {{session('success')}}
+    <div class="card">
+        <div class="card-header text-center">
+            <h1 class="page-title">Teacher Information Form</h1>
+            <p class="page-subtitle">Register as a teacher of SGHS</p>
         </div>
-        @endif
-        @if(session('fail'))
-        <div class="alert alert-danger">
-            {{session('fail')}}
-        </div>
-        @endif
-        <!-- <div class="card-body" style="background-color:aliceblue;" >
-                    <label>Batch : &nbsp;</label><span id="Batch_Span"></span><br>
-                    <label>Full Name : &nbsp;</label><span id="FullName_Span"></span><br>
-                    <label>Phone No : &nbsp;</label><span id="PhoneNumber_Span"></span><br>
-                    <label>Email : &nbsp;</label><span id="Email_Span"></span><br>
-                    <label>Profession : &nbsp;</label><span id="Profession_Span"></span><br>
-                    <label>Profession Details : &nbsp;</label><span id="ProfessionDetails_Span"></span><br>
-                    <label>Blood Group : &nbsp;</label><span id="BloodGroup_Span"></span><br>
-                    <label>Date Of Birth : &nbsp;</label><span id="DoB_Span"></span><br>
-                    <label>Present Address : &nbsp;</label><span id="PresentAddress_Span"></span><br>
-                    <label>Permanent Address : &nbsp;</label><span id="ParmanentAddress_Span"></span><br>
-                    <label>Product : &nbsp;</label><span id="Product_Span"></span><br>
-                    <label>Size : &nbsp;</label><span id="Size_Span"></span><br>
-                    <label>Amount : &nbsp;</label><span id="Amount_Span"></span><br>
+        <div class="card-body">
 
-                    <label>Amount for donation : &nbsp;</label><span id="AmountExt_Span"></span><br>
-                    <label>Photo : &nbsp;</label></br>
-                    <img src="" alt="" id="FilePath_Span" width="120" height="150">
-            
-            </div> -->
-            <div class="card-body" style="background-color:aliceblue;">
-                
-                <form class="needs-validation" id="my_form" enctype="multipart/form-data" action="{{ route('teacher_create') }}" method="post" novalidate>
-                    @csrf
-                    
-                    <div id="MainForm">
-                        <label>Full Name</label></br>
-                        <input type="text" name="name" id="name" class="form-control" ><br/>
-                        <label>Phone No</label>
-                        <input type="number" name="phone" id="PhoneNumber" class="form-control" ><br/>
-                        <label>Email</label></br>
-                        <input type="email" name="email" id="Email" class="form-control" ></br>
-                        <label>Gender</label></br>
-                        <select name="gender" id="Gender" class="form-control" >
+            {{-- Validation errors --}}
+            @if ($errors->any())
+                <div class="alert-error mb-6">
+                    <ul class="list-disc list-inside space-y-1 text-sm">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            @if(session('success'))
+                <div class="alert-success mb-6">{{ session('success') }}</div>
+            @endif
+            @if(session('fail'))
+                <div class="alert-error mb-6">{{ session('fail') }}</div>
+            @endif
+
+            <form id="my_form" enctype="multipart/form-data"
+                  action="{{ route('teacher_create') }}" method="POST" novalidate>
+                @csrf
+
+                <div class="space-y-5">
+
+                    {{-- Full Name --}}
+                    <div>
+                        <label class="form-label" for="name">Full Name <span class="text-red-500">*</span></label>
+                        <input type="text" name="name" id="name" class="form-input" required />
+                    </div>
+
+                    {{-- Phone --}}
+                    <div>
+                        <label class="form-label" for="PhoneNumber">Phone No <span class="text-red-500">*</span></label>
+                        <input type="number" name="phone" id="PhoneNumber" class="form-input" required />
+                    </div>
+
+                    {{-- Email --}}
+                    <div>
+                        <label class="form-label" for="Email">Email</label>
+                        <input type="email" name="email" id="Email" class="form-input" />
+                    </div>
+
+                    {{-- Gender --}}
+                    <div>
+                        <label class="form-label" for="Gender">Gender <span class="text-red-500">*</span></label>
+                        <select name="gender" id="Gender" class="form-select" required>
                             <option value="">Select Gender</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
-                        </select><br>
-                        <label>Present Address</label></br>
-                        <textarea name="present_address" id="" class="form-control" ></textarea></br>
-                        <label>Permanent Address</label></br>
-                        <textarea name="permanent_address" id="ParmanentAddress" class="form-control" ></textarea><br>
+                        </select>
+                    </div>
 
-                        <label>Position</label></br>
-                        <input type="text" name="position" id="Position" class="form-control"  placeholder="Ex. Teacher, Head Teacher etc."><br/><span style="color: red;">Ex. Teacher, Head Teacher etc.</span><br/><br/>
-                        <label>Teaching Years</label></br>
-                        <input type="text" name="teaching_years" id="teaching_years" class="form-control"  placeholder="Ex. 1995-2010, 2012- Present etc."><span style="color: red;">Ex. 1995-2010, 2012- Present etc.</span><br/><br/>
-                        <label>Status</label></br>
-                        <select name="status" id="status" class="form-control" >
+                    {{-- Present Address --}}
+                    <div>
+                        <label class="form-label" for="present_address">Present Address</label>
+                        <textarea name="present_address" id="present_address" rows="2" class="form-textarea"></textarea>
+                    </div>
+
+                    {{-- Permanent Address --}}
+                    <div>
+                        <label class="form-label" for="ParmanentAddress">Permanent Address</label>
+                        <textarea name="permanent_address" id="ParmanentAddress" rows="2" class="form-textarea"></textarea>
+                    </div>
+
+                    {{-- Position --}}
+                    <div>
+                        <label class="form-label" for="Position">Position <span class="text-red-500">*</span></label>
+                        <input type="text" name="position" id="Position" class="form-input"
+                               placeholder="e.g. Teacher, Head Teacher" required />
+                        <p class="form-hint">e.g. Teacher, Head Teacher, etc.</p>
+                    </div>
+
+                    {{-- Teaching Years --}}
+                    <div>
+                        <label class="form-label" for="teaching_years">Teaching Years <span class="text-red-500">*</span></label>
+                        <input type="text" name="teaching_years" id="teaching_years" class="form-input"
+                               placeholder="e.g. 1995-2010" required />
+                        <p class="form-hint">e.g. 1995-2010, 2012-Present</p>
+                    </div>
+
+                    {{-- Status --}}
+                    <div>
+                        <label class="form-label" for="status">Status <span class="text-red-500">*</span></label>
+                        <select name="status" id="status" class="form-select" required>
                             <option value="">Select Status</option>
                             <option value="0">Late</option>
                             <option value="1">Retired</option>
                             <option value="2">Ex-Teacher</option>
                             <option value="3">Present</option>
-                           
-                            
-                        </select><br>
-                        <label>Are you Ex student of SGHS?</label></br>
-                        <select name="sghs" id="status" class="form-control" >
+                        </select>
+                    </div>
+
+                    {{-- Ex student? --}}
+                    <div>
+                        <label class="form-label" for="sghs">Are you an Ex-Student of SGHS?</label>
+                        <select name="sghs" id="sghs" class="form-select">
                             <option value="">Select</option>
                             <option value="Yes">Yes</option>
                             <option value="No">No</option>
-                        </select><br>
-                        <label>If you are Ex Student of SGHS</label></br>
-                        <select  class="form-control js-example-basic-multiple" id="Batch" name="batch" >
-                            <option value="">Select Batch</option>
-                            <?php 
-                            
-                            for($i = 1964 ; $i <= date('Y'); $i++){
-                                echo "<option>$i</option>";
-                            }
-                            ?>
-                        </select><br><span style="color: red;">This is not Mandatory</span><br/><br/>
-                        <label>Photo</label></br>
-                        <input type="file" accept="image/*" id="FilePath" name="photo"><br><span style="color: red;">*Not more than 512 kb</span><br><br>
-
-
-                        
-
+                        </select>
                     </div>
-                    
-                    <input id="submit" type="submit" value="Confirm Registration" class="btn btn-success"></br>
-                </form>
-            
-            </div>
+
+                    {{-- Batch (optional) --}}
+                    <div>
+                        <label class="form-label" for="Batch">If Ex-Student, Select Batch</label>
+                        <select class="form-select" id="Batch" name="batch">
+                            <option value="">Select Batch</option>
+                            @for ($i = 1964; $i <= date('Y'); $i++)
+                                <option value="{{ $i }}">{{ $i }}</option>
+                            @endfor
+                        </select>
+                        <p class="form-hint text-amber-600">This is not mandatory</p>
+                    </div>
+
+                    {{-- Photo --}}
+                    <div>
+                        <label class="form-label" for="FilePath">Photo</label>
+                        <input type="file" accept="image/*" id="FilePath" name="photo"
+                               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
+                        <p class="form-hint text-red-500">*Not more than 512 KB</p>
+                        <img id="photo_preview" src="" alt="" class="mt-3 w-24 h-24 rounded-xl object-cover border border-gray-200 hidden" />
+                    </div>
+
+                    {{-- Submit --}}
+                    <div class="pt-2">
+                        <button type="submit" class="btn-success w-full sm:w-auto inline-flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            Confirm Registration
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
     </div>
 </div>
-</div>
+
+@push('footer')
 <script>
-    $(document).ready(function() {
-        $("#back").hide();
-        $("#Summary").hide();
-        $("#submit").hide();
-        next.onclick= evt => {
-            $("#back").show();
-            $("#Summary").show();
-            $("#submit").show();
-            $("#next").hide();
-            $("#MainForm").hide();
-
-    }
-    back.onclick= evt => {
-            $("#next").show();
-            $("#MainForm").show();
-            $("#submit").hide();
-            $("#back").hide();
-            $("#Summary").hide();
-
-    }
-         $('.js-example-basic-single').select2();
-         (function () {
-        'use strict'
-
-        // Fetch all the forms we want to apply custom Bootstrap validation styles to
-        var forms = document.querySelectorAll('.needs-validation')
-
-        // Loop over them and prevent submission
-        Array.prototype.slice.call(forms)
-            .forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                if (!form.checkValidity()) {
-                event.preventDefault()
-                event.stopPropagation()
-                }
-
-                form.classList.add('was-validated')
-            }, false)
-            })
-    })()
-    });
-    var d ;
-    $("#Batch").change(function(){
-        if(parseInt($("#Batch").val())>=1964 && parseInt($("#Batch").val())<=2014)
-        {
-            $("#Amount").val(1000);
-        }else{
-            $("#Amount").val(500);
-        }
-    });
-
-    FilePath.onchange = evt => {
-    const [file] = FilePath.files
+document.getElementById('FilePath').addEventListener('change', function () {
+    const [file] = this.files;
     if (file) {
-        FilePath_Span.src = URL.createObjectURL(file)
+        const preview = document.getElementById('photo_preview');
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
     }
-    }
+});
 
-    $("#my_form").change(function(){
-        $("#Batch_Span").text($("#Batch").val());
-        $("#Size_Span").text($("#Size").val());
-        $("#BloodGroup_Span").text($("#BloodGroup").val());
-        $("#shift_Span").text($("#shift").val());
-         $('form input[id]').each(function() {
-        //formId.push(J(this).attr('id'));
-        //alert($(this).attr('id'));
-        var f =""+"#"+$(this).attr('id')+"_Span"+"";
-        console.log(f);
-            $(""+f+"").text($(""+"#"+$(this).attr('id')+"").val());
-        });
-
-        
-    });
-    $("#basic_dob_day").change(function(){
-        map_date();
-    });
-    $("#basic_dob_month").change(function(){
-        map_date();
-    });
-    $("#basic_dob_year").change(function(){
-        map_date();
-    });
-
-    function map_date(){
-        var day =$('#basic_dob_day').val();
-        var month = $('#basic_dob_month').val();
-        var year = $('#basic_dob_year').val();
-        
-        var dd = year+'-'+month+'-'+day;
-        
-        console.log(dd);
-         $('#DoB').val(dd);
-    }
-    
+document.getElementById('Batch').addEventListener('change', function () {
+    // batch selected, not mandatory
+});
 </script>
+@endpush
 @endsection

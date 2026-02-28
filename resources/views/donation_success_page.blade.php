@@ -1,125 +1,40 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
+<head>
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
-    <meta name="description" content="">
-    <meta name="author" content="">
-    <link rel="icon" href="../../favicon.ico">
-    <link rel="canonical" href="https://getbootstrap.com/docs/3.3/examples/navbar-static-top/">
-
-    <title>Shurjopay Payment Gateway Integration</title>
-
-    <!-- Bootstrap core CSS -->
-    <link href="https://getbootstrap.com/docs/3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- IE10 viewport hack for Surface/desktop Windows 8 bug -->
-    <link href="https://getbootstrap.com/docs/3.3/assets/css/ie10-viewport-bug-workaround.css" rel="stylesheet">
-
-    <!-- Custom styles for this template -->
-    <link href="https://getbootstrap.com/docs/3.3/examples/navbar-static-top/navbar-static-top.css" rel="stylesheet">
-
-    <!-- Just for debugging purposes. Don't actually copy these 2 lines! -->
-    <!--[if lt IE 9]><script src="../../assets/js/ie8-responsive-file-warning.js"></script><![endif]-->
-    <script src="https://getbootstrap.com/docs/3.3/assets/js/ie-emulation-modes-warning.js"></script>
-
-    <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
-    <!--[if lt IE 9]>
-      <script src="https://cdn.jsdelivr.net/npm/html5shiv@3.7.3/dist/html5shiv.min.js"></script>
-      <script src="https://cdn.jsdelivr.net/npm/respond.js@1.4.2/dest/respond.min.js"></script>
-    <![endif]-->
-  </head>
-
-  <body>
-
-    <!-- Static navbar -->
-    <!-- <nav class="navbar navbar-default navbar-static-top">
-      <div class="container">
-        <div class="navbar-header">
-          <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
-            <span class="sr-only">Toggle navigation</span>
-            <span class="icon-bar"></span>
-            <span class="icon-bar"></span>
-            <span class="icon-bar"></span>
-          </button>
-          <a class="navbar-brand" href="#">Payment Gateway</a>
-        </div>
-        <div id="navbar" class="navbar-collapse collapse">
-          <ul class="nav navbar-nav">
-            <li class="active"><a href="#">Home</a></li>
-            <li><a href="#about">About</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-          <ul class="nav navbar-nav navbar-right">
-            <li><a href="#login">Login</a></li>
-            <li><a href="#signup">Sign Up</a></li>
-          </ul>
-        </div>
-      </div>
-    </nav> -->
-
-
-    <div class="container">
-
-      <!-- Main component for a primary marketing message or call to action -->
-      <div class="jumbotron">
-            <div class="card" style="margin:10%;">
-                <div class="card-header">
-                
-                    <p style="font-size:25px;font-weight:bolder">
-                        Payment Status : <b style="color:rgb(12, 116, 148);font-weight:bold">Success</b>
-                    </p>
-                    
-                </div>
-
-                <div class="card-body">
-
-                    <div class="row">
-                        <div class="col-md-3"></div>
-                            <div class="col-md-12 col-sm-12 col-xs-12">
-                                <p style="font-size:20px;font-weight:bolder">Your payment process has been succeeded.</p>
-                              
-                            </div>
-                            <div class="col-md-12 col-sm-12 col-xs-12">
-                                <p style="font-size:20px;font-weight:bolder">Redirect to Donation & Sponsorship Form Page after 5 sec</p>
-                              
-                            </div>
-                        </div>
-                        <div class="col-md-3"></div>
-                    </div>
-                    
+    <title>Donation Successful — EX-SGHS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center py-12 px-4">
+    <div class="max-w-md w-full text-center">
+        <div class="bg-white rounded-2xl shadow-2xl p-10">
+            <div class="flex justify-center mb-6">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                    </svg>
                 </div>
             </div>
-
-    
-
-        
-      </div>
-
-      
-
-    </div> <!-- /container -->
-
-
-    <!-- Bootstrap core JavaScript
-    ================================================== -->
-    <!-- Placed at the end of the document so the pages load faster -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
-    <script>window.jQuery || document.write('<script src="../../assets/js/vendor/jquery.min.js"><\/script>')</script>
-    <script src="https://getbootstrap.com/docs/3.3/dist/js/bootstrap.min.js"></script>
-    <!-- IE10 viewport hack for Surface/desktop Windows 8 bug -->
-    <script src="https://getbootstrap.com/docs/3.3/assets/js/ie10-viewport-bug-workaround.js"></script>
-    <script type="text/JavaScript">
-        // setTimeout(function () {
-        //   $("#countdown").show(); 
-        //   window.location.href = "/Registration"; //will redirect to your blog page (an ex: blog.html)
-        // }, 5000);
-        setTimeout(function () {
-         // $("#countdown").show(); 
-          window.location.href = "https://reg.ex-students-sghs.org/donation-form"; //will redirect to your blog page (an ex: blog.html)
-        }, 5000);
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Thank You!</h1>
+            <p class="text-green-600 font-semibold text-lg mb-4">Donation Successful</p>
+            <p class="text-gray-600 mb-6">Your donation has been received successfully. Redirecting to the donation form in <span id="countdown" class="font-bold text-indigo-700">5</span> seconds.</p>
+            <a href="https://reg.ex-students-sghs.org/donation-form" class="inline-block bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition-colors">
+                Back to Donation Form
+            </a>
+        </div>
+    </div>
+    <script>
+        var seconds = 5;
+        var el = document.getElementById('countdown');
+        var timer = setInterval(function(){
+            seconds--;
+            el.textContent = seconds;
+            if(seconds <= 0){
+                clearInterval(timer);
+                window.location.href = "https://reg.ex-students-sghs.org/donation-form";
+            }
+        }, 1000);
     </script>
-  </body>
+</body>
 </html>

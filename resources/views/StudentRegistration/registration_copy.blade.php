@@ -1,241 +1,100 @@
 @extends('Home.app')
-
-@section('title')
-    Registration Copy 
-@endsection
+@section('title') Member Card @endsection
 @section('content')
-
-<style> 
-
-
-
-        .containercard
-        {
-            height: 100vh;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            box-sizing: border-box;
-            flex-direction: row;
-
-            
-
-        }
-        .fontcard
-        {
-            
-            height: 400px;
-            width:225px;
-            position: relative;
-            border-radius:10px;
-            background-image:url('/Uploads/registrationcopy/Blue\ And\ Orange\ Modern\ Industries\ ID\ Card\ \(1\).png');
-            background-size: 225px 400px;
-            background-repeat: no-repeat;
-        }
-        
-        .companyname{
-            color:rgb(0, 0, 0);
-            
-            padding: 10px;
-            font-size:20px;
-        }
-
-        .tab {padding-right:30px;}
-
-        .top img
-        {
-            height: 90px;
-            width:90px;
-            background-color:#000000;
-            border-radius:57px;
-            position: absolute;
-            top: 65px;
-            left: 65px;
-            object-fit: content;
-            border:3px solid rgba(255 , 255 , 255 , .2);
-            
-        }
-        .ename{
-            position: absolute;
-            top: 160px;
-            left: 18px;
-            color:rgb(0, 0, 0);
-            font-size:15px;
-            text-align: left;
-        }
-        .edetails
-        {
-            position: absolute;
-            color:rgb(253, 253, 253);
-            top: 240px;
-            display: inline-block;
-            font-family: 'Times New Roman';
-            line-height: 0px;
-            font-size: 12px;
-            text-emphasis: spacing;
-            margin-left: 5px;
-            margin-top: 25px;
-            text-align: justify;
-           
-        }
-        .signature{
-            position: absolute;
-            top: 80%;
-            height: 80px;
-            width: 160px;
-            color:rgb(253, 253, 253);
-            margin-left: 5px;
-        }
-        
-        .signature img{
-
-            height: 40px;
-            width: 100px;
-            margin: 15px 00px 00px 5px;
-            border-radius: 7px;
-          
-        }
-
-        
-
-
-        .barcode img
-        {
-            height: 50px;
-            width: 50px;
-            text-align: center;
-            margin-left:30px;
-            margin-top: 55px;
-            
-        }
-        .barcode
-        {
-            text-align: center;
-            position: absolute;
-            top:62.5%;
-            left: 135px;
-        }
-        
-        
-
-        .qr img
-        {
-            position: absolute;
-            top: 83%;
-            left: 32%;
-            height: 40px;
-            width:120px;
-            margin:22px;
-           
-            
-        }
-        .edetails .Address
-        {
-           
-            width: 60%;
-            text-align: justify;
-        }
-     
-
+@push('header')
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.4.1/html2canvas.js"></script>
+<style>
+@media print { body * { visibility:hidden; } #card, #card * { visibility:visible; } #card { position:absolute; left:0; top:0; } }
 </style>
+@endpush
 
+@include('StudentRegistration._member_nav')
 
- <div class="container-fluid">
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('user_dashboard') }}">Profile</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('admin_list') }}">Admin List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_list') }}">BR List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('batchmates') }}">My Batchmates</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('member_list') }}">All Members</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('registration_copy') }}">Member Card</a>&nbsp;&nbsp;&nbsp;
-                        @if($loginginfo->br_status != NULL or 0)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_panel') }}">BR Dashboard</a>&nbsp;&nbsp;&nbsp;
-                        @endif
-                         @if($loginginfo->br_status == 2)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('manage_member_view') }}">Admin Dashboard</a>
-                         @endif
-                           
-                    </div>
-                    
-                    <br>
-                    <br>
-                    <br>
-  <input id="View" type="button" value="Preview"/>
-    <a id="button" href="#">Download</a>
-    <br/>
-    <h3>Preview :</h3>
-    <div id="preview">
+<div class="max-w-4xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="page-title">Member Card</h1>
+            <p class="page-subtitle">Your EX-SGHS membership card</p>
+        </div>
+        <div class="flex gap-3">
+            <button id="View" class="btn-secondary">Preview Card</button>
+            <a id="button" href="#" class="btn-primary">Download PNG</a>
+            <button onclick="window.print()" class="btn-secondary">Print</button>
+        </div>
     </div>
-    
- 
-<div id="card">  
 
-    <div class="containercard">
-        <div class="padding">
-        <div class="fontcard">
-            <div class="companyname">EX-SGHS<br><span class="tab">Membership Card</span></div>
-            <div class="top">
-                <img  src="{{asset('Uploads/'.$loginginfo->FilePath)}}" alt="">
+    {{-- Card Preview --}}
+    <div id="card" class="flex justify-center mb-8">
+        <div class="relative bg-gradient-to-b from-indigo-900 via-indigo-800 to-indigo-700 rounded-2xl shadow-2xl overflow-hidden"
+             style="width:320px; height:520px;">
+            {{-- Header band --}}
+            <div class="absolute top-0 left-0 right-0 h-20 bg-white/10 backdrop-blur-sm flex items-center justify-center">
+                <div class="text-center">
+                    <p class="text-white font-bold text-lg tracking-widest">EX-SGHS</p>
+                    <p class="text-indigo-200 text-xs font-medium tracking-wider">MEMBERSHIP CARD</p>
+                </div>
             </div>
-            <div class="">
-                <div class="ename">
-                <p class="p1"><b>{{$loginginfo->FullName}}</b></p>
-                <p>Batch: {{$loginginfo->Batch}}</p>
-                </div>
-              
-                <div class="edetails">
-                    <P><b>Mobile No :</b> {{$loginginfo->PhoneNumber}}</P>
-                    <p><b>Member ID :</b> {{$loginginfo->UserId}}</p>
-                    <p><b>Profession:</b> {{$loginginfo->Profession}}</p>
-                 
-                   
-                    
-                </div>
 
-                
+            {{-- Photo --}}
+            <div class="absolute top-24 left-1/2 -translate-x-1/2">
+                <img src="{{ asset('Uploads/'.$loginginfo->FilePath) }}"
+                     class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-xl" alt="Photo">
+            </div>
 
-               <!-- <div class="barcode">
-                    <img src="/Uploads/registrationcopy/output-onlinepngtools.png" alt="">
-                </div>-->
-                <div class="qr">
-                    <img src="/Uploads/registrationcopy/Logo PNG (1).png" alt="">
+            {{-- Name + Batch --}}
+            <div class="absolute top-56 left-0 right-0 text-center px-6">
+                <h3 class="text-white font-bold text-xl leading-tight">{{ $loginginfo->FullName }}</h3>
+                <p class="text-indigo-200 text-sm mt-1">Batch {{ $loginginfo->Batch }}</p>
+            </div>
+
+            {{-- Details --}}
+            <div class="absolute top-72 left-0 right-0 px-8 space-y-2 text-sm">
+                <div class="flex justify-between border-b border-white/20 pb-2">
+                    <span class="text-indigo-200">Member ID</span>
+                    <span class="text-white font-semibold">{{ $loginginfo->UserId }}</span>
                 </div>
+                <div class="flex justify-between border-b border-white/20 pb-2">
+                    <span class="text-indigo-200">Mobile</span>
+                    <span class="text-white font-semibold">{{ $loginginfo->PhoneNumber }}</span>
+                </div>
+                <div class="flex justify-between border-b border-white/20 pb-2">
+                    <span class="text-indigo-200">Profession</span>
+                    <span class="text-white font-semibold text-right max-w-[140px] leading-tight">{{ $loginginfo->Profession }}</span>
+                </div>
+            </div>
 
-          
+            {{-- Footer logo --}}
+            <div class="absolute bottom-6 left-0 right-0 flex justify-center">
+                <img src="/Uploads/registrationcopy/Logo PNG (1).png" class="h-10 opacity-80" alt="Logo">
             </div>
         </div>
     </div>
-       
-    </div>
-     </div>
-      </div>
-      </div>
-      </div>
 
+    {{-- html2canvas preview area --}}
+    <div id="preview" class="flex justify-center mt-4"></div>
+</div>
 
-
-
- <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.4.1/html2canvas.js"></script>
-
-  
-    <script>
+@push('footer')
+<script>
 $(document).ready(function(){
-var element = $("#card"); // global variable
-var getCanvas; // global variable
-    $("#View").on('click', function () {
-         html2canvas(element, {
-         onrendered: function (canvas) {
-                $("#preview").append(canvas);
+    var element = $("#card");
+    var getCanvas;
+    $("#View").on('click', function(){
+        html2canvas(element, {
+            onrendered: function(canvas){
+                $("#preview").empty().append(canvas);
                 getCanvas = canvas;
-             }         });    });
-
-	$("#button").on('click', function () {
-    var imgageData = getCanvas.toDataURL("image/png");
-    var newData = imgageData.replace(/^data:image\/png/, "data:application/octet-stream");
-    $("#button").attr("download", "registration_copy.png").attr("href", newData);
-	});
+            }
+        });
+    });
+    $("#button").on('click', function(){
+        if(!getCanvas) return;
+        var imgData = getCanvas.toDataURL("image/png");
+        var newData = imgData.replace(/^data:image\/png/,"data:application/octet-stream");
+        $("#button").attr("download","registration_copy.png").attr("href",newData);
+    });
 });
 </script>
+@endpush
 @endsection

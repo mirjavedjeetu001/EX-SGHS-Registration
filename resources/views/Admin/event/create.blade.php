@@ -1,204 +1,142 @@
 @extends('Admin.master')
-
-@section('title')
-    Create Event
-@endsection
+@section('title')Create Event@endsection
 
 @section('content')
-    @if (Session::has('success'))
-        <div class="alert alert-info">{{ Session::get('success') }}</div>
-    @endif
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h4>Create Event</h4>
-            <div class="text-end">
-                <a href="{{ route('event.view') }}" class="btn btn-icon btn btn-primary">
-                    <i class="fas fa-list"></i>
-                    <span>Events</span>
-                </a>
+@if (Session::has('success'))
+<div class="alert-success mb-4">{{ Session::get('success') }}</div>
+@endif
+
+<div class="page-header flex items-center justify-between">
+    <h1 class="page-title">Create Event</h1>
+    <a href="{{ route('event.view') }}" class="btn-secondary">
+        &#8592; All Events
+    </a>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h2 class="text-lg font-semibold text-gray-800">Event Details</h2>
+    </div>
+    <form action="{{ route('event.create') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        <div class="card-body">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                <div class="lg:col-span-2">
+                    <label class="form-label" for="title">Title <span class="text-red-500">*</span></label>
+                    <input type="text" class="form-input @error('title') border-red-500 @enderror"
+                        id="title" name="title" value="{{ old('title') }}" placeholder="Event title">
+                    @error('title')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="sequence">Sequence</label>
+                    <input type="number" min="0" class="form-input @error('sequence') border-red-500 @enderror"
+                        id="sequence" name="sequence" value="{{ old('sequence') }}" placeholder="Sequence">
+                    @error('sequence')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="place">Event Place <span class="text-red-500">*</span></label>
+                    <input type="text" class="form-input @error('place') border-red-500 @enderror"
+                        id="place" name="place" value="{{ old('place') }}" placeholder="Event place">
+                    @error('place')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="from_date">From Date <span class="text-red-500">*</span></label>
+                    <input type="text" class="form-input @error('from_date') border-red-500 @enderror"
+                        id="from_date" name="from_date" value="{{ old('from_date') }}" placeholder="YYYY-MM-DD">
+                    @error('from_date')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="to_date">To Date <span class="text-red-500">*</span></label>
+                    <input type="text" class="form-input @error('to_date') border-red-500 @enderror"
+                        id="to_date" name="to_date" value="{{ old('to_date') }}" placeholder="YYYY-MM-DD">
+                    @error('to_date')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="registration_fee">Registration Fee</label>
+                    <input type="number" min="0" class="form-input @error('registration_fee') border-red-500 @enderror"
+                        id="registration_fee" name="registration_fee" value="{{ old('registration_fee') }}" placeholder="Fee amount">
+                    @error('registration_fee')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="image">Event Image</label>
+                    <input type="file" class="form-input @error('image') border-red-500 @enderror"
+                        id="image" name="image">
+                    @error('image')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="size_name">Size Name</label>
+                    <input type="text" class="form-input @error('size_name') border-red-500 @enderror"
+                        id="size_name" name="size_name" value="{{ old('size_name') }}" placeholder="e.g. T-Shirt Size">
+                    @error('size_name')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="is_view_on_size">Show Size on Form</label>
+                    <select class="form-select @error('is_view_on_size') border-red-500 @enderror"
+                        id="is_view_on_size" name="is_view_on_size">
+                        <option value="1" {{ old('is_view_on_size') == 1 ? 'selected' : '' }}>Yes</option>
+                        <option value="0" {{ old('is_view_on_size') == 0 ? 'selected' : '' }}>No</option>
+                    </select>
+                    @error('is_view_on_size')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="is_view_on_web">Show on Website</label>
+                    <select class="form-select @error('is_view_on_web') border-red-500 @enderror"
+                        id="is_view_on_web" name="is_view_on_web">
+                        <option value="1" {{ old('is_view_on_web') == 1 ? 'selected' : '' }}>Yes</option>
+                        <option value="0" {{ old('is_view_on_web') == 0 ? 'selected' : '' }}>No</option>
+                    </select>
+                    @error('is_view_on_web')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div>
+                    <label class="form-label" for="is_active">Is Active <span class="text-red-500">*</span></label>
+                    <select class="form-select @error('is_active') border-red-500 @enderror"
+                        id="is_active" name="is_active">
+                        <option value="1" {{ old('is_active') == 1 ? 'selected' : '' }}>Yes</option>
+                        <option value="0" {{ old('is_active') == 0 ? 'selected' : '' }}>No</option>
+                    </select>
+                    @error('is_active')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="form-label" for="description">Description <span class="text-red-500">*</span></label>
+                    <textarea class="form-textarea @error('description') border-red-500 @enderror"
+                        id="description" name="description" rows="6">{{ old('description') }}</textarea>
+                    @error('description')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
             </div>
         </div>
-        <form action="{{ route('event.create') }}" method="POST" enctype="multipart/form-data">
-            @csrf
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-12 col-sm-5 mb-1">
-                        <label class="form-label" for="title">Title <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <input type="text" class="form-control @error('title') is-invalid @enderror" id="title" name="title" value="{{ old('title') }}" placeholder="Event title" />
-                            @error('title')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-5 mb-1">
-                        <label class="form-label" for="place">Event Place <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <input type="text" class="form-control @error('place') is-invalid @enderror" id="place" name="place" value="{{ old('place') }}" placeholder="Event place" />
-                            @error('place')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-2 mb-1">
-                        <label class="form-label" for="sequence">Sequence</label>
-                        <div class="input-group">
-                            <input type="number" min="0" class="form-control @error('sequence') is-invalid @enderror" id="sequence" name="sequence" value="{{ old('sequence') }}" placeholder="Sequence" />
-                            @error('sequence')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-4 mb-1">
-                        <label class="form-label" for="from_date">From Date <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <input type="text" class="form-control @error('from_date') is-invalid @enderror" id="from_date" name="from_date" value="{{ old('from_date') }}" placeholder="From date" />
-                            @error('from_date')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-4 mb-1">
-                        <label class="form-label" for="to_date">To Date <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <input type="text" class="form-control @error('to_date') is-invalid @enderror" id="to_date" name="to_date" value="{{ old('to_date') }}" placeholder="To date" />
-                            @error('to_date')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-4 mb-1">
-                        <label class="form-label" for="image">Image</label>
-                        <div class="input-group">
-                            <input type="file" class="form-control @error('image') is-invalid @enderror" id="image" name="image" />
-                            @error('image')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-3 mb-1">
-                        <label class="form-label" for="registration_fee">Registration Fee</label>
-                        <div class="input-group">
-                            <input type="number" min="0" class="form-control @error('registration_fee') is-invalid @enderror" id="registration_fee" name="registration_fee" value="{{ old('registration_fee') }}" placeholder="Registration Fee" />
-                            @error('registration_fee')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-2 mb-1">
-                        <label class="form-label" for="is_view_on_size">Is View On Size</label>
-                        <div class="input-group">
-                            <select class="form-control @error('is_view_on_size') is-invalid @enderror" id="is_view_on_size" name="is_view_on_size">
-                                <option value="1" {{ old('is_view_on_size') == 1 ? 'selected' : '' }}>Yes</option>
-                                <option value="0" {{ old('is_view_on_size') == 0 ? 'selected' : '' }}>No</option>
-                            </select>
-                            @error('is_view_on_size')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-3 mb-1">
-                        <label class="form-label" for="size_name">Size Name</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control @error('size_name') is-invalid @enderror" id="size_name" name="size_name" value="{{ old('size_name') }}" placeholder="Size Name" />
-                            @error('size_name')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-2 mb-1">
-                        <label class="form-label" for="is_view_on_web">Is View On Web</label>
-                        <div class="input-group">
-                            <select class="form-control @error('is_view_on_web') is-invalid @enderror" id="is_view_on_web" name="is_view_on_web">
-                                <option value="1" {{ old('is_view_on_web') == 1 ? 'selected' : '' }}>Yes</option>
-                                <option value="0" {{ old('is_view_on_web') == 0 ? 'selected' : '' }}>No</option>
-                            </select>
-                            @error('is_view_on_web')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 col-sm-2 mb-1">
-                        <label class="form-label" for="is_active">Is Active <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <select class="form-control @error('is_active') is-invalid @enderror" id="is_active" name="is_active">
-                                <option value="1" {{ old('is_active') == 1 ? 'selected' : '' }}>Yes</option>
-                                <option value="0" {{ old('is_active') == 0 ? 'selected' : '' }}>No</option>
-                            </select>
-                            @error('is_active')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                    <div class="col-12 mb-1">
-                        <label class="form-label" for="description">Description <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description">{{ old('description') }}</textarea>
-                            @error('description')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer">
-                <button type="button" class="btn btn-danger me-1">Reset</button>
-                <button type="submit" class="btn btn-primary">
-                    <span>Submit</span>
-                </button>
-            </div>
-        </form>
-    </div>
+        <div class="border-t border-gray-200 px-6 py-4 flex gap-3">
+            <button type="submit" class="btn-primary">Create Event</button>
+            <button type="reset" class="btn-danger">Reset</button>
+        </div>
+    </form>
+</div>
 @endsection
 
 @push('header')
-    <!-- include summernote css/js -->
-    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.css" rel="stylesheet">
 @endpush
 
 @push('footer')
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-    <!-- include summernote css/js -->
-    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.js"></script>
-    <script>
-        $(document).ready(function() {
-            $("#from_date, #to_date").datepicker({
-                dateFormat: 'yy-mm-dd',
-                changeMonth: true,
-                changeYear: true
-            });
-
-            $('#description').summernote({
-                placeholder: 'Description',
-                tabsize: 2,
-                height: 230,
-                width: "100%"
-            });
-        });
-    </script>
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $("#from_date, #to_date").datepicker({ dateFormat: 'yy-mm-dd', changeMonth: true, changeYear: true });
+        $('#description').summernote({ placeholder: 'Description', tabsize: 2, height: 230, width: "100%" });
+    });
+</script>
 @endpush

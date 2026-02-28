@@ -1,330 +1,168 @@
 <!DOCTYPE html>
 <html>
 <head>
-
-  <meta charset="utf-8">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  <title>Email Confirmation</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style type="text/css">
-  /**
-   * Google webfonts. Recommended to include the .woff version for cross-client compatibility.
-   */
-  @media screen {
-    @font-face {
-      font-family: 'Source Sans Pro';
-      font-style: normal;
-      font-weight: 400;
-      src: local('Source Sans Pro Regular'), local('SourceSansPro-Regular'), url(https://fonts.gstatic.com/s/sourcesanspro/v10/ODelI1aHBYDBqgeIAH2zlBM0YzuT7MdOe03otPbuUS0.woff) format('woff');
-    }
-    @font-face {
-      font-family: 'Source Sans Pro';
-      font-style: normal;
-      font-weight: 700;
-      src: local('Source Sans Pro Bold'), local('SourceSansPro-Bold'), url(https://fonts.gstatic.com/s/sourcesanspro/v10/toadOcfmlt9b38dHJxOBGFkQc6VGVFSmCnC_l7QZG60.woff) format('woff');
-    }
+<meta charset="utf-8">
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<title>EX-SGHS Registration Confirmation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style type="text/css">
+@media screen {
+  @font-face {
+    font-family: 'Source Sans Pro';
+    font-style: normal;
+    font-weight: 400;
+    src: local('Source Sans Pro Regular'), url(https://fonts.gstatic.com/s/sourcesanspro/v10/ODelI1aHBYDBqgeIAH2zlBM0YzuT7MdOe03otPbuUS0.woff) format('woff');
   }
-  /**
-   * Avoid browser level font resizing.
-   * 1. Windows Mobile
-   * 2. iOS / OSX
-   */
-  body,
-  table,
-  td,
-  a {
-    -ms-text-size-adjust: 100%; /* 1 */
-    -webkit-text-size-adjust: 100%; /* 2 */
+  @font-face {
+    font-family: 'Source Sans Pro';
+    font-style: normal;
+    font-weight: 700;
+    src: local('Source Sans Pro Bold'), url(https://fonts.gstatic.com/s/sourcesanspro/v10/toadOcfmlt9b38dHJxOBGFkQc6VGVFSmCnC_l7QZG60.woff) format('woff');
   }
-  /**
-   * Remove extra space added to tables and cells in Outlook.
-   */
-  table,
-  td {
-    mso-table-rspace: 0pt;
-    mso-table-lspace: 0pt;
-  }
-  /**
-   * Better fluid images in Internet Explorer.
-   */
-  img {
-    -ms-interpolation-mode: bicubic;
-  }
-  /**
-   * Remove blue links for iOS devices.
-   */
-  a[x-apple-data-detectors] {
-    font-family: inherit !important;
-    font-size: inherit !important;
-    font-weight: inherit !important;
-    line-height: inherit !important;
-    color: inherit !important;
-    text-decoration: none !important;
-  }
-  /**
-   * Fix centering issues in Android 4.4.
-   */
-  div[style*="margin: 16px 0;"] {
-    margin: 0 !important;
-  }
-  body {
-    width: 100% !important;
-    height: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  /**
-   * Collapse table borders to avoid space between cells.
-   */
-  table {
-    border-collapse: collapse !important;
-  }
-  a {
-    color: #1a82e2;
-  }
-  img {
-    height: auto;
-    line-height: 100%;
-    text-decoration: none;
-    border: 0;
-    outline: none;
-  }
-  </style>
-
+}
+body, table, td, a { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+table, td { mso-table-rspace: 0pt; mso-table-lspace: 0pt; }
+img { -ms-interpolation-mode: bicubic; height: auto; line-height: 100%; border: 0; outline: none; text-decoration: none; }
+a[x-apple-data-detectors] { font-family: inherit !important; font-size: inherit !important; font-weight: inherit !important; line-height: inherit !important; color: inherit !important; text-decoration: none !important; }
+div[style*="margin: 16px 0;"] { margin: 0 !important; }
+body { width: 100% !important; height: 100% !important; padding: 0 !important; margin: 0 !important; }
+table { border-collapse: collapse !important; }
+a { color: #1a82e2; }
+</style>
 </head>
-<body style="background-color: #e9ecef;">
+<body style="background-color:#e9ecef; margin:0; padding:0;">
 
-  <!-- start preheader -->
-  <div class="preheader" style="display: none; max-width: 0; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #fff; opacity: 0;">
-    EX-SGHS Membership Registration
+  <div style="display:none; max-width:0; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#fff; opacity:0;">
+    EX-SGHS Membership Registration Confirmed
   </div>
-  <!-- end preheader -->
 
-  <!-- start body -->
   <table border="0" cellpadding="0" cellspacing="0" width="100%">
 
-    <!-- start logo -->
+    <!-- LOGO -->
     <tr>
-      <td align="center" bgcolor="#e9ecef">
-        <!--[if (gte mso 9)|(IE)]>
-        <table align="center" border="0" cellpadding="0" cellspacing="0" width="600">
-        <tr>
-        <td align="center" valign="top" width="600">
-        <![endif]-->
-        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
+      <td align="center" bgcolor="#e9ecef" style="padding:32px 16px 16px;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
           <tr>
-            <td align="center" valign="top" style="padding: 36px 24px;">
-              
-                <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"  border="0" width="200" style="display: block; width: 200px; max-width: 200px; min-width: 200px;">
+            <td align="center">
+              <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"
+                   alt="EX-SGHS" border="0" width="180"
+                   style="display:block; width:180px; max-width:180px;" />
+              <p style="margin:8px 0 0; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:13px; color:#6b7280;">
+                Ex-Students' Association of Satkhira Govt. High School
+              </p>
             </td>
           </tr>
         </table>
-        <!--[if (gte mso 9)|(IE)]>
-        </td>
-        </tr>
-        </table>
-        <![endif]-->
       </td>
     </tr>
-    <!-- end logo -->
 
-    <!-- start hero -->
+    <!-- HEADER BAND -->
     <tr>
       <td align="center" bgcolor="#e9ecef">
-        <!--[if (gte mso 9)|(IE)]>
-        <table align="center" border="0" cellpadding="0" cellspacing="0" width="600">
-        <tr>
-        <td align="center" valign="top" width="600">
-        <![endif]-->
-        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
           <tr>
-            <td align="left" bgcolor="#ffffff" style="padding: 36px 24px 0; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; border-top: 3px solid #d4dadf;">
-              <h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 48px;">Dear Member, {{ $data1['name'] }}</h1>
+            <td bgcolor="#1e40af" style="padding:24px 32px; border-radius:8px 8px 0 0;">
+              <h1 style="margin:0; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:24px; font-weight:700; color:#ffffff; letter-spacing:-0.5px;">
+                Registration Confirmed ✓
+              </h1>
+              <p style="margin:6px 0 0; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:15px; color:#bfdbfe;">
+                Welcome to the EX-SGHS alumni network, {{ $data1['name'] }}
+              </p>
             </td>
           </tr>
         </table>
-        <!--[if (gte mso 9)|(IE)]>
-        </td>
-        </tr>
-        </table>
-        <![endif]-->
       </td>
     </tr>
-    <!-- end hero -->
 
-    <!-- start copy block -->
+    <!-- BODY -->
     <tr>
       <td align="center" bgcolor="#e9ecef">
-        <!--[if (gte mso 9)|(IE)]>
-        <table align="center" border="0" cellpadding="0" cellspacing="0" width="600">
-        <tr>
-        <td align="center" valign="top" width="600">
-        <![endif]-->
-        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
-
-          <!-- start copy -->
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
           <tr>
-            <td align="left" bgcolor="#ffffff" style="padding: 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px;">
-              <p style="margin: 0;">Registration Confirmed. Your member information.</p>
-            </td>
-          </tr>
-          <!-- end copy -->
+            <td bgcolor="#ffffff" style="padding:32px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:16px; line-height:24px; color:#374151;">
+              <p style="margin:0 0 20px;">Your membership registration has been confirmed. Here are your details:</p>
 
-          <!-- start button -->
-          <tr>
-            <td align="left" bgcolor="#ffffff">
-              <table border="0" cellpadding="0" cellspacing="0" width="100%">
+              <!-- Details table -->
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;">
+                <tr style="background-color:#f9fafb;">
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#6b7280; width:45%; border-bottom:1px solid #e5e7eb;">
+                    Member ID
+                  </td>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#111827; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                    {{ $data1['UserId'] }}
+                  </td>
+                </tr>
                 <tr>
-                  <td align="center" bgcolor="#ffffff" style="padding: 12px;">
-                    <table border="0" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">Member ID:</p>
-                        </td>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">{{ $data1['UserId'] }}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                      <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;">
-                            <p style="margin: 0;">User ID:</p>
-                        </td>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">{{ $data1['number'] }}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                      <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;">
-                            <p style="margin: 0;">Password:</p>
-                        </td>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">{{ $data1['password'] }}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                      <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;">
-                            <p style="margin: 0;">Amount:</p>
-                        </td>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">{{ $data1['Amount'] }}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                      <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;">
-                            <p style="margin: 0;">Donation:</p>
-                        </td>
-                        <td align="left" bgcolor="#ffffff" style="padding: 12px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 12px;"">
-                            <p style="margin: 0;">{{ $data1['Donation'] }}</p>
-                        </td>
-                      </tr>
-                    </table>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                    User ID / Phone
+                  </td>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#111827; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                    {{ $data1['number'] }}
+                  </td>
+                </tr>
+                <tr style="background-color:#f9fafb;">
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                    Password
+                  </td>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#111827; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                    {{ $data1['password'] }}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                    Registration Amount
+                  </td>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#059669; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                    ৳{{ $data1['Amount'] }}
+                  </td>
+                </tr>
+                <tr style="background-color:#f9fafb;">
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#6b7280;">
+                    Donation
+                  </td>
+                  <td style="padding:12px 16px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:14px; color:#111827; font-weight:700;">
+                    ৳{{ $data1['Donation'] }}
                   </td>
                 </tr>
               </table>
-            </td>
-          </tr>
-          <!-- end button -->
 
-          <!-- start copy -->
-          <tr>
-            <td align="left" bgcolor="#ffffff" style="padding: 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px;">
-              <p style="margin: 0;">You can change your profile information by this link</p>
-              <p style="margin: 0;"><a href="https://reg.ex-students-sghs.org/Member-login" target="_blank">https://reg.ex-students-sghs.org/Member-login</a></p>
+              <p style="margin:24px 0 8px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:15px; color:#374151;">
+                You can update your profile at any time by visiting:
+              </p>
+              <p style="margin:0;">
+                <a href="https://reg.ex-students-sghs.org/Member-login"
+                   style="color:#1d4ed8; font-weight:600; text-decoration:none;">
+                  https://reg.ex-students-sghs.org/Member-login
+                </a>
+              </p>
             </td>
           </tr>
-          <!-- end copy -->
-        <tr>
-            <td align="center" bgcolor="#ffffff" style="font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px;font-weight:bold;">
-              <p style="margin: 0;">Registration System Sponsored By:</p><br>
-              
-            </td>
-          </tr>
-          
-           <tr>
-               <td align="center" bgcolor="#ffffff" style="padding: 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px;">
-               <table border="0" cellpadding="0" cellspacing="0" style="max-width: 600px;">
-                    <tr>
-                      <td bgcolor="#ffffff">
-                          <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/7ba1435a-fc91-4e48-b36c-66d2f88e6e761667065410.jpg"  border="0" width="150" style="display: block; width: 150px; max-width: 150px; min-width: 150px;">
-                          
-                      </td>
-                      <td bgcolor="#ffffff">
-                          <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-lake-view-01667065257.png"  border="0" width="150" style="display: block; width: 150px; max-width: 150px; min-width: 150px;">
-                      </td>
-                      <td bgcolor="#ffffff">
-                          <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/screenshot-31667154160.png"  border="0" width="120" style="display: block; width: 120px;">
-                      </td>
-                       <td bgcolor="#ffffff">
-                          <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/2-20221120-184526-00011669005484.png"  border="0" width="120" style="display: block; width: 120px;">
-                      </td>
-                   </tr>
-              </table>
-              </td>
-          </tr>
-         
-          <!-- start copy -->
-          <tr>
-            <td align="left" bgcolor="#ffffff" style="padding: 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; border-bottom: 3px solid #d4dadf">
-              <p style="margin: 0;">Best Wishes</p>
-               <p style="margin: 0;">Ex-Students' Association Of Satkhira Govt. High School</p>
-              
-            </td>
-          </tr>
-          <!-- end copy -->
 
+          <!-- Closing --}}
+          <tr>
+            <td bgcolor="#ffffff" style="padding:0 32px 32px; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:15px; color:#374151; border-bottom:3px solid #1e40af;">
+              <p style="margin:0 0 4px; font-weight:700;">Best Wishes,</p>
+              <p style="margin:0; color:#6b7280; font-size:14px;">Ex-Students' Association of Satkhira Govt. High School</p>
+            </td>
+          </tr>
         </table>
-        <!--[if (gte mso 9)|(IE)]>
-        </td>
-        </tr>
-        </table>
-        <![endif]-->
       </td>
     </tr>
-    <!-- end copy block -->
 
-    <!-- start footer -->
+    <!-- FOOTER -->
     <tr>
-      <td align="center" bgcolor="#e9ecef" style="padding: 24px;">
-        <!--[if (gte mso 9)|(IE)]>
-        <table align="center" border="0" cellpadding="0" cellspacing="0" width="600">
-        <tr>
-        <td align="center" valign="top" width="600">
-        <![endif]-->
-        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
-
-          <!-- start permission -->
-          <!-- <tr>-->
-          <!--  <td align="center" bgcolor="#e9ecef" style="padding: 12px 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #666;">-->
-          <!--    <p style="margin: 0;">Registration System Sponsored By:</p><br>-->
-          <!--    <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"  border="0" width="200" style="display: block; width: 200px; max-width: 200px; min-width: 200px;">-->
-          <!--    <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"  border="0" width="200" style="display: block; width: 200px; max-width: 200px; min-width: 200px;">-->
-          <!--    <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"  border="0" width="200" style="display: block; width: 200px; max-width: 200px; min-width: 200px;">-->
-          <!--  </td>-->
-          <!--</tr>-->
-          <!-- end permission -->
-
-          <!-- start unsubscribe -->
+      <td align="center" bgcolor="#e9ecef" style="padding:24px 16px 40px;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
           <tr>
-            <td align="center" bgcolor="#e9ecef" style="padding: 12px 24px; font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #666;">
-              <!-- <p style="margin: 0;">To stop receiving these emails, you can <a href="https://reg.ex-students-sghs.org/Profile" target="_blank">unsubscribe</a> at any time.</p> -->
-              <p style="margin: 0;">Contact Us</p><br>
-              <p style="margin: 0;">01811480222 , 01748959858</p>
+            <td align="center" style="font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:13px; color:#9ca3af; line-height:20px;">
+              <p style="margin:0 0 6px;">Contact Us: 01811480222 &nbsp;|&nbsp; 01748959858</p>
+              <p style="margin:0; font-size:12px;">© {{ date('Y') }} EX-SGHS. All rights reserved.</p>
             </td>
           </tr>
-          <!-- end unsubscribe -->
-
         </table>
-        <!--[if (gte mso 9)|(IE)]>
-        </td>
-        </tr>
-        </table>
-        <![endif]-->
       </td>
     </tr>
-    <!-- end footer -->
 
   </table>
-  <!-- end body -->
-
 </body>
 </html>

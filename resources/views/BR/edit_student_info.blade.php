@@ -1,85 +1,62 @@
 @extends('Home.app')
-@section('title')
-    Edit Member Info
-@endsection
+@section('title') Edit Member Info @endsection
 @section('content')
-      
-   
-    <div class="row row-xs mg-b-25">
+@include('StudentRegistration._member_nav')
 
-                <div class="package-buttons w-100 pd-l-10 pd-r-10 pd-b-15 pd-t-15 bg-light border-bottom">
-                    <div class="d-flex w-100 align-items-center">
-                         <div class="container-fluid">
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('user_dashboard') }}">Profile</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('admin_list') }}">Admin List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_list') }}">BR List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('batchmates') }}">My Batchmates</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('member_list') }}">All Members</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('registration_copy') }}">Member Card</a>&nbsp;&nbsp;&nbsp;
-                        @if($loggeduserinfo->br_status != NULL or 0)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_panel') }}">BR Dashboard</a>&nbsp;&nbsp;&nbsp;
-                        @endif
-                         @if($loggeduserinfo->br_status == 2)
-                       <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('manage_member_view') }}">Admin Dashboard</a>
-                         @endif
-                           
-                    </div>
-                    </div>
-                </div>
+<div class="max-w-2xl mx-auto px-4 py-8">
+    <div class="mb-4">
+        <a href="{{ route('user_dashboard') }}" class="btn-secondary btn-sm">&larr; Back</a>
     </div>
-    <a class="btn btn-primary" href="{{ route('user_dashboard') }}">Back</a>
 
-<div style="margin-top: 1%;">
-<div class="col d-flex justify-content-center">
-    <div class="card col-md-5">
-        <div class="card-header text-center"><h3>Edit Member Info</h3></div>
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-        @if(session('success'))
-        <div class="alert alert-success">
-            {{session('success')}}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="page-title">Edit Member Info</h2>
         </div>
-        @endif
-        @if(session('fail'))
-        <div class="alert alert-danger">
-            {{session('fail')}}
-        </div>
-        @endif
-            <div class="card-body" style="background-color:aliceblue;">
-                
-                <form class="needs-validation" id="my_form" enctype="multipart/form-data" action="{{ route('student_info_update_by_br') }}" method="post" novalidate>
-                    @csrf
-                    <div id="MainForm">
-                        <label>Batch</label></br>
-                        <input type="text" value="{{$single_student_info->Batch}}" class="form-control" readonly><br>
-                        <input type="text" name="id" value="{{ $single_student_info->id }}" hidden>
-                        <label>Shift</label></br>
-                        <select name="shift" class="form-control suk-select-field" id="shift" tabindex="-1" aria-hidden="true" required>
-                                    <option class="bg-primary text-white" value="{{$single_student_info->shift}}">{{$single_student_info->shift}}</option>
-                                    <option value="">Select Shift</option>
-                                    <option value="NotApplicable">Not Applicable</option>
-                                    <option value="Morning">Morning</option>
-                                    <option value="Day">Day</option>
-                                    
-                                </select><br>
-                        <label>Full Name</label></br>
-                        <input type="text" name="FullName" id="FullName" class="form-control" value="{{ $single_student_info->FullName }}" required></br>
-                        <label>Phone No</label>
-                        <input type="number" name="PhoneNumber" id="PhoneNumber" class="form-control" value="{{ $single_student_info->PhoneNumber }}" required readonly></br>
-                        <label>Email</label></br>
-                        <input type="email" name="Email" id="Email" class="form-control" value="{{ $single_student_info->Email }}" required></br>
-                        <label>Date of Birth</label></br>
-                        <input type="date" name="DoB" id="DoB" class="form-control" value="{{ $single_student_info->DoB }}" required></br>
-                        <label>Profession</label></br>
-                        <select type="text" name="Profession" id="Profession" class="form-control" required>
-                            <option value="{{ $single_student_info->Profession }}" class="bg-success text-white">{{ $single_student_info->Profession }}</option> 
+        <div class="card-body">
+            @if ($errors->any())
+            <div class="alert-error mb-4"><ul class="list-disc pl-5 space-y-1">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+            @endif
+            @if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+            @if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
+
+            <form id="my_form" enctype="multipart/form-data" action="{{ route('student_info_update_by_br') }}" method="post">
+                @csrf
+                <input type="hidden" name="id" value="{{ $single_student_info->id }}">
+                <div class="space-y-5">
+                    <div>
+                        <label class="form-label">Batch</label>
+                        <input type="text" class="form-input bg-gray-100" value="{{ $single_student_info->Batch }}" readonly>
+                    </div>
+                    <div>
+                        <label class="form-label">Shift <span class="text-red-500">*</span></label>
+                        <select name="shift" class="form-select" required>
+                            <option class="bg-blue-50" value="{{ $single_student_info->shift }}">{{ $single_student_info->shift }} (Current)</option>
+                            <option value="">Select Shift</option>
+                            <option value="NotApplicable">Not Applicable</option>
+                            <option value="Morning">Morning</option>
+                            <option value="Day">Day</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Full Name <span class="text-red-500">*</span></label>
+                        <input type="text" name="FullName" class="form-input" value="{{ $single_student_info->FullName }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Phone No</label>
+                        <input type="text" name="PhoneNumber" class="form-input bg-gray-100" value="{{ $single_student_info->PhoneNumber }}" readonly>
+                    </div>
+                    <div>
+                        <label class="form-label">Email <span class="text-red-500">*</span></label>
+                        <input type="email" name="Email" class="form-input" value="{{ $single_student_info->Email }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Date of Birth <span class="text-red-500">*</span></label>
+                        <input type="date" name="DoB" class="form-input" value="{{ $single_student_info->DoB }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Profession <span class="text-red-500">*</span></label>
+                        <select name="Profession" class="form-select" required>
+                            <option class="bg-green-100" value="{{ $single_student_info->Profession }}">{{ $single_student_info->Profession }} (Current)</option>
                             <option value="">Select Profession</option>
                             <option value="Accountant">Accountant</option>
                             <option value="Advocate">Advocate</option>
@@ -139,80 +116,50 @@
                             <option value="IT">IT</option>
                             <option value="Freelancer">IT Freelancer</option>
                             <option value="Others">Others</option>
-                        </select></br>
-                        <label>Profession Details</label></br>
-                        <input type="text" name="ProfessionDetails" id="ProfessionDetails" class="form-control" value="{{ $single_student_info->ProfessionDetails }}" required></br>
-                        <label>Blood Group</label></br>
-                        <select name="BloodGroup" id="BloodGroup" class="form-control" required>
-                            <option class="bg-primary text-white" value="{{ $single_student_info->BloodGroup }}">{{ $single_student_info->BloodGroup }}</option>
-                            <option value="">Select group</option>
-                            <option value="A+">A+</option>
-                            <option value="A-">A-</option>
-                            <option value="B+">B+</option>
-                            <option value="B-">B-</option>
-                            <option value="O+">O+</option>
-                            <option value="O-">O-</option>
-                            <option value="AB+">AB+</option>
-                            <option value="AB-">AB-</option>
-                        </select><br>
-                        <!-- <input type="text" name="BloodGroup" id="BloodGroup" class="form-control" required></br> -->
-                        
-                        {{-- <input type="text" name="DoB" id="DoB" class="form-control" hidden></br> --}}
-                        <label>Present Address</label></br>
-                        <textarea name="PresentAddress" id="PresentAddress" class="form-control" required>{{ $single_student_info->PresentAddress }}</textarea></br>
-                        <label>Permanent Address</label></br>
-                        <textarea name="ParmanentAddress" id="ParmanentAddress" class="form-control" required>{{ $single_student_info->ParmanentAddress }}</textarea><br>
-                        
-                         
-                       <!-- <label>Size</label></br>
-                        <select name="Size" class="form-control suk-select-field" id="Size" tabindex="-1" aria-hidden="true" required>
-                                    <option class="bg-primary text-white" value="{{ $single_student_info->Size }}">{{ $single_student_info->Size }}</option>
-                                    <option value="">Select Size</option>
-                                    <option value="S">S (Small)</option>
-                                    <option value="M">M (Medium)</option>
-                                    <option value="L">L (Large)</option>
-                                    <option value="XL">XL</option>
-                                    <option value="XXL">XXL</option>
-                                    <option value="XXXL">XXXL</option>
-                                     <option value="XXXXL">XXXXL</option>
-                                </select><br>-->
-                                
-                        <!-- <input type="text" name="Size" id="Size" class="form-control" required></br> -->
-                        {{-- <label>Amount</label></br>
-                        <input type="text" name="Amount" id="Amount" class="form-control" required readonly>
-                        </br> --}}
-
-                        {{-- <label>Amount for Donation</label></br>
-                        <input type="text" name="AmountExt" id="AmountExt" class="form-control"><span style="color: red;">*This is non mandatory field</span><br><br> --}}
-                        
-                        <label>Photo</label></br>
-                        <input type="file" accept="image/*" id="src" name="FilePath"><br><span style="color: red;">*Not more than 512 kb</span><br><br>
-                        {{-- <img src="{{ asset('Uploads/'.$single_student_info->FilePath) }}" width="70" width="70" alt=""> --}}
-                        
-                        <img id="target" src="{{ asset('Uploads/'.$single_student_info->FilePath) }}" width="70" height="70" /> <br><br>
-                        <script>
-                            function showImage(src,target) {
-                              var fr=new FileReader();
-                              // when image is loaded, set the src of the image where you want to display it
-                              fr.onload = function(e) { target.src = this.result; };
-                              src.addEventListener("change",function() {
-                                // fill fr with image data    
-                                fr.readAsDataURL(src.files[0]);
-                              });
-                            }
-                            
-                            var src = document.getElementById("src");
-                            var target = document.getElementById("target");
-                            showImage(src,target);
-                        </script>
-                    </div></br>
-                    
-                    <input id="submit" type="submit" value="Save Changes" class="btn btn-success"></br>
-                </form>
-            
-            </div>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Profession Details</label>
+                        <textarea name="ProfessionDetails" class="form-textarea" rows="2">{{ $single_student_info->ProfessionDetails }}</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Blood Group <span class="text-red-500">*</span></label>
+                        <select name="BloodGroup" class="form-select" required>
+                            <option value="">Select Group</option>
+                            <option value="A+" <?php if($single_student_info->BloodGroup=='A+') echo 'selected'; ?>>A+</option>
+                            <option value="A-" <?php if($single_student_info->BloodGroup=='A-') echo 'selected'; ?>>A-</option>
+                            <option value="B+" <?php if($single_student_info->BloodGroup=='B+') echo 'selected'; ?>>B+</option>
+                            <option value="B-" <?php if($single_student_info->BloodGroup=='B-') echo 'selected'; ?>>B-</option>
+                            <option value="O+" <?php if($single_student_info->BloodGroup=='O+') echo 'selected'; ?>>O+</option>
+                            <option value="O-" <?php if($single_student_info->BloodGroup=='O-') echo 'selected'; ?>>O-</option>
+                            <option value="AB+" <?php if($single_student_info->BloodGroup=='AB+') echo 'selected'; ?>>AB+</option>
+                            <option value="AB-" <?php if($single_student_info->BloodGroup=='AB-') echo 'selected'; ?>>AB-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Present Address <span class="text-red-500">*</span></label>
+                        <textarea name="PresentAddress" class="form-textarea" rows="2" required>{{ $single_student_info->PresentAddress }}</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Permanent Address <span class="text-red-500">*</span></label>
+                        <textarea name="ParmanentAddress" class="form-textarea" rows="2" required>{{ $single_student_info->ParmanentAddress }}</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Profile Photo</label>
+                        <div class="flex items-center gap-4 mb-2">
+                            <img src="{{ asset('Uploads/'.$single_student_info->FilePath) }}" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-100" alt="Current Photo">
+                            <span class="text-sm text-gray-500">Current photo</span>
+                        </div>
+                        <input type="file" accept="image/*" name="FilePath" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                        <p class="form-hint">Max 512 KB. Leave blank to keep current photo.</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex gap-3">
+                    <button type="submit" class="btn-success">Update Info</button>
+                    <a href="{{ route('user_dashboard') }}" class="btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
-</div>
-
-@stop
+@endsection

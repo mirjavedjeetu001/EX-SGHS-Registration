@@ -1,61 +1,62 @@
 @extends('Home.app')
-@section('title')
-    My Profile | Edit Status
-@endsection
-
+@section('title') Edit Member Status @endsection
 @section('content')
-<div class="container">
-    <div class="row row-xs mg-b-25">
-        <div class="package-buttons w-100 pd-l-5 pd-r-10 pd-b-15 pd-t-15 bg-light border-bottom">
-                <div class="d-flex w-100 align-items-center">
-                     <div class="container-fluid">
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('user_dashboard') }}">Profile</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('admin_list') }}">Admin List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_list') }}">BR List</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('batchmates') }}">My Batchmates</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('member_list') }}">All Members</a>&nbsp;&nbsp;&nbsp;
-                        <a class="w-100 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('registration_copy') }}">Member Card</a>&nbsp;&nbsp;&nbsp;
-                        @if($loginginfo->br_status != NULL or 0)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('br_panel') }}">BR Dashboard</a>&nbsp;&nbsp;&nbsp;
-                        @endif
-                         @if($loginginfo->br_status == 2)
-                        <a class="w-25 tx-11 font-weight-bold mg-b- mg-t-0 text-dark" href="{{ route('manage_member_view') }}">Admin Dashboard</a>
-                         @endif
-                           
-                    </div>
-                </div>
-            </div>
-        </div>
+@include('StudentRegistration._member_nav')
 
-        
-        </h5><br/>
-        <a href="{{ route('manage_member_view') }}" class="btn btn-primary">Back</a><br><br><br><br>
-        <form action="{{ route('member_status_update') }}" method="POST">
-            @csrf
-            <div class="row mb-3">
-            <!--<label for="inputEmail3" class="col-sm-2 col-form-label">Email</label> -->
-            <div class="col-sm-10">
-                <input type="text" name="id" value="{{ $single_member_staus->id }}" hidden>
-                <input type="text" name="phone" value="{{ $single_member_staus->PhoneNumber }}" hidden>
-                <input type="text" name="name" value="{{ $single_member_staus->FullName }}" hidden>
-                <input type="text" name="batch" value="{{ $single_member_staus->Batch }}" hidden>
-                <input type="text" name="br_status" value="{{ $single_member_staus->br_status }}" hidden>
-                <select name="br_status" id="" class="form-control" id="inputEmail3">
-                    @if($single_member_staus->br_status == 1)
-                    <option value="1" class="bg-success text-white">BR</option>
-                    @elseif($single_member_staus->br_status == 2)
-                    <option value="2" class="bg-success text-white">Admin & Moderator</option>
-                    @else
-                    <option value="0" class="bg-success text-white">Member</option>
-                    @endif
-                    
-                    <option value="1">BR</option>
-                    <option value="2">Admin & Moderator</option>
-                    <option value="0">Member</option>
-                </select>
+<div class="max-w-lg mx-auto px-4 py-8">
+    <div class="mb-4">
+        <a href="{{ route('manage_member_view') }}" class="btn-secondary btn-sm">&larr; Back to Manage</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h1 class="page-title">Edit Member Status</h1>
+        </div>
+        <div class="card-body">
+            <div class="bg-gray-50 rounded-lg p-4 mb-5 text-sm">
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-gray-700">
+                    <dt class="font-medium">Name:</dt><dd>{{ $single_member_staus->FullName }}</dd>
+                    <dt class="font-medium">Phone:</dt><dd>{{ $single_member_staus->PhoneNumber }}</dd>
+                    <dt class="font-medium">Batch:</dt><dd>{{ $single_member_staus->Batch }}</dd>
+                    <dt class="font-medium">Current Status:</dt>
+                    <dd>
+                        @if($single_member_staus->br_status == 1)
+                            <span class="badge-blue">BR</span>
+                        @elseif($single_member_staus->br_status == 2)
+                            <span class="badge-purple">Admin &amp; Moderator</span>
+                        @else
+                            <span class="badge-green">Member</span>
+                        @endif
+                    </dd>
+                </dl>
             </div>
-            </div>
-            <br/>
-            <button type="submit" class="btn btn-primary ">Submit</button>
-        </form>
+
+            <form action="{{ route('member_status_update') }}" method="POST">
+                @csrf
+                <input type="hidden" name="id"        value="{{ $single_member_staus->id }}">
+                <input type="hidden" name="phone"     value="{{ $single_member_staus->PhoneNumber }}">
+                <input type="hidden" name="name"      value="{{ $single_member_staus->FullName }}">
+                <input type="hidden" name="batch"     value="{{ $single_member_staus->Batch }}">
+
+                <div class="mb-5">
+                    <label class="form-label">New Status <span class="text-red-500">*</span></label>
+                    <select name="br_status" class="form-select" required>
+                        @if($single_member_staus->br_status == 1)
+                            <option value="1" selected class="bg-blue-50">BR (Current)</option>
+                        @elseif($single_member_staus->br_status == 2)
+                            <option value="2" selected class="bg-purple-50">Admin &amp; Moderator (Current)</option>
+                        @else
+                            <option value="0" selected class="bg-green-50">Member (Current)</option>
+                        @endif
+                        <option value="0">Member</option>
+                        <option value="1">BR (Batch Representative)</option>
+                        <option value="2">Admin &amp; Moderator</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-primary w-full py-3">Update Status</button>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection

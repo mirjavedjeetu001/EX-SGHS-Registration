@@ -1,66 +1,55 @@
 @extends('Admin.master')
-
-@section('title')
-    Event Reports
-@endsection
+@section('title')Event Reports@endsection
 
 @section('content')
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h4>Event Reports</h4>
-            <div class="text-end">
-                <a href="{{ route('event.create') }}" class="btn btn-icon btn btn-primary">
-                    <i class="fas fa-plus-square"></i>
-                    <span>Create Event</span>
-                </a>
-                <a target="_blank" href="{{ route('event.report.print', [request()->getQueryString()]) }}" class="btn btn-icon btn btn-warning">
-                    <i class="fas fa-print"></i>
-                    <span>Print/PDF</span>
-                </a>
-            </div>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col" width="5%">#</th>
-                            <th scope="col" width="25%">Name</th>
-                            <th scope="col" width="10%">Batch</th>
-                            <th scope="col" width="10%">Size</th>
-                            <th scope="col" width="10%">Pick-Up Point</th>
-                            <th scope="col" width="10%">Member ID</th>
-                            <th scope="col" width="20%">Event Name</th>
-                            <th scope="col" width="15%">Phone Number</th>
-                            <th scope="col" width="15%">Registration Date</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($events as $key => $event)
-                            <tr>
-                                <th scope="row">{{ $key + $events->firstItem() }}</th>
-                                <td>{{ $event->FullName }}</td>
-                                <td>{{ $event->Batch }}</td>
-                                <td>{{ $event->size }}</td>
-                                <td>{{ $event->remark }}</td>
-                                <td>{{ $event->UserId }}</td>
-                                <td>{{ $event->title }}</td>
-                                <td>{{ $event->PhoneNumber }}</td>
-                                <td>{{ date('M d, Y h:ia', strtotime($event->created_at)) }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="text-center text-primary fw-bold">
-                                    Sorry! No data found...
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="card-footer d-flex justify-content-center">
-            {{ $events->links() }}
-        </div>
+<div class="page-header flex items-center justify-between">
+    <h1 class="page-title">Event Report Results</h1>
+    <div class="flex gap-2">
+        <a href="{{ route('event.create') }}" class="btn-primary btn-sm">+ Create Event</a>
+        <a target="_blank" href="{{ route('event.report.print', [request()->getQueryString()]) }}"
+            class="btn-warning btn-sm">&#128438; Print / PDF</a>
     </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body overflow-x-auto p-0">
+        <table class="table-auto w-full">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Batch</th>
+                    <th>Size</th>
+                    <th>Pick-Up Point</th>
+                    <th>Member ID</th>
+                    <th>Event Name</th>
+                    <th>Phone</th>
+                    <th>Reg. Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($events as $key => $event)
+                <tr>
+                    <td>{{ $key + $events->firstItem() }}</td>
+                    <td class="font-medium text-gray-800">{{ $event->FullName }}</td>
+                    <td>{{ $event->Batch }}</td>
+                    <td><span class="badge-blue">{{ $event->size }}</span></td>
+                    <td>{{ $event->remark }}</td>
+                    <td class="text-xs text-gray-500">{{ $event->UserId }}</td>
+                    <td class="font-medium text-blue-700">{{ $event->title }}</td>
+                    <td>{{ $event->PhoneNumber }}</td>
+                    <td class="text-sm text-gray-500">{{ date('M d, Y h:ia', strtotime($event->created_at)) }}</td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="9" class="text-center py-8 text-gray-500">No data found.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="px-6 py-4 border-t border-gray-200 flex justify-center">
+        {{ $events->links() }}
+    </div>
+</div>
 @endsection

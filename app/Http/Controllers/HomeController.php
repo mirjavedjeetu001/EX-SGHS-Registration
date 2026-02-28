@@ -27,7 +27,7 @@ class HomeController extends Controller
      */
     public function Index()
     {
-        $result = DB::select(DB::raw("SELECT Batch,count(*) as Total from students where students.status = 1 group by Batch ORDER BY Batch ASC "));
+        $result = DB::select("SELECT Batch, count(*) as Total FROM students WHERE students.status = 1 GROUP BY Batch ORDER BY Batch ASC");
         
         // Get statistics
         $totalMembers = students::where('status', 1)->count();

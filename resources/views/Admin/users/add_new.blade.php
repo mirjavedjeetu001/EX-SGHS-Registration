@@ -1,91 +1,65 @@
 @extends('Admin.master')
-
-@section('title')
-    Create New User
-@endsection
+@section('title')Create New User@endsection
 
 @section('content')
-<a href="{{ route('user_info') }}" class="btn btn-primary"><i class="mdi mdi-arrow-left-bold-circle"></i> Back</a><br><br>
-@if ($errors->any())
-    <div class="alert alert-danger">
-        <ul>
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
-@if(session('success'))
-<div class="alert alert-success">
-    {{session('success')}}
-</div>
-@endif
-@if(session('fail'))
-<div class="alert alert-danger">
-    {{session('fail')}}
-</div>
-@endif
-<div class="row">
-    <div class="col-md-12">
-      <div class="card">
-        <form class="form-horizontal" action="{{ route('create_user') }}" method="POST">
-            @csrf
-          <div class="card-body">
-            <h4 class="card-title">Create new User</h4>
-            <div class="form-group row">
-              <label
-                for="fname"
-                class="col-sm-3 text-end control-label col-form-label"
-                >Name</label
-              >
-              <div class="col-sm-9">
-                <input type="text" class="form-control" name="name" id="fname"/>
-              </div>
-            </div>
-            <div class="form-group row">
-              <label
-                for="lname"
-                class="col-sm-3 text-end control-label col-form-label"
-                >Email</label
-              >
-              <div class="col-sm-9">
-                <input type="email" class="form-control" name="email" id="fname"/>
-              </div>
-            </div>
-            <div class="form-group row">
-                <label
-                  for="lname"
-                  class="col-sm-3 text-end control-label col-form-label"
-                  >User Type</label
-                >
-                <div class="col-sm-9">
-                  <select name="role_id" id="role_id" class="form-control">
-                    <option value="">Select</option>
-                    <option value="1">Admin</option>
-                    <option value="2">Moderator</option>
-                    <option value="3">BR</option>
-                  </select>
-                </div>
-              </div>
-            <div class="form-group row">
-              <label
-                for="lname"
-                class="col-sm-3 text-end control-label col-form-label"
-                >Password</label
-              >
-              <div class="col-sm-9">
-                <input type="password" class="form-control" name="password" id="password"/>
-              </div>
-            </div>
-          </div>
-          <div class="border-top">
-            <div class="card-body">
-              <button type="submit" class="btn btn-primary">Submit</button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+<div class="page-header flex items-center justify-between">
+    <h1 class="page-title">Create New User</h1>
+    <a href="{{ route('user_info') }}" class="btn-secondary">&#8592; Back to Users</a>
 </div>
 
+@if ($errors->any())
+<div class="alert-error mb-4">
+    <ul class="list-disc list-inside">
+        @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+    </ul>
+</div>
+@endif
+@if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
+@if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
+
+<div class="max-w-lg mt-6">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-lg font-semibold text-gray-800">User Details</h2>
+        </div>
+        <div class="card-body">
+            <form action="{{ route('create_user') }}" method="POST">
+                @csrf
+                <div class="space-y-4">
+
+                    <div>
+                        <label class="form-label">Name <span class="text-red-500">*</span></label>
+                        <input type="text" class="form-input" name="name" placeholder="Full name" required>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Email <span class="text-red-500">*</span></label>
+                        <input type="email" class="form-input" name="email" placeholder="email@example.com" required>
+                    </div>
+
+                    <div>
+                        <label class="form-label">User Type <span class="text-red-500">*</span></label>
+                        <select name="role_id" id="role_id" class="form-select">
+                            <option value="">Select role</option>
+                            <option value="1">Admin</option>
+                            <option value="2">Moderator</option>
+                            <option value="3">BR</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Password <span class="text-red-500">*</span></label>
+                        <input type="password" class="form-input" name="password" placeholder="••••••••" required>
+                    </div>
+
+                </div>
+
+                <div class="mt-6 flex gap-3">
+                    <button type="submit" class="btn-primary">Create User</button>
+                    <a href="{{ route('user_info') }}" class="btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
