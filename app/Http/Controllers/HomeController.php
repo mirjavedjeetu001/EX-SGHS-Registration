@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Donation;
 use Illuminate\Http\Request;
 use App\Models\students;
 use Illuminate\Support\Facades\DB;
@@ -26,13 +27,13 @@ class HomeController extends Controller
      */
     public function Index()
     {
-        $result = DB::select(DB::raw("SELECT Batch,count(*) as Total from students where students.status = 1 group by Batch ORDER BY Total DESC "));
-        // $data = "";
-        // foreach($result as $val){
-
-        //     $data.= "[".$val->Batch.",".$val->Total."],";
-        // }
-        // dd($data);
+        $result = DB::select(DB::raw("SELECT Batch,count(*) as Total from students where students.status = 1 group by Batch ORDER BY Batch ASC "));
+        
+        // Get statistics
+        $totalMembers = students::where('status', 1)->count();
+        $totalEvents = Event::count();
+        $totalDonations = Donation::count();
+        
         $event = Event::whereIsActive(true)->whereIsViewOnWeb(true)->first();
         $events = [];
         if ($event && $event->id > 0) {
@@ -47,6 +48,7 @@ class HomeController extends Controller
                 ->groupBy('s.Batch')
                 ->get();
         }
-        return view('Home.Index', compact('result', 'event', 'events'));
+        
+        return view('Home.Index', compact('result', 'event', 'events', 'totalMembers', 'totalEvents', 'totalDonations'));
     }
 }
