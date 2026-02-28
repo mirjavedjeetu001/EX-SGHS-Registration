@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Donation;
+use App\Models\Advertisement;
 use Illuminate\Http\Request;
 use App\Models\students;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,10 @@ class HomeController extends Controller
         // Get statistics
         $totalMembers = students::where('status', 1)->count();
         $totalEvents = Event::count();
-        $totalDonations = Donation::count();
+        $totalDonations = Donation::where('payment_status', 1)->sum('donation_amount') ?: 0;
+        
+        // Get active advertisements for homepage slider
+        $advertisements = Advertisement::active()->ordered()->get();
         
         $event = Event::whereIsActive(true)->whereIsViewOnWeb(true)->first();
         $events = [];
@@ -49,6 +53,6 @@ class HomeController extends Controller
                 ->get();
         }
         
-        return view('Home.Index', compact('result', 'event', 'events', 'totalMembers', 'totalEvents', 'totalDonations'));
+        return view('Home.Index', compact('result', 'event', 'events', 'totalMembers', 'totalEvents', 'totalDonations', 'advertisements'));
     }
 }

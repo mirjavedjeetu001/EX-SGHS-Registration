@@ -1,5 +1,5 @@
 @extends('Admin.master')
-@section('title')Event Reports@endsection
+@section('title', 'Event Reports')
 
 @section('content')
 <div class="page-header flex items-center justify-between">

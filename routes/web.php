@@ -117,6 +117,14 @@ Route::get('/user/delete/{id}', [AdminController::class, 'user_delete'])->name('
 //Donation report view
 Route::get('/donation-report', [AdminController::class, 'donation_report'])->name('donation_report');
 
+// Advertisement Management Routes
+Route::get('/admin/advertisements', [AdminController::class, 'advertisement_list'])->name('advertisement_list');
+Route::get('/admin/advertisement/create', [AdminController::class, 'advertisement_create'])->name('advertisement_create');
+Route::post('/admin/advertisement/store', [AdminController::class, 'advertisement_store'])->name('advertisement_store');
+Route::get('/admin/advertisement/edit/{id}', [AdminController::class, 'advertisement_edit'])->name('advertisement_edit');
+Route::post('/admin/advertisement/update', [AdminController::class, 'advertisement_update'])->name('advertisement_update');
+Route::get('/admin/advertisement/delete/{id}', [AdminController::class, 'advertisement_delete'])->name('advertisement_delete');
+Route::get('/admin/advertisement/toggle/{id}', [AdminController::class, 'advertisement_toggle'])->name('advertisement_toggle');
 
 
 Route::get('/Member-login', [StudentRegistrationController::class, 'Login'])->name('member_login');

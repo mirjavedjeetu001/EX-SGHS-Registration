@@ -8,6 +8,7 @@ use App\Models\students;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Models\Donation;
+use App\Models\Advertisement;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
@@ -30,26 +31,33 @@ class AdminController extends Controller
     //Registration report
     function registration_report(Request $request){
         $search = $request['search'] ?? "";
+        $query = students::where('status', 1);
+        
         if($search != ""){
-            $all_registration_info = students::where('Batch', 'LIKE', "%$search%")->orwhere('BloodGroup', 'LIKE', "%$search%")->get();
-        }else{
-            $all_registration_info = students::all();
+            $query->where(function($q) use ($search) {
+                $q->where('Batch', 'LIKE', "%$search%")
+                  ->orWhere('BloodGroup', 'LIKE', "%$search%");
+            });
         }
-        $totalAmount=students::where('status','=',1)->sum('Amount');
-        $totalDonation=students::where('status','=',1)->sum('AmountExt');
-
+        
+        $all_registration_info = $query->orderBy('Batch', 'ASC')->get();
+        $totalAmount = students::where('status', 1)->sum('Amount');
+        $totalDonation = students::where('status', 1)->sum('AmountExt');
         $total = (int)$totalAmount + (int)$totalDonation;
+        
         return view('Admin.registration_report', compact('all_registration_info','totalAmount','totalDonation','total','search'));
     }
     //Student detail for making BR
     function student_detail(Request $request)
     {
         $search = $request['search'] ?? "";
+        $query = students::where('status', 1);
+        
         if($search != ""){
-            $all_students = students::where('br_status', 'LIKE', "%$search%")->get();
-        }else{
-            $all_students = students::orderBy('Batch', 'ASC')->get();
+            $query->where('br_status', 'LIKE', "%$search%");
         }
+        
+        $all_students = $query->orderBy('Batch', 'ASC')->get();
         
         return view('Admin.student_detail_for_br', compact('all_students', 'search'));
     }
@@ -212,5 +220,124 @@ class AdminController extends Controller
         $total_donation = Donation::where('payment_status', '=', 1)->sum('donation_amount');
         $all_donation = Donation::where('payment_status', '=', 1)->get();
         return view('Admin.donation.donation_report', compact('all_donation','total_donation'));
+    }
+
+    // =====================
+    // Advertisement Management
+    // =====================
+    
+    // List all advertisements
+    function advertisement_list(){
+        $advertisements = Advertisement::ordered()->get();
+        return view('Admin.advertisement.index', compact('advertisements'));
+    }
+    
+    // Show create form
+    function advertisement_create(){
+        return view('Admin.advertisement.create');
+    }
+    
+    // Store new advertisement
+    function advertisement_store(Request $request){
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'link_url' => 'nullable|url',
+            'order' => 'nullable|integer',
+            'is_active' => 'nullable|boolean',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+        
+        // Handle image upload
+        $imagePath = null;
+        if($request->hasFile('image')){
+            $file = $request->file('image');
+            $filename = time() . '_ad_' . $file->getClientOriginalName();
+            $file->move(public_path('Uploads/advertisements'), $filename);
+            $imagePath = 'advertisements/' . $filename;
+        }
+        
+        Advertisement::create([
+            'title' => $request->title,
+            'description' => $request->description,
+            'image_path' => $imagePath,
+            'link_url' => $request->link_url,
+            'order' => $request->order ?? 0,
+            'is_active' => $request->has('is_active') ? true : false,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+        ]);
+        
+        return redirect()->route('advertisement_list')->with('success', 'Advertisement created successfully!');
+    }
+    
+    // Show edit form
+    function advertisement_edit($id){
+        $advertisement = Advertisement::findOrFail($id);
+        return view('Admin.advertisement.edit', compact('advertisement'));
+    }
+    
+    // Update advertisement
+    function advertisement_update(Request $request){
+        $request->validate([
+            'id' => 'required|exists:advertisements,id',
+            'title' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'link_url' => 'nullable|url',
+            'order' => 'nullable|integer',
+            'is_active' => 'nullable|boolean',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+        ]);
+        
+        $advertisement = Advertisement::findOrFail($request->id);
+        
+        // Handle image upload
+        if($request->hasFile('image')){
+            // Delete old image
+            if($advertisement->image_path && File::exists(public_path('Uploads/' . $advertisement->image_path))){
+                File::delete(public_path('Uploads/' . $advertisement->image_path));
+            }
+            
+            $file = $request->file('image');
+            $filename = time() . '_ad_' . $file->getClientOriginalName();
+            $file->move(public_path('Uploads/advertisements'), $filename);
+            $advertisement->image_path = 'advertisements/' . $filename;
+        }
+        
+        $advertisement->title = $request->title;
+        $advertisement->description = $request->description;
+        $advertisement->link_url = $request->link_url;
+        $advertisement->order = $request->order ?? 0;
+        $advertisement->is_active = $request->has('is_active') ? true : false;
+        $advertisement->start_date = $request->start_date;
+        $advertisement->end_date = $request->end_date;
+        $advertisement->save();
+        
+        return redirect()->route('advertisement_list')->with('success', 'Advertisement updated successfully!');
+    }
+    
+    // Delete advertisement
+    function advertisement_delete($id){
+        $advertisement = Advertisement::findOrFail($id);
+        
+        // Delete image file
+        if($advertisement->image_path && File::exists(public_path('Uploads/' . $advertisement->image_path))){
+            File::delete(public_path('Uploads/' . $advertisement->image_path));
+        }
+        
+        $advertisement->delete();
+        return back()->with('success', 'Advertisement deleted successfully!');
+    }
+    
+    // Toggle advertisement status
+    function advertisement_toggle($id){
+        $advertisement = Advertisement::findOrFail($id);
+        $advertisement->is_active = !$advertisement->is_active;
+        $advertisement->save();
+        return back()->with('success', 'Advertisement status updated!');
     }
 }

@@ -1,5 +1,5 @@
 @extends('Admin.master')
-@section('title')Event | {{ $event->title }}@endsection
+@section('title', 'Event | ' . $event->title)
 
 @section('content')
 <div class="page-header flex items-center justify-between">

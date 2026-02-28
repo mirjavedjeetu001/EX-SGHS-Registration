@@ -775,7 +775,7 @@ class StudentRegistrationController extends Controller
     function br_list()
     {
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
-        $all_br = students::orderBy('Batch', 'ASC')->get();
+        $all_br = students::where('br_status', '=', 1)->where('status', '=', 1)->orderBy('Batch', 'ASC')->get();
         return view('StudentRegistration.br_list', compact('all_br', 'loginginfo'));
     }
 
@@ -783,7 +783,7 @@ class StudentRegistrationController extends Controller
     function admin_list()
     {
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
-        $all_admin = students::orderBy('Batch', 'ASC')->get();
+        $all_admin = students::where('br_status', '=', 2)->where('status', '=', 1)->orderBy('Batch', 'ASC')->get();
         return view('StudentRegistration.admin_list', compact('all_admin', 'loginginfo'));
     }
 
@@ -813,7 +813,7 @@ class StudentRegistrationController extends Controller
     //public br list
     function public_br()
     {
-        $all_public_br = students::orderBy('Batch', 'ASC')->get();
+        $all_public_br = students::where('br_status', '=', 1)->where('status', '=', 1)->orderBy('Batch', 'ASC')->get();
         return view('public_br_list', compact('all_public_br'));
     }
 
@@ -829,7 +829,7 @@ class StudentRegistrationController extends Controller
     //public admin&Moderator list
     function public_admin()
     {
-        $all_public_admin = students::orderBy('Batch', 'ASC')->get();
+        $all_public_admin = students::where('br_status', '=', 2)->where('status', '=', 1)->orderBy('Batch', 'ASC')->get();
         return view('public_admin_list', compact('all_public_admin'));
     }
 

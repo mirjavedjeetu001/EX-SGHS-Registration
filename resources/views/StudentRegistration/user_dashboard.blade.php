@@ -5,117 +5,345 @@
 
 @include('StudentRegistration._member_nav')
 
-<div class="max-w-7xl mx-auto px-4 pb-10">
-    @if(session('success'))<div class="alert-success mb-4">{{ session('success') }}</div>@endif
-    @if(session('fail'))<div class="alert-error mb-4">{{ session('fail') }}</div>@endif
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="{ activeTab: 'profile', editing: false }">
 
-    {{-- Profile View --}}
-    <div id="Profile">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {{-- Avatar & Identity --}}
-            <div class="card text-center p-6">
-                <img class="w-32 h-32 rounded-full object-cover mx-auto border-4 border-indigo-100 shadow"
-                     src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" alt="Photo">
-                <h2 class="mt-4 text-xl font-bold text-gray-900">{{ $loggeduserinfo->FullName }}</h2>
-                <p class="text-gray-500 text-sm mt-1">{{ $loggeduserinfo->Email }}</p>
-                <p class="text-gray-500 text-xs mt-1">Member ID: <span class="font-semibold">{{ $loggeduserinfo->UserId }}</span></p>
-                <div class="mt-3">
-                    @if($loggeduserinfo->br_status == 1)
-                        <span class="badge-blue">Batch Representative (BR)</span>
-                    @elseif($loggeduserinfo->br_status == 2)
-                        <span class="badge-purple">Admin &amp; Moderator</span>
-                    @else
-                        <span class="badge-green">Member</span>
-                    @endif
+    {{-- Alerts --}}
+    @if(session('success'))
+    <div class="alert-success mb-6 animate-slide-up">
+        <div class="flex items-center gap-3">
+            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <span>{{ session('success') }}</span>
+        </div>
+    </div>
+    @endif
+    @if(session('fail'))
+    <div class="alert-error mb-6 animate-slide-up">
+        <div class="flex items-center gap-3">
+            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
+                <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </div>
+            <span>{{ session('fail') }}</span>
+        </div>
+    </div>
+    @endif
+
+    {{-- ===== PROFILE HEADER CARD ===== --}}
+    <div class="relative rounded-3xl overflow-hidden mb-8 animate-fade-in">
+        {{-- Gradient Background --}}
+        <div class="absolute inset-0 bg-gradient-to-br from-indigo-600 via-blue-600 to-purple-700"></div>
+        {{-- Decorative Pattern --}}
+        <div class="absolute inset-0 opacity-10" style="background-image: url(&quot;data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='1' cy='1' r='1' fill='white'/%3E%3C/svg%3E&quot;);"></div>
+        {{-- Decorative Blobs --}}
+        <div class="absolute -top-20 -right-20 w-80 h-80 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-20 -left-20 w-60 h-60 bg-purple-400/20 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/2 right-1/4 w-40 h-40 bg-blue-300/10 rounded-full blur-2xl"></div>
+
+        <div class="relative p-6 sm:p-8 lg:p-10">
+            <div class="flex flex-col sm:flex-row items-center gap-6 lg:gap-8">
+                {{-- Photo --}}
+                <div class="relative group flex-shrink-0">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-white/30 to-white/10 rounded-2xl blur-sm group-hover:blur-md transition-all duration-500"></div>
+                    <img class="relative w-28 h-28 lg:w-32 lg:h-32 rounded-2xl object-cover border-4 border-white/30 shadow-2xl shadow-black/20 transition-transform duration-500 group-hover:scale-105"
+                         src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" alt="Profile Photo"
+                         onerror="this.src='{{ asset('idcard/no-image.png') }}'">
+                    {{-- Online Indicator --}}
+                    <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-green-400 rounded-full border-[3px] border-white shadow-lg flex items-center justify-center">
+                        <div class="w-2 h-2 bg-white rounded-full"></div>
+                    </div>
                 </div>
-                <button id="EditProfile" class="btn-primary mt-4 w-full">Edit Profile</button>
-            </div>
 
-            {{-- Profile Details --}}
-            <div class="card p-6">
-                <h3 class="page-subtitle mb-4 border-b pb-2">Profile Details</h3>
-                <dl class="space-y-3 text-sm">
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Batch:</dt><dd class="text-gray-900 font-semibold">{{ $loggeduserinfo->Batch }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Name:</dt><dd class="text-gray-900">{{ $loggeduserinfo->FullName }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Mobile:</dt><dd class="text-gray-900">{{ $loggeduserinfo->PhoneNumber }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Profession:</dt><dd class="text-gray-900">{{ $loggeduserinfo->Profession }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Details:</dt><dd class="text-gray-900">{{ $loggeduserinfo->ProfessionDetails }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Blood Group:</dt><dd class="text-gray-900"><span class="badge-red">{{ $loggeduserinfo->BloodGroup }}</span></dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Date of Birth:</dt><dd class="text-gray-900">{{ $loggeduserinfo->DoB }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Present Addr:</dt><dd class="text-gray-900">{{ $loggeduserinfo->PresentAddress }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Perm. Addr:</dt><dd class="text-gray-900">{{ $loggeduserinfo->ParmanentAddress }}</dd></div>
-                    <div class="flex gap-2"><dt class="w-32 text-gray-500 font-medium shrink-0">Product:</dt><dd class="text-gray-900">{{ $loggeduserinfo->Product }}</dd></div>
-                </dl>
-            </div>
+                {{-- Info --}}
+                <div class="text-center sm:text-left flex-1">
+                    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                        {{ $loggeduserinfo->FullName }}
+                    </h1>
+                    <p class="text-blue-200 text-sm mt-1.5 flex items-center gap-2 justify-center sm:justify-start">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        {{ $loggeduserinfo->Email }}
+                    </p>
 
-            {{-- Payment Details --}}
-            <div class="card p-6">
-                <h3 class="page-subtitle mb-4 border-b pb-2">Payment Details</h3>
-                <div class="overflow-x-auto">
-                    <table class="table-auto w-full text-sm">
-                        <thead>
-                            <tr class="bg-gray-50">
-                                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Purpose</th>
-                                <th class="px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
-                                <th class="px-3 py-2 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr>
-                                <td class="px-3 py-2 text-gray-800">Registration Fee</td>
-                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }}</td>
-                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $loggeduserinfo->Amount }}</td>
-                            </tr>
-                            @if($loggeduserinfo->AmountExt)
-                            <tr>
-                                <td class="px-3 py-2 text-gray-800">Donation</td>
-                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($loggeduserinfo->created_at)) }}</td>
-                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $loggeduserinfo->AmountExt }}</td>
-                            </tr>
-                            @endif
-                            @foreach($donation_info as $donation)
-                            @if($donation->phone == $loggeduserinfo->PhoneNumber)
-                            <tr>
-                                <td class="px-3 py-2 text-gray-800">{{ $donation->category }}</td>
-                                <td class="px-3 py-2 text-gray-500">{{ date('d-m-Y', strtotime($donation->created_at)) }}</td>
-                                <td class="px-3 py-2 text-right font-semibold text-green-700">৳{{ $donation->donation_amount }}</td>
-                            </tr>
-                            @endif
-                            @endforeach
-                        </tbody>
-                    </table>
+                    {{-- Badges --}}
+                    <div class="flex flex-wrap items-center gap-2 mt-4 justify-center sm:justify-start">
+                        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur-sm border border-white/20 shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            Batch {{ $loggeduserinfo->Batch }}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur-sm border border-white/20 shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+                            ID: {{ $loggeduserinfo->UserId }}
+                        </span>
+
+                        @if($loggeduserinfo->br_status == 1)
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400/30 text-amber-100 border border-amber-300/30 shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                Batch Representative
+                            </span>
+                        @elseif($loggeduserinfo->br_status == 2)
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-purple-400/30 text-purple-100 border border-purple-300/30 shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Admin & Moderator
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-green-400/25 text-green-100 border border-green-300/20 shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Member
+                            </span>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Edit Button --}}
+                <div class="sm:ml-auto flex-shrink-0">
+                    <button @click="editing = !editing"
+                            class="px-6 py-3 bg-white/15 hover:bg-white/25 text-white rounded-2xl text-sm font-bold backdrop-blur-sm transition-all duration-300 border border-white/25 shadow-lg shadow-black/10 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0">
+                        <span x-show="!editing" class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            Edit Profile
+                        </span>
+                        <span x-show="editing" x-cloak class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            Cancel
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Edit Form (hidden by default) --}}
-    <div id="EditForm" class="hidden mt-8">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="page-subtitle">Edit Profile</h3>
+    {{-- ===== PROFILE VIEW ===== --}}
+    <div x-show="!editing" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            {{-- Personal Information (2 cols) --}}
+            <div class="lg:col-span-2 animate-slide-up">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100/80 overflow-hidden hover:shadow-md transition-shadow duration-300">
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50/80 to-white">
+                        <h3 class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            </span>
+                            Personal Information
+                        </h3>
+                    </div>
+                    <div class="p-6 lg:p-8">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
+                            {{-- Full Name --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                    Full Name
+                                </dt>
+                                <dd class="text-sm font-bold text-gray-900 group-hover:text-indigo-700 transition-colors duration-200">{{ $loggeduserinfo->FullName }}</dd>
+                            </div>
+                            {{-- Phone --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                                    Mobile Number
+                                </dt>
+                                <dd class="text-sm font-bold text-gray-900">{{ $loggeduserinfo->PhoneNumber }}</dd>
+                            </div>
+                            {{-- Email --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                    Email Address
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->Email }}</dd>
+                            </div>
+                            {{-- DOB --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Date of Birth
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->DoB }}</dd>
+                            </div>
+                            {{-- Blood Group --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                                    Blood Group
+                                </dt>
+                                <dd class="mt-1">
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-red-50 text-red-700 border border-red-100 shadow-sm">
+                                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+                                        {{ $loggeduserinfo->BloodGroup }}
+                                    </span>
+                                </dd>
+                            </div>
+                            {{-- Batch --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                    Batch
+                                </dt>
+                                <dd class="text-sm font-bold text-indigo-600">{{ $loggeduserinfo->Batch }}</dd>
+                            </div>
+                            {{-- Profession --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                    Profession
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->Profession }}</dd>
+                            </div>
+                            {{-- Profession Details --}}
+                            <div class="group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    Profession Details
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->ProfessionDetails ?: '—' }}</dd>
+                            </div>
+                            {{-- Present Address --}}
+                            <div class="sm:col-span-2 group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    Present Address
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->PresentAddress }}</dd>
+                            </div>
+                            {{-- Permanent Address --}}
+                            <div class="sm:col-span-2 group">
+                                <dt class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                                    <svg class="w-3.5 h-3.5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                                    Permanent Address
+                                </dt>
+                                <dd class="text-sm text-gray-900">{{ $loggeduserinfo->ParmanentAddress }}</dd>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+
+            {{-- Payment History (1 col) --}}
+            <div class="animate-slide-up" style="animation-delay: 0.1s;">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100/80 overflow-hidden hover:shadow-md transition-shadow duration-300">
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50/80 to-white">
+                        <h3 class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center shadow-sm">
+                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            </span>
+                            Payment History
+                        </h3>
+                    </div>
+                    <div class="divide-y divide-gray-50">
+                        {{-- Registration Fee --}}
+                        <div class="px-6 py-4 flex items-center gap-4 group hover:bg-gray-50/50 transition-colors duration-200">
+                            <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors duration-200">
+                                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900">Registration Fee</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ date('d M Y', strtotime($loggeduserinfo->created_at)) }}</p>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-green-50 text-green-700 border border-green-100 shadow-sm">
+                                ৳{{ $loggeduserinfo->Amount }}
+                            </span>
+                        </div>
+
+                        {{-- Donation (if exists) --}}
+                        @if($loggeduserinfo->AmountExt)
+                        <div class="px-6 py-4 flex items-center gap-4 group hover:bg-gray-50/50 transition-colors duration-200">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-100 transition-colors duration-200">
+                                <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900">Donation</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ date('d M Y', strtotime($loggeduserinfo->created_at)) }}</p>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-green-50 text-green-700 border border-green-100 shadow-sm">
+                                ৳{{ $loggeduserinfo->AmountExt }}
+                            </span>
+                        </div>
+                        @endif
+
+                        {{-- Donation Info Loop --}}
+                        @foreach($donation_info as $donation)
+                        @if($donation->phone == $loggeduserinfo->PhoneNumber)
+                        <div class="px-6 py-4 flex items-center gap-4 group hover:bg-gray-50/50 transition-colors duration-200">
+                            <div class="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-100 transition-colors duration-200">
+                                <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900">{{ $donation->category }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ date('d M Y', strtotime($donation->created_at)) }}</p>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold bg-green-50 text-green-700 border border-green-100 shadow-sm">
+                                ৳{{ $donation->donation_amount }}
+                            </span>
+                        </div>
+                        @endif
+                        @endforeach
+
+                        {{-- Empty State --}}
+                        @if(!$loggeduserinfo->Amount && !$loggeduserinfo->AmountExt && $donation_info->where('phone', $loggeduserinfo->PhoneNumber)->count() == 0)
+                        <div class="px-6 py-10 text-center">
+                            <svg class="w-12 h-12 mx-auto text-gray-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            <p class="text-sm text-gray-400">No payments yet</p>
+                        </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ===== EDIT PROFILE FORM ===== --}}
+    <div x-show="editing" x-cloak
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0">
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100/80 overflow-hidden">
+            {{-- Edit Header --}}
+            <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-indigo-50/80 via-blue-50/50 to-white">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </span>
+                    Edit Your Profile
+                </h3>
+            </div>
+
+            <div class="p-6 sm:p-8">
                 <form id="my_form" enctype="multipart/form-data" action="{{ url('updateStudent') }}" method="post">
                     {!! csrf_field() !!}
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {{-- Photo Column --}}
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                        {{-- Column 1: Photo Upload --}}
                         <div class="text-center">
-                            <img class="w-32 h-32 rounded-full object-cover mx-auto border-4 border-indigo-100 shadow mb-4"
-                                 src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" id="FilePath_Span" alt="Photo">
-                            <input type="file" accept="image/*" id="src" name="FilePath" class="block w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            <p class="text-xs text-red-500 mt-1">Max 512 KB</p>
-                            <img src="#" id="target" class="mt-2 w-20 h-28 object-cover rounded border mx-auto" alt="Preview">
+                            <div class="relative inline-block group">
+                                <div class="absolute -inset-1 bg-gradient-to-r from-indigo-200 to-blue-200 rounded-2xl blur-sm opacity-50 group-hover:opacity-75 transition-opacity duration-300"></div>
+                                <img class="relative w-36 h-44 rounded-2xl object-cover border-2 border-white shadow-lg"
+                                     src="{{ asset('Uploads/'.$loggeduserinfo->FilePath) }}" id="FilePath_Span" alt="Photo">
+                            </div>
+                            <div class="mt-4">
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-50 to-blue-50 text-indigo-700 rounded-xl text-sm font-semibold
+                                             hover:from-indigo-100 hover:to-blue-100 transition-all duration-300 border border-indigo-100 shadow-sm hover:shadow group">
+                                    <svg class="w-4 h-4 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    Change Photo
+                                    <input type="file" accept="image/*" id="src" name="FilePath" class="hidden">
+                                </label>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-2">Max 512 KB · JPG, PNG</p>
+                            <img src="#" id="target" class="mt-4 w-24 h-32 object-cover rounded-xl border-2 border-indigo-100 mx-auto hidden shadow-sm" alt="Preview">
                         </div>
-                        {{-- Main Fields --}}
-                        <div class="space-y-4">
+
+                        {{-- Column 2: Main Fields --}}
+                        <div class="space-y-5">
                             <div>
                                 <label class="form-label">Full Name</label>
                                 <input type="text" name="FullName" class="form-input" value="{{ $loggeduserinfo->FullName }}">
                             </div>
                             <div>
                                 <label class="form-label">Mobile Number</label>
-                                <input type="text" name="PhoneNumber" class="form-input bg-gray-100" value="{{ $loggeduserinfo->PhoneNumber }}" readonly>
+                                <input type="text" name="PhoneNumber" class="form-input bg-gray-50 cursor-not-allowed opacity-75" value="{{ $loggeduserinfo->PhoneNumber }}" readonly>
+                                <p class="form-hint mt-1">Phone number cannot be changed</p>
                             </div>
                             <div>
                                 <label class="form-label">Email</label>
@@ -125,9 +353,9 @@
                                 <label class="form-label">Shift</label>
                                 <select name="shift" class="form-select">
                                     <option value="">Select Shift</option>
-                                    <option value="NotApplicable" <?php if($loggeduserinfo->shift=='NotApplicable') echo 'selected'; ?>>Not Applicable</option>
-                                    <option value="Morning" <?php if($loggeduserinfo->shift=='Morning') echo 'selected'; ?>>Morning</option>
-                                    <option value="Day" <?php if($loggeduserinfo->shift=='Day') echo 'selected'; ?>>Day</option>
+                                    <option value="NotApplicable" {{ $loggeduserinfo->shift=='NotApplicable' ? 'selected' : '' }}>Not Applicable</option>
+                                    <option value="Morning" {{ $loggeduserinfo->shift=='Morning' ? 'selected' : '' }}>Morning</option>
+                                    <option value="Day" {{ $loggeduserinfo->shift=='Day' ? 'selected' : '' }}>Day</option>
                                 </select>
                             </div>
                             <div>
@@ -138,69 +366,18 @@
                                 <label class="form-label">Permanent Address</label>
                                 <input type="text" name="ParmanentAddress" class="form-input" value="{{ $loggeduserinfo->ParmanentAddress }}">
                             </div>
+                        </div>
+
+                        {{-- Column 3: Extra Fields --}}
+                        <div class="space-y-5">
                             <div>
                                 <label class="form-label">Profession</label>
                                 <select name="Profession" class="form-select">
-                                    <option class="bg-green-100" value="{{ $loggeduserinfo->Profession }}">{{ $loggeduserinfo->Profession }}</option>
-                            <option value="">Select Profession</option>
-                            <option value="Accountant">Accountant</option>
-                            <option value="Advocate">Advocate</option>
-                            <option value="Advocate (High Court Division)">Advocate (High Court Division)</option>
-                            <option value="Advocate (Appellate Division)">Advocate (Appellate Division)</option>
-                            <option value="Advisor">Advisor</option>
-                            <option value="Armed Forces (Navy)">Armed Forces (Navy)</option>
-                            <option value="Armed Forces (Air Force)">Armed Forces (Air Force)</option>
-                            <option value="Armed Forces (Army)">Armed Forces (Army)</option>
-                            <option value="Assistant Professor">Assistant Professor</option>
-                            <option value="Associate Professor">Associate Professor</option>
-                            <option value="Architect">Architect</option>
-                            <option value="Artist">Artist</option>
-                            <option value="Author">Author</option>
-                            <option value="Banker">Banker</option>
-                            <option value="Barrister at Law">Barrister at Law</option>
-                            <option value="BCS Cadre Administration">BCS Cadre Administration</option>
-                            <option value="BGB">BGB</option>
-                            <option value="Brand Adviser">Brand Adviser</option>
-                            <option value="Business">Business</option>
-                            <option value="Chartered Accountant">Chartered Accountant</option>
-                            <option value="Dentist">Dentist</option>
-                            <option value="Dependent">Dependent</option>
-                            <option value="Doctor">Doctor</option>
-                            <option value="Engineer">Engineer</option>
-                            <option value="Executive/ officer international organization">Executive/ officer international organization</option>
-                            <option value="Executive / Officer NGO">Executive / Officer NGO</option>
-                            <option value="Farmer">Farmer</option>
-                            <option value="Government Service">Government Service</option>
-                            <option value="Journalist">Journalist</option>
-                            <option value="Judge">Judge</option>
-                            <option value="Justice (High Court Division)">Justice (High Court Division)</option>
-                            <option value="Justice (Appellate Division)">Justice (Appellate Division)</option>
-                            <option value="Lecturer">Lecturer</option>
-                            <option value="Mariner">Mariner</option>
-                            <option value="Merchandiser">Merchandiser</option>
-                            <option value="Pharmacist">Pharmacist</option>
-                            <option value="Police">Police</option>
-                            <option value="Politician">Politician</option>
-                            <option value="Private Service">Private Service</option>
-                            <option value="Professor">Professor</option>
-                            <option value="Researcher">Researcher</option>
-                            <option value="Retired(Government Service)">Retired(Government Service)</option>
-                            <option value="Retired(Private Service)">Retired(Private Service)</option>
-                            <option value="Scientist">Scientist</option>
-                            <option value="Self Employed">Self Employed</option>
-                            <option value="Semi Government Service">Semi Government Service</option>
-                            <option value="Senior Advocate">Senior Advocate</option>
-                            <option value="Student">Student</option>
-                            <option value="Teacher (BCS Cadre)">Teacher (BCS Cadre)</option>
-                            <option value="Teacher (College)">Teacher (College)</option>
-                            <option value="Teacher (Primary School)">Teacher (Primary School)</option>
-                            <option value="Teacher (High School)">Teacher (High School)</option>
-                            <option value="Teacher (Madrasa)">Teacher (Madrasa)</option>
-                            <option value="Unemployed">Unemployed</option>
-                            <option value="Veterinary doctor (Vet)">Veterinary doctor (Vet)</option>
-                            <option value="IT">IT</option>
-                            <option value="Freelancer">IT Freelancer</option>
-                            <option value="Others">Others</option>
+                                    <option value="{{ $loggeduserinfo->Profession }}" selected>{{ $loggeduserinfo->Profession }}</option>
+                                    <option value="">Select Profession</option>
+                                    @foreach(['Accountant','Advocate','Advocate (High Court Division)','Advocate (Appellate Division)','Advisor','Armed Forces (Navy)','Armed Forces (Air Force)','Armed Forces (Army)','Assistant Professor','Associate Professor','Architect','Artist','Author','Banker','Barrister at Law','BCS Cadre Administration','BGB','Brand Adviser','Business','Chartered Accountant','Dentist','Dependent','Doctor','Engineer','Executive/ officer international organization','Executive / Officer NGO','Farmer','Government Service','Journalist','Judge','Justice (High Court Division)','Justice (Appellate Division)','Lecturer','Mariner','Merchandiser','Pharmacist','Police','Politician','Private Service','Professor','Researcher','Retired(Government Service)','Retired(Private Service)','Scientist','Self Employed','Semi Government Service','Senior Advocate','Student','Teacher (BCS Cadre)','Teacher (College)','Teacher (Primary School)','Teacher (High School)','Teacher (Madrasa)','Unemployed','Veterinary doctor (Vet)','IT','Freelancer','Others'] as $prof)
+                                    <option value="{{ $prof }}">{{ $prof }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div>
@@ -211,38 +388,46 @@
                                 <label class="form-label">Blood Group</label>
                                 <select name="BloodGroup" class="form-select">
                                     <option value="">Select Group</option>
-                                    <option value="A+" <?php if($loggeduserinfo->BloodGroup=='A+') echo 'selected'; ?>>A+</option>
-                                    <option value="A-" <?php if($loggeduserinfo->BloodGroup=='A-') echo 'selected'; ?>>A-</option>
-                                    <option value="B+" <?php if($loggeduserinfo->BloodGroup=='B+') echo 'selected'; ?>>B+</option>
-                                    <option value="B-" <?php if($loggeduserinfo->BloodGroup=='B-') echo 'selected'; ?>>B-</option>
-                                    <option value="O+" <?php if($loggeduserinfo->BloodGroup=='O+') echo 'selected'; ?>>O+</option>
-                                    <option value="O-" <?php if($loggeduserinfo->BloodGroup=='O-') echo 'selected'; ?>>O-</option>
-                                    <option value="AB+" <?php if($loggeduserinfo->BloodGroup=='AB+') echo 'selected'; ?>>AB+</option>
-                                    <option value="AB-" <?php if($loggeduserinfo->BloodGroup=='AB-') echo 'selected'; ?>>AB-</option>
+                                    @foreach(['A+','A-','B+','B-','O+','O-','AB+','AB-'] as $bg)
+                                    <option value="{{ $bg }}" {{ $loggeduserinfo->BloodGroup==$bg ? 'selected' : '' }}>{{ $bg }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div>
                                 <label class="form-label">Date of Birth</label>
                                 <input type="date" name="DoB" class="form-input" value="{{ $loggeduserinfo->DoB }}">
                             </div>
-                        </div>
-                        {{-- Extra Fields --}}
-                        <div class="space-y-4">
                             <div>
                                 <label class="form-label">Batch</label>
-                                <input type="text" name="Batch" class="form-input bg-gray-100" value="{{ $loggeduserinfo->Batch }}" readonly>
+                                <input type="text" name="Batch" class="form-input bg-gray-50 cursor-not-allowed opacity-75" value="{{ $loggeduserinfo->Batch }}" readonly>
+                                <p class="form-hint mt-1">Batch cannot be changed</p>
                             </div>
                             <div>
                                 <label class="form-label">Password</label>
                                 <input type="text" name="password" class="form-input" value="{{ $loggeduserinfo->password }}">
                             </div>
-                            <div class="pt-4 flex gap-3">
-                                <button type="submit" class="btn-success">Update Profile</button>
-                                <button type="button" onclick="window.location.reload()" class="btn-danger">Cancel</button>
-                            </div>
                         </div>
                     </div>
+
                     <input type="hidden" name="type" value="">
+
+                    {{-- Action Buttons --}}
+                    <div class="flex flex-col sm:flex-row items-center gap-3 mt-8 pt-6 border-t border-gray-100">
+                        <button type="submit"
+                                class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl text-sm font-bold
+                                       shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:shadow-indigo-500/30
+                                       hover:-translate-y-0.5 active:translate-y-0
+                                       transition-all duration-300 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            Save Changes
+                        </button>
+                        <button type="button" @click="editing = false"
+                                class="w-full sm:w-auto px-8 py-3 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold
+                                       hover:bg-gray-200 transition-all duration-200 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            Cancel
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
@@ -250,19 +435,15 @@
 </div>
 
 @push('footer')
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 <script>
 $(document).ready(function(){
-    $("#EditForm").hide();
-    document.getElementById("EditProfile").onclick = function(){
-        $("#EditForm").show(); $("#Profile").hide();
-    };
     var src = document.getElementById("src");
     var target = document.getElementById("target");
     if(src){
         src.addEventListener("change", function(){
             var fr = new FileReader();
-            fr.onload = function(e){ target.src = e.target.result; };
+            fr.onload = function(e){ target.src = e.target.result; target.classList.remove('hidden'); };
             fr.readAsDataURL(src.files[0]);
         });
     }

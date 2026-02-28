@@ -2,57 +2,47 @@
 @section('title') Member List @endsection
 @section('content')
 @push('header')
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.3.6/css/buttons.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
 @endpush
 
 @include('StudentRegistration._member_nav')
 
-<div class="max-w-7xl mx-auto px-4 pb-10">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h1 class="page-title">All Members</h1>
-            <p class="page-subtitle">Total: <span class="font-bold text-indigo-700">{{ $total_registration }}</span></p>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-blue-50">
+            <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                All Registered Members
+            </h2>
         </div>
-    </div>
-
-    <div class="card">
-        <div class="card-header">
-            <form action="" method="GET" class="flex gap-3 items-end">
-                <div class="flex-1">
-                    <label class="form-label">Search</label>
-                    <input type="search" name="search" class="form-input" placeholder="Search by batch or blood group..." value="{{ $search }}">
-                </div>
-                <button type="submit" class="btn-primary">Search</button>
-            </form>
-        </div>
-        <div class="card-body overflow-x-auto">
-            <table id="dataTable" class="table-auto w-full">
+        <div class="p-6 overflow-x-auto">
+            <table id="memberTable" class="w-full text-sm stripe hover">
                 <thead>
-                    <tr class="bg-gray-50">
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">#</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Batch</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Name</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Phone</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Profession</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Blood Group</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Present Address</th>
+                    <tr>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Photo</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Name</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Batch</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Mobile</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Profession</th>
+                        <th class="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Blood</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    @php $sl=1; @endphp
-                    @foreach($all_member as $members)
-                    @if($members->status == 1)
+                    @foreach($all_member as $key => $member)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-4 py-3 text-sm text-gray-600">{{ $sl++ }}</td>
-                        <td class="px-4 py-3"><span class="badge-blue">{{ $members->Batch }}</span></td>
-                        <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $members->FullName }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-600">{{ $members->PhoneNumber }}</td>
-                        <td class="px-4 py-3 text-sm text-gray-600">{{ $members->Profession }}</td>
-                        <td class="px-4 py-3"><span class="badge-red">{{ $members->BloodGroup }}</span></td>
-                        <td class="px-4 py-3 text-sm text-gray-600">{{ $members->PresentAddress }}</td>
+                        <td class="px-3 py-3 text-gray-500">{{ $key + 1 }}</td>
+                        <td class="px-3 py-3">
+                            <img src="{{ asset('Uploads/'.$member->FilePath) }}" alt=""
+                                 onerror="this.src='{{ asset('idcard/no-image.png') }}'"
+                                 class="w-10 h-10 rounded-full object-cover border-2 border-gray-100">
+                        </td>
+                        <td class="px-3 py-3 font-medium text-gray-900">{{ $member->FullName }}</td>
+                        <td class="px-3 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-semibold">{{ $member->Batch }}</span></td>
+                        <td class="px-3 py-3 text-gray-600">{{ $member->PhoneNumber }}</td>
+                        <td class="px-3 py-3 text-gray-600">{{ $member->Profession }}</td>
+                        <td class="px-3 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-xs font-bold">{{ $member->BloodGroup }}</span></td>
                     </tr>
-                    @endif
                     @endforeach
                 </tbody>
             </table>
@@ -61,18 +51,8 @@
 </div>
 
 @push('footer')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.3/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-<script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
-<script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
-<script>
-$(document).ready(function(){
-    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print']});
-});
-</script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script>$(document).ready(function(){ $('#memberTable').DataTable({ pageLength: 25, order: [[3, 'asc']], responsive: true }); });</script>
 @endpush
 @endsection

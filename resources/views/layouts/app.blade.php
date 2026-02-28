@@ -14,8 +14,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <a href="{{ url('/') }}" class="flex items-center gap-3">
-                    <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"
-                         alt="EX-SGHS" class="h-8 w-auto" />
+                    <span class="inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary-900 shadow-sm">
+                        <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                             alt="EX-SGHS" class="h-8 w-8 object-contain" />
+                    </span>
                     <span class="font-bold text-gray-800 text-sm hidden sm:block">{{ config('app.name', 'EX-SGHS') }}</span>
                 </a>
 

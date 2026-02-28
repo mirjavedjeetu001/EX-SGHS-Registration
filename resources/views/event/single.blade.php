@@ -1,7 +1,36 @@
 @extends('Home.app')
-@section('title')
-    {{ $event->title }} — EX-SGHS
-@endsection
+@section('title', $event->title . ' — EX-SGHS')
+
+@push('header')
+<style>
+/* Countdown Timer Styles */
+.event-countdown-counter { display: inline-flex; gap: 0.5rem; }
+.event-countdown-counter .counter-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    border: 1px solid #fed7aa;
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    min-width: 48px;
+}
+.event-countdown-counter .single-cont {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #c2410c;
+    line-height: 1;
+}
+.event-countdown-counter .counter-label {
+    font-size: 0.625rem;
+    font-weight: 500;
+    color: #9a3412;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+}
+</style>
+@endpush
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -50,10 +79,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 p-4 bg-orange-50 border border-orange-100 rounded-xl">
                 <div class="flex items-center gap-2 text-orange-700">
                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span class="font-semibold">
-                        <span class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
-                        Remaining
-                    </span>
+                    <span class="font-semibold event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
                 </div>
                 @if ($event->is_active && $event->to_date->format('Y-m-d') !== now()->format('Y-m-d'))
                     <a href="{{ route('event.register', [$event->id]) }}" class="btn-primary inline-flex items-center gap-2">

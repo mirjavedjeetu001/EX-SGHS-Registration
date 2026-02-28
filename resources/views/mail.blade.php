@@ -44,7 +44,7 @@ a { color: #1a82e2; }
         <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
           <tr>
             <td align="center">
-              <img src="https://ex-students-sghs.org/old_website/assets/uploads/media-uploader/logo-png1667227905.png"
+              <img src="https://reg.ex-students-sghs.org/Uploads/Banner/1704208549.png"
                    alt="EX-SGHS" border="0" width="180"
                    style="display:block; width:180px; max-width:180px;" />
               <p style="margin:8px 0 0; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:13px; color:#6b7280;">
@@ -66,7 +66,7 @@ a { color: #1a82e2; }
                 Registration Confirmed ✓
               </h1>
               <p style="margin:6px 0 0; font-family:'Source Sans Pro',Helvetica,Arial,sans-serif; font-size:15px; color:#bfdbfe;">
-                Welcome to the EX-SGHS alumni network, {{ $data1['name'] }}
+                Welcome to the EX-SGHS Ex-Students' Network, {{ $data1['name'] }}
               </p>
             </td>
           </tr>

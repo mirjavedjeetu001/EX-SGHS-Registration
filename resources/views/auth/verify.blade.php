@@ -23,7 +23,7 @@
                 </p>
                 <p class="text-gray-600">
                     If you did not receive the email,
-                    <form class="inline" method="POST" action="{{ route('verification.resend') }}">
+                    <form class="inline" method="POST" action="{{ route('verification.send') }}">
                         @csrf
                         <button type="submit" class="text-blue-600 hover:underline font-medium bg-transparent border-none p-0 cursor-pointer">
                             click here to request another

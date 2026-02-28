@@ -1,7 +1,35 @@
 @extends('Home.app')
-@section('title')
-    EX-SGHS Events
-@endsection
+@section('title', 'EX-SGHS Events')
+
+@push('header')
+<style>
+/* Countdown Timer Styles */
+.event-countdown-counter { display: inline-flex; gap: 0.5rem; }
+.event-countdown-counter .counter-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    border: 1px solid #fed7aa;
+    border-radius: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    min-width: 40px;
+}
+.event-countdown-counter .single-cont {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #c2410c;
+    line-height: 1;
+}
+.event-countdown-counter .counter-label {
+    font-size: 0.625rem;
+    font-weight: 500;
+    color: #9a3412;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+</style>
+@endpush
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -44,11 +72,10 @@
                         @endif
                     </div>
 
-                    {{-- Countdown --}}
-                    <div class="flex items-center gap-1.5 text-sm text-orange-600 font-medium mb-3">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span class="event-countdown-counter text-sm" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
-                        <span>Remaining</span>
+                    {{-- Countdown Timer --}}
+                    <div class="flex items-center gap-2 text-sm text-orange-600 font-medium mb-3">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
                     </div>
 
                     <h2 class="text-xl font-bold text-gray-900 mb-2">

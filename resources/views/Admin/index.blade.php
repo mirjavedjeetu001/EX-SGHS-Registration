@@ -2,76 +2,122 @@
 @section('title')Dashboard@endsection
 
 @section('content')
-<div class="page-header">
-    <h1 class="page-title">Dashboard</h1>
-    <p class="page-subtitle">Welcome back! Here's what's happening today.</p>
-</div>
+<div class="space-y-8">
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
-    <div class="stat-card">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Registrations</p>
-                <p class="mt-1 text-3xl font-bold text-gray-900">{{ $total_registration }}</p>
-            </div>
-            <div class="stat-icon bg-blue-100">
-                <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-            </div>
+    {{-- Welcome Header --}}
+    <div class="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-blue-600 to-purple-700 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <div class="absolute -top-10 -right-10 w-56 h-56 bg-white/5 rounded-full blur-2xl"></div>
+            <div class="absolute bottom-0 left-0 w-40 h-40 bg-blue-400/10 rounded-full blur-2xl"></div>
+            <svg class="absolute right-6 bottom-6 w-28 h-28 text-white/5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         </div>
-        <div class="mt-4 flex items-center">
-            <span class="badge-blue">All Time</span>
+        <div class="relative">
+            <p class="text-indigo-200 text-sm font-medium mb-1">Welcome back,</p>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">{{ auth()->user()->name ?? 'Admin' }}</h1>
+            <p class="text-blue-200 text-sm max-w-lg">Here's an overview of your organization's activity. Manage members, track registrations, and keep everything running smoothly.</p>
         </div>
     </div>
 
-    <div class="stat-card">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Today's Registrations</p>
-                <p class="mt-1 text-3xl font-bold text-gray-900">{{ $todayRegCount }}</p>
-            </div>
-            <div class="stat-icon bg-green-100">
-                <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
+    {{-- Stat Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" x-data="{
+        animateNum(target, end){
+            let start=null;
+            const step=(ts)=>{if(!start)start=ts;const p=Math.min((ts-start)/1200,1);document.getElementById(target).textContent=Math.floor(p*end).toLocaleString();if(p<1)requestAnimationFrame(step)};
+            requestAnimationFrame(step);
+        }
+    }" x-init="animateNum('stat-total',{{ $total_registration }});animateNum('stat-today',{{ $todayRegCount }})">
+        <div class="group relative bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden">
+            <div class="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <div class="relative flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Registrations</p>
+                    <p id="stat-total" class="mt-2 text-3xl font-extrabold text-gray-900">0</p>
+                    <div class="mt-3"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>All Time</span></div>
+                </div>
+                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
             </div>
         </div>
-        <div class="mt-4 flex items-center">
-            <span class="badge-green">Today</span>
+        <div class="group relative bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden">
+            <div class="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <div class="relative flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Today's Registrations</p>
+                    <p id="stat-today" class="mt-2 text-3xl font-extrabold text-gray-900">0</p>
+                    <div class="mt-3"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold"><svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>Today</span></div>
+                </div>
+                <div class="flex-shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                </div>
+            </div>
         </div>
+        <a href="{{ route('registration_report') }}" class="group relative bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden block">
+            <div class="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-purple-500/10 to-purple-600/5 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">View Reports</p>
+                <p class="mt-2 text-lg font-bold text-gray-900">Registration Report</p>
+                <p class="mt-1 text-xs text-gray-500">View all member data &rarr;</p>
+            </div>
+        </a>
+        <a href="{{ route('event.view') }}" class="group relative bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 overflow-hidden block">
+            <div class="absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-amber-500/10 to-amber-600/5 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
+            <div class="relative">
+                <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Manage</p>
+                <p class="mt-2 text-lg font-bold text-gray-900">Events</p>
+                <p class="mt-1 text-xs text-gray-500">Create & manage &rarr;</p>
+            </div>
+        </a>
     </div>
-</div>
 
-<div class="mt-8 card">
-    <div class="card-header">
-        <h2 class="text-lg font-semibold text-gray-800">Quick Overview</h2>
-    </div>
-    <div class="card-body">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div class="flex items-center p-4 bg-blue-50 rounded-xl border border-blue-100">
-                <div class="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-blue-600">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                </div>
-                <div class="ml-4">
-                    <p class="text-sm text-blue-600 font-medium">Total Members</p>
-                    <p class="text-2xl font-bold text-blue-800">{{ $total_registration }}</p>
-                </div>
+    {{-- Quick Links Grid --}}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div>
+                    Organization Overview
+                </h2>
             </div>
-            <div class="flex items-center p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-                <div class="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-emerald-600">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
+            <div class="p-6 space-y-4">
+                <div class="flex items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-blue-50/30 rounded-xl border border-blue-100/50">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-md shadow-blue-500/20">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-blue-700">Total Members</p>
+                        <p class="text-2xl font-extrabold text-blue-900">{{ $total_registration }}</p>
+                    </div>
+                    <a href="{{ route('registration_report') }}" class="text-blue-600 hover:text-blue-800 text-xs font-medium">View &rarr;</a>
                 </div>
-                <div class="ml-4">
-                    <p class="text-sm text-emerald-600 font-medium">Registered Today</p>
-                    <p class="text-2xl font-bold text-emerald-800">{{ $todayRegCount }}</p>
+                <div class="flex items-center gap-4 p-4 bg-gradient-to-r from-emerald-50 to-emerald-50/30 rounded-xl border border-emerald-100/50">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-emerald-700">Registered Today</p>
+                        <p class="text-2xl font-extrabold text-emerald-900">{{ $todayRegCount }}</p>
+                    </div>
                 </div>
             </div>
         </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg></div>
+                    Quick Navigation
+                </h2>
+            </div>
+            <div class="p-6 grid grid-cols-2 gap-3">
+                <a href="{{ route('registration_report') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center group-hover:bg-blue-200 transition-colors"><svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">Members</span></a>
+                <a href="{{ route('donation_report') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center group-hover:bg-green-200 transition-colors"><svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">Donations</span></a>
+                <a href="{{ route('idcard.view') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center group-hover:bg-purple-200 transition-colors"><svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">ID Cards</span></a>
+                <a href="{{ route('event.view') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors"><svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">Events</span></a>
+                <a href="{{ route('teachers_info') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-cyan-100 flex items-center justify-center group-hover:bg-cyan-200 transition-colors"><svg class="w-5 h-5 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">Teachers</span></a>
+                <a href="{{ route('user_info') }}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group"><div class="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center group-hover:bg-rose-200 transition-colors"><svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-sm font-medium text-gray-700 group-hover:text-gray-900">Users</span></a>
+            </div>
+        </div>
     </div>
+
 </div>
 @endsection
