@@ -470,36 +470,49 @@ class PublicController extends Controller
         }
         
         $keyword = $request->get('keyword');
-        $batch = $request->get('batch');
+        $isAdmin = $loggeduserinfo->br_status == 2;
+        
+        // Both BR and Admin see their own batch by default
+        // Admin can optionally override with a specific batch from request
+        $userBatch = $loggeduserinfo->Batch;
+        $batch = $request->get('batch') ?: $userBatch;
 
-        // BR can only see their own batch
-        if ($loggeduserinfo->br_status == 1) {
-            $batch = $loggeduserinfo->Batch;
+        // Get already registered students for this event (with their tokens)
+        $registeredData = EventRegistration::where('event_id', $id)
+            ->pluck('token', 'student_id')
+            ->toArray();
+        $registeredIds = array_keys($registeredData);
+
+        // Build query for members - ALWAYS filter by batch
+        $query = students::where('Status', 1)->where('Batch', $batch);
+        
+        // Apply keyword search if provided
+        if ($keyword) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('FullName', 'like', "%$keyword%")
+                  ->orWhere('PhoneNumber', 'like', "%$keyword%")
+                  ->orWhere('UserId', 'like', "%$keyword%");
+            });
         }
-
-        // Get already registered students for this event
-        $registeredIds = EventRegistration::where('event_id', $id)->pluck('student_id')->toArray();
-
-        // Get members
-        $members = students::where('Status', 1)
-            ->whereNotIn('id', $registeredIds)
-            ->when($batch, fn($q) => $q->where('Batch', $batch))
-            ->when($keyword, function ($q) use ($keyword) {
-                $q->where(function ($q2) use ($keyword) {
-                    $q2->where('FullName', 'like', "%$keyword%")
-                       ->orWhere('PhoneNumber', 'like', "%$keyword%")
-                       ->orWhere('UserId', 'like', "%$keyword%");
-                });
-            })
-            ->orderBy('Batch', 'desc')
-            ->orderBy('FullName', 'asc')
-            ->limit(100)
+        
+        $members = $query->orderBy('FullName', 'asc')
             ->get(['id', 'FullName', 'Batch', 'UserId', 'PhoneNumber', 'FilePath']);
+
+        // Add is_registered flag to each member
+        $members = $members->map(function($member) use ($registeredIds, $registeredData) {
+            $member->is_registered = in_array($member->id, $registeredIds);
+            $member->token = $registeredData[$member->id] ?? null;
+            return $member;
+        });
+
+        // Count registered members for this specific batch/query
+        $registeredCount = $members->where('is_registered', true)->count();
 
         return response()->json([
             'members' => $members,
-            'is_admin' => $loggeduserinfo->br_status == 2,
-            'user_batch' => $loggeduserinfo->Batch,
+            'is_admin' => $isAdmin,
+            'user_batch' => $userBatch,
+            'registered_count' => $registeredCount,
         ]);
     }
 

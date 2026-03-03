@@ -78,7 +78,7 @@
                 <h2 class="font-semibold text-gray-900 flex items-center gap-2">
                     <span class="w-6 h-6 rounded-full bg-green-600 text-white text-xs flex items-center justify-center">2</span>
                     Select Batchmates
-                    <span class="text-xs font-normal text-gray-500">({{ $batchmates->count() }} total)</span>
+                    <span id="member-stats" class="text-xs font-normal text-gray-500">(Loading...)</span>
                 </h2>
                 <div class="flex gap-2">
                     <button type="button" id="select-all" class="px-2 py-1 text-xs bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200">Select All</button>
@@ -92,46 +92,12 @@
                            class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
                 </div>
                 
-                {{-- Members Grid --}}
+                {{-- Members Grid (loaded via AJAX) --}}
                 <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[400px] overflow-y-auto">
-                    @foreach($batchmates as $member)
-                    <div class="member-item" data-name="{{ strtolower($member->FullName) }}" data-phone="{{ $member->PhoneNumber }}" data-id="{{ $member->id }}">
-                        <label class="cursor-pointer block">
-                            <input type="checkbox" name="members[]" value="{{ $member->id }}" class="peer sr-only member-checkbox" data-member-id="{{ $member->id }}">
-                            <div class="p-2.5 rounded-lg border border-gray-200 hover:border-indigo-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition-all">
-                                <div class="flex items-center gap-2">
-                                    <img src="{{ $member->FilePath ? asset('Uploads/'.$member->FilePath) : asset('idcard/no-image.png') }}" 
-                                         class="w-8 h-8 rounded-full object-cover border" 
-                                         alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'">
-                                    <div class="flex-1 min-w-0">
-                                        <p class="text-sm font-medium text-gray-900 truncate">{{ $member->FullName }}</p>
-                                        <p class="text-xs text-gray-500">{{ $member->UserId }} • {{ $member->PhoneNumber }}</p>
-                                    </div>
-                                    <div class="peer-checked:block hidden">
-                                        <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                    </div>
-                                </div>
-                                {{-- Guest input (shown when member selected + guest enabled) --}}
-                                <div class="guest-input-wrapper hidden mt-2 pt-2 border-t border-indigo-200" data-for="{{ $member->id }}">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-xs text-gray-600">Guests:</span>
-                                        <div class="flex items-center gap-1">
-                                            <button type="button" class="guest-minus w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-600" data-member="{{ $member->id }}">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
-                                            </button>
-                                            <input type="number" name="guests[{{ $member->id }}]" value="0" min="0" max="10" 
-                                                   class="guest-count w-12 h-7 text-center text-sm text-gray-900 font-bold border-2 border-indigo-300 rounded bg-white focus:ring-2 focus:ring-indigo-400" 
-                                                   data-member="{{ $member->id }}">
-                                            <button type="button" class="guest-plus w-6 h-6 rounded bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-indigo-600" data-member="{{ $member->id }}">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </label>
+                    <div class="col-span-2 text-center py-8 text-gray-400">
+                        <svg class="w-8 h-8 mx-auto mb-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Select an event to load members
                     </div>
-                    @endforeach
                 </div>
             </div>
         </div>
@@ -158,7 +124,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('bulk-form');
     const eventRadios = document.querySelectorAll('.event-select');
-    const memberCheckboxes = document.querySelectorAll('.member-checkbox');
     const selectAllBtn = document.getElementById('select-all');
     const deselectAllBtn = document.getElementById('deselect-all');
     const searchInput = document.getElementById('member-search');
@@ -166,11 +131,169 @@ document.addEventListener('DOMContentLoaded', function() {
     const totalAmountEl = document.getElementById('total-amount');
     const submitBtn = document.getElementById('submit-btn');
     const btnText = document.getElementById('btn-text');
+    const membersGrid = document.getElementById('members-grid');
+    const memberStats = document.getElementById('member-stats');
     
     let selectedEvent = null;
     let currentTotal = 0;
+    let loadedMembers = [];
     
-    // Form submit handler - convert data to expected format
+    // Load members via AJAX when event changes
+    function loadMembers(eventId) {
+        membersGrid.innerHTML = `
+            <div class="col-span-2 text-center py-8 text-gray-400">
+                <svg class="w-8 h-8 mx-auto mb-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Loading members...
+            </div>
+        `;
+        memberStats.textContent = '(Loading...)';
+        
+        fetch(`/events/bulk/members/${eventId}`)
+            .then(res => res.json())
+            .then(data => {
+                loadedMembers = data.members;
+                const registeredCount = data.registered_count || 0;
+                const availableCount = loadedMembers.filter(m => !m.is_registered).length;
+                
+                memberStats.innerHTML = `(<span class="text-green-600">${availableCount} available</span> • <span class="text-amber-600">${registeredCount} registered</span>)`;
+                
+                renderMembers(loadedMembers);
+                updateSummary();
+            })
+            .catch(err => {
+                membersGrid.innerHTML = `<div class="col-span-2 text-center py-8 text-red-500">Error loading members</div>`;
+            });
+    }
+    
+    function renderMembers(members) {
+        if (members.length === 0) {
+            membersGrid.innerHTML = `<div class="col-span-2 text-center py-8 text-gray-400">No members found</div>`;
+            return;
+        }
+        
+        let html = '';
+        members.forEach(member => {
+            const isRegistered = member.is_registered;
+            const imgSrc = member.FilePath ? `{{ asset('Uploads') }}/${member.FilePath}` : `{{ asset('idcard/no-image.png') }}`;
+            
+            if (isRegistered) {
+                // Already registered - show with badge, disabled
+                html += `
+                    <div class="member-item" data-name="${member.FullName.toLowerCase()}" data-phone="${member.PhoneNumber || ''}" data-id="${member.id}">
+                        <div class="p-2.5 rounded-lg border-2 border-green-300 bg-green-50 opacity-75">
+                            <div class="flex items-center gap-2">
+                                <img src="${imgSrc}" class="w-8 h-8 rounded-full object-cover border-2 border-green-400" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-700 truncate">${member.FullName}</p>
+                                    <p class="text-xs text-gray-500">${member.UserId} • ${member.PhoneNumber || ''}</p>
+                                </div>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span class="px-2 py-0.5 bg-green-500 text-white text-[10px] font-bold rounded-full whitespace-nowrap">✓ Registered</span>
+                                    ${member.token ? `<span class="text-[9px] text-green-600 font-mono">${member.token}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Not registered - checkbox available
+                html += `
+                    <div class="member-item" data-name="${member.FullName.toLowerCase()}" data-phone="${member.PhoneNumber || ''}" data-id="${member.id}">
+                        <label class="cursor-pointer block">
+                            <input type="checkbox" name="members[]" value="${member.id}" class="peer sr-only member-checkbox" data-member-id="${member.id}">
+                            <div class="p-2.5 rounded-lg border border-gray-200 hover:border-indigo-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition-all">
+                                <div class="flex items-center gap-2">
+                                    <img src="${imgSrc}" class="w-8 h-8 rounded-full object-cover border" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-gray-900 truncate">${member.FullName}</p>
+                                        <p class="text-xs text-gray-500">${member.UserId} • ${member.PhoneNumber || ''}</p>
+                                    </div>
+                                    <div class="peer-checked:block hidden">
+                                        <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    </div>
+                                </div>
+                                <!-- Guest input -->
+                                <div class="guest-input-wrapper hidden mt-2 pt-2 border-t border-indigo-200" data-for="${member.id}">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs text-gray-600">Guests:</span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" class="guest-minus w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-600" data-member="${member.id}">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                                            </button>
+                                            <input type="number" name="guests[${member.id}]" value="0" min="0" max="10" 
+                                                   class="guest-count w-12 h-7 text-center text-sm text-gray-900 font-bold border-2 border-indigo-300 rounded bg-white" 
+                                                   data-member="${member.id}">
+                                            <button type="button" class="guest-plus w-6 h-6 rounded bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-indigo-600" data-member="${member.id}">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                `;
+            }
+        });
+        
+        membersGrid.innerHTML = html;
+        bindMemberEvents();
+    }
+    
+    function bindMemberEvents() {
+        // Member checkbox change
+        document.querySelectorAll('.member-checkbox').forEach(cb => {
+            cb.addEventListener('change', function() {
+                const memberId = this.dataset.memberId;
+                const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
+                
+                if (this.checked && selectedEvent && selectedEvent.guestEnabled) {
+                    guestWrapper.classList.remove('hidden');
+                } else {
+                    guestWrapper.classList.add('hidden');
+                    const guestInput = guestWrapper.querySelector('.guest-count');
+                    if (guestInput) guestInput.value = 0;
+                }
+                updateSummary();
+            });
+        });
+        
+        // Guest +/- buttons
+        document.querySelectorAll('.guest-plus').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const memberId = this.dataset.member;
+                const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
+                let val = parseInt(input.value) || 0;
+                if (val < 10) {
+                    input.value = val + 1;
+                    updateSummary();
+                }
+            });
+        });
+        
+        document.querySelectorAll('.guest-minus').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const memberId = this.dataset.member;
+                const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
+                let val = parseInt(input.value) || 0;
+                if (val > 0) {
+                    input.value = val - 1;
+                    updateSummary();
+                }
+            });
+        });
+        
+        document.querySelectorAll('.guest-count').forEach(input => {
+            input.addEventListener('change', updateSummary);
+            input.addEventListener('click', e => e.stopPropagation());
+        });
+    }
+    
+    // Form submit handler
     form.addEventListener('submit', function(e) {
         e.preventDefault();
         
@@ -179,43 +302,34 @@ document.addEventListener('DOMContentLoaded', function() {
             return false;
         }
         
-        // Collect selected members with their guest counts
         const checkedBoxes = document.querySelectorAll('.member-checkbox:checked');
         if (checkedBoxes.length === 0) {
             alert('Please select at least one member');
             return false;
         }
         
-        // Show loading state
         submitBtn.disabled = true;
         btnText.textContent = 'Processing...';
         
-        // Build members array in expected format
         const membersData = [];
         checkedBoxes.forEach(cb => {
             const memberId = cb.value;
             const guestInput = document.querySelector(`.guest-count[data-member="${cb.dataset.memberId}"]`);
             const guestCount = guestInput ? parseInt(guestInput.value) || 0 : 0;
-            membersData.push({
-                id: parseInt(memberId),
-                guest_count: guestCount
-            });
+            membersData.push({ id: parseInt(memberId), guest_count: guestCount });
         });
         
-        // Create hidden form to submit data
         const hiddenForm = document.createElement('form');
         hiddenForm.method = 'POST';
         hiddenForm.action = form.action;
         hiddenForm.style.display = 'none';
         
-        // Add CSRF token
         const csrfInput = document.createElement('input');
         csrfInput.type = 'hidden';
         csrfInput.name = '_token';
         csrfInput.value = document.querySelector('input[name="_token"]').value;
         hiddenForm.appendChild(csrfInput);
         
-        // Add members array
         membersData.forEach((member, index) => {
             const idInput = document.createElement('input');
             idInput.type = 'hidden';
@@ -230,7 +344,6 @@ document.addEventListener('DOMContentLoaded', function() {
             hiddenForm.appendChild(guestInput);
         });
         
-        // Add total amount
         const totalInput = document.createElement('input');
         totalInput.type = 'hidden';
         totalInput.name = 'total_amount';
@@ -239,7 +352,6 @@ document.addEventListener('DOMContentLoaded', function() {
         
         document.body.appendChild(hiddenForm);
         hiddenForm.submit();
-        
         return false;
     });
     
@@ -254,7 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
             guestEnabled: firstRadio.dataset.guest === '1',
             guestFee: parseFloat(firstRadio.dataset.guestFee) || 0
         };
-        updateGuestVisibility();
+        loadMembers(selectedEvent.id);
         updateSummary();
     }
     
@@ -268,73 +380,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 guestEnabled: this.dataset.guest === '1',
                 guestFee: parseFloat(this.dataset.guestFee) || 0
             };
-            updateGuestVisibility();
+            loadMembers(selectedEvent.id);
             updateSummary();
         });
     });
     
-    // Member selection
-    memberCheckboxes.forEach(cb => {
-        cb.addEventListener('change', function() {
-            const memberId = this.dataset.memberId;
-            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
-            
-            if (this.checked && selectedEvent && selectedEvent.guestEnabled) {
-                guestWrapper.classList.remove('hidden');
-            } else {
-                guestWrapper.classList.add('hidden');
-                // Reset guest count when unchecked
-                const guestInput = guestWrapper.querySelector('.guest-count');
-                if (guestInput) guestInput.value = 0;
-            }
-            updateSummary();
-        });
-    });
-    
-    // Guest +/- buttons
-    document.querySelectorAll('.guest-plus').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const memberId = this.dataset.member;
-            const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
-            let val = parseInt(input.value) || 0;
-            if (val < 10) {
-                input.value = val + 1;
-                updateSummary();
-            }
-        });
-    });
-    
-    document.querySelectorAll('.guest-minus').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const memberId = this.dataset.member;
-            const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
-            let val = parseInt(input.value) || 0;
-            if (val > 0) {
-                input.value = val - 1;
-                updateSummary();
-            }
-        });
-    });
-    
-    // Guest count manual input
-    document.querySelectorAll('.guest-count').forEach(input => {
-        input.addEventListener('change', updateSummary);
-        input.addEventListener('click', function(e) {
-            e.stopPropagation();
-        });
-    });
-    
-    // Select/Deselect all
+    // Select/Deselect all (only non-registered)
     selectAllBtn.addEventListener('click', function() {
         document.querySelectorAll('.member-item:not([style*="display: none"]) .member-checkbox').forEach(cb => {
             cb.checked = true;
             const memberId = cb.dataset.memberId;
             const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
-            if (selectedEvent && selectedEvent.guestEnabled) {
+            if (selectedEvent && selectedEvent.guestEnabled && guestWrapper) {
                 guestWrapper.classList.remove('hidden');
             }
         });
@@ -342,13 +399,15 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     deselectAllBtn.addEventListener('click', function() {
-        memberCheckboxes.forEach(cb => {
+        document.querySelectorAll('.member-checkbox').forEach(cb => {
             cb.checked = false;
             const memberId = cb.dataset.memberId;
             const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
-            guestWrapper.classList.add('hidden');
-            const guestInput = guestWrapper.querySelector('.guest-count');
-            if (guestInput) guestInput.value = 0;
+            if (guestWrapper) {
+                guestWrapper.classList.add('hidden');
+                const guestInput = guestWrapper.querySelector('.guest-count');
+                if (guestInput) guestInput.value = 0;
+            }
         });
         updateSummary();
     });
@@ -357,25 +416,12 @@ document.addEventListener('DOMContentLoaded', function() {
     searchInput.addEventListener('input', function() {
         const term = this.value.toLowerCase();
         document.querySelectorAll('.member-item').forEach(item => {
-            const name = item.dataset.name;
+            const name = item.dataset.name || '';
             const phone = item.dataset.phone || '';
             const show = name.includes(term) || phone.includes(term);
             item.style.display = show ? '' : 'none';
         });
     });
-    
-    function updateGuestVisibility() {
-        const guestEnabled = selectedEvent && selectedEvent.guestEnabled;
-        document.querySelectorAll('.member-checkbox:checked').forEach(cb => {
-            const memberId = cb.dataset.memberId;
-            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
-            if (guestEnabled) {
-                guestWrapper.classList.remove('hidden');
-            } else {
-                guestWrapper.classList.add('hidden');
-            }
-        });
-    }
     
     function updateSummary() {
         const checkedBoxes = document.querySelectorAll('.member-checkbox:checked');
@@ -390,21 +436,17 @@ document.addEventListener('DOMContentLoaded', function() {
             checkedBoxes.forEach(cb => {
                 const memberId = cb.dataset.memberId;
                 const guestInput = document.querySelector(`.guest-count[data-member="${memberId}"]`);
-                if (guestInput) {
-                    totalGuests += parseInt(guestInput.value) || 0;
-                }
+                if (guestInput) totalGuests += parseInt(guestInput.value) || 0;
             });
         }
         
         const memberTotal = selectedCount * fee;
         const guestTotal = totalGuests * guestFee;
         const total = memberTotal + guestTotal;
-        currentTotal = total; // Store for form submission
+        currentTotal = total;
         
         let totalText = '৳' + total.toLocaleString();
-        if (totalGuests > 0) {
-            totalText += ` (${selectedCount} members + ${totalGuests} guests)`;
-        }
+        if (totalGuests > 0) totalText += ` (${selectedCount} members + ${totalGuests} guests)`;
         totalAmountEl.innerHTML = totalText;
         
         const canSubmit = selectedEvent && selectedCount > 0;
