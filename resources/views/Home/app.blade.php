@@ -61,7 +61,7 @@
                 {{-- Logo — dark pill --}}
                 <a href="{{ url('/') }}" class="flex items-center gap-3 flex-shrink-0 group">
                     <span class="inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary-900 shadow-md shadow-primary-900/30 group-hover:shadow-lg group-hover:shadow-primary-900/40 transition-all duration-300">
-                        <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                        <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                              alt="EX-SGHS" class="h-8 w-8 object-contain">
                     </span>
                     <div class="hidden sm:block leading-tight">
@@ -252,7 +252,7 @@
                 <div>
                     <div class="flex items-center gap-3 mb-4">
                         <span class="inline-flex items-center justify-center h-13 w-13 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 shadow-lg shadow-black/10">
-                            <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                            <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                                  alt="EX-SGHS" class="h-10 w-10 object-contain">
                         </span>
                         <div>
@@ -351,7 +351,7 @@
                             <span class="text-xs text-primary-300 font-semibold uppercase tracking-wider">Secure Payment via</span>
                         </div>
                         <div class="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2.5 border border-white/10">
-                            <img src="{{ asset('assets/img/SSLCommerz-Pay-With-logo-All-Size-01.png') }}" alt="SSLCommerz Payment Methods" class="h-9 opacity-90">
+                            <img loading="lazy" src="{{ asset('assets/img/SSLCommerz-Pay-With-logo-All-Size-01.png') }}" alt="SSLCommerz Payment Methods" class="h-9 opacity-90">
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -367,11 +367,11 @@
             <div class="border-t border-white/10 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <p class="text-xs text-primary-400">&copy; {{ date('Y') }} EX-SGHS. All rights reserved.</p>
                 <div class="flex items-center gap-5 text-xs text-primary-400">
-                    <a href="https://ex-students-sghs.org/terms-and-condition" class="hover:text-white transition-colors duration-200">Terms &amp; Conditions</a>
+                    <a href="{{ route('terms') }}" class="hover:text-white transition-colors duration-200">Terms &amp; Conditions</a>
                     <span class="w-1 h-1 rounded-full bg-primary-600"></span>
-                    <a href="https://ex-students-sghs.org/contact_us" class="hover:text-white transition-colors duration-200">Contact Us</a>
+                    <a href="{{ route('contact') }}" class="hover:text-white transition-colors duration-200">Contact Us</a>
                     <span class="w-1 h-1 rounded-full bg-primary-600"></span>
-                    <a href="https://ex-students-sghs.org/about_us" class="hover:text-white transition-colors duration-200">About Us</a>
+                    <a href="{{ route('about') }}" class="hover:text-white transition-colors duration-200">About Us</a>
                 </div>
                 <p class="text-xs text-primary-500">Developed by <a href="https://metasoftinfo.com/" class="text-primary-400 hover:text-white transition-colors duration-200 font-medium">Metasoft Info</a></p>
             </div>

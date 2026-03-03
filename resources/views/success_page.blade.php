@@ -3,38 +3,214 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Payment Successful — EX-SGHS</title>
+    <title>Registration Successful — EX-SGHS</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .ticket-bg {
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
+        }
+        .ticket-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.1) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+        .dashed-line {
+            border-top: 2px dashed rgba(255,255,255,0.4);
+        }
+        .ticket-hole {
+            width: 24px;
+            height: 24px;
+            background: #f0fdfa;
+            border-radius: 50%;
+        }
+        @keyframes checkmark {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-checkmark {
+            animation: checkmark 0.5s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+    </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center py-12 px-4">
-    <div class="max-w-md w-full text-center">
-        <div class="bg-white rounded-2xl shadow-2xl p-10">
-            <div class="flex justify-center mb-6">
-                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center">
-                    <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
+<body class="min-h-screen bg-gradient-to-br from-teal-50 via-white to-cyan-50 py-8 px-4">
+    <div class="max-w-lg mx-auto">
+        {{-- Success Message --}}
+        <div class="text-center mb-8 fade-in-up">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-full shadow-lg shadow-teal-200 mb-4 animate-checkmark">
+                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            @if(isset($type) && $type === 'paid')
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Payment Successful!</h1>
+            <p class="text-teal-600 font-semibold">Your registration is confirmed</p>
+            @else
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Registration Successful!</h1>
+            <p class="text-teal-600 font-semibold">You're all set!</p>
+            @endif
+        </div>
+
+        @if(isset($registration) && isset($event) && isset($student) && $event->category == 1)
+        {{-- Token Receipt Card --}}
+        <div id="token-receipt" class="fade-in-up delay-1">
+            <div class="ticket-bg ticket-pattern rounded-3xl shadow-2xl shadow-teal-300/30 overflow-hidden">
+                {{-- Top Section --}}
+                <div class="p-6 pb-4 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS Alumni</p>
+                            <h2 class="text-xl font-bold">Event Token</h2>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1">
+                            <span class="text-sm font-semibold">{{ strtoupper($type) }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-4">
+                        <h3 class="text-lg font-bold mb-1">{{ $event->title }}</h3>
+                        <div class="flex items-center text-teal-100 text-sm">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            {{ \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') }}
+                        </div>
+                        @if($event->place)
+                        <div class="flex items-center text-teal-100 text-sm mt-1">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            {{ $event->place }}
+                        </div>
+                        @endif
+                    </div>
+
+                    {{-- Attendee Info --}}
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Attendee</p>
+                            <p class="font-semibold">{{ $student->FullName }}</p>
+                        </div>
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Batch</p>
+                            <p class="font-semibold">{{ $student->SSCYear ?? 'N/A' }}</p>
+                        </div>
+                        @if($registration->guest_count > 0)
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">{{ $event->guest_label ?? 'Guests' }}</p>
+                            <p class="font-semibold">+{{ $registration->guest_count }}</p>
+                        </div>
+                        @endif
+                        @if($registration->total_amount > 0)
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Amount Paid</p>
+                            <p class="font-semibold">৳{{ number_format($registration->total_amount, 0) }}</p>
+                        </div>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Dashed Separator with Holes --}}
+                <div class="relative">
+                    <div class="dashed-line mx-6"></div>
+                    <div class="absolute -left-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                    <div class="absolute -right-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                </div>
+
+                {{-- Bottom Section - Token & QR --}}
+                <div class="p-6 pt-4 bg-white/5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider mb-1">Your Token</p>
+                            <p class="text-3xl font-extrabold text-white tracking-wider">{{ $registration->token }}</p>
+                            <p class="text-teal-200 text-xs mt-2">Show this at the venue</p>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl shadow-lg">
+                            {!! QrCode::size(90)->generate(route('verify.token', ['token' => $registration->token])) !!}
+                        </div>
+                    </div>
                 </div>
             </div>
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">Payment Successful!</h1>
-            <p class="text-green-600 font-semibold text-lg mb-4">Payment Status: Success</p>
-            <p class="text-gray-600 mb-6">Your payment has been processed successfully. You will be redirected to the member login page in <span id="countdown" class="font-bold text-indigo-700">5</span> seconds.</p>
-            <a href="https://reg.ex-students-sghs.org/Member-login" class="inline-block bg-indigo-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-indigo-700 transition-colors">
-                Go to Login Now
+        </div>
+
+        {{-- Action Buttons --}}
+        <div class="mt-6 space-y-3 fade-in-up delay-2">
+            <button onclick="downloadToken()" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold px-6 py-4 rounded-xl shadow-lg shadow-teal-200 transition-all duration-300 transform hover:scale-[1.02]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Download Token
+            </button>
+            <a href="{{ url('/Member-login') }}" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-4 rounded-xl border-2 border-gray-200 transition-all duration-300">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                </svg>
+                Go to Member Login
             </a>
         </div>
+
+        {{-- Info Box --}}
+        <div class="mt-6 bg-teal-50 border border-teal-200 rounded-xl p-4 fade-in-up delay-3">
+            <div class="flex gap-3">
+                <div class="flex-shrink-0">
+                    <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-teal-800 mb-1">Important Information</h4>
+                    <ul class="text-sm text-teal-700 space-y-1">
+                        <li>• Your token has been sent to your registered email</li>
+                        <li>• Please bring this token or QR code to the event venue</li>
+                        <li>• You can also verify your registration using your phone number</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        @else
+        {{-- Simple Success for General/Non-Event Category --}}
+        <div class="bg-white rounded-2xl shadow-xl p-8 text-center fade-in-up delay-1">
+            <p class="text-gray-600 mb-6">
+                You have been successfully registered{{ isset($event_title) ? ' for <strong class="text-teal-700">'.e($event_title).'</strong>' : '' }}.
+            </p>
+            <a href="{{ url('/Member-login') }}" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-teal-200 transition-all duration-300">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                </svg>
+                Go to Member Login
+            </a>
+        </div>
+        @endif
     </div>
+
     <script>
-        var seconds = 5;
-        var el = document.getElementById('countdown');
-        var timer = setInterval(function(){
-            seconds--;
-            el.textContent = seconds;
-            if(seconds <= 0){
-                clearInterval(timer);
-                window.location.href = "https://reg.ex-students-sghs.org/Member-login";
-            }
-        }, 1000);
+        function downloadToken() {
+            const element = document.getElementById('token-receipt');
+            html2canvas(element, {
+                scale: 2,
+                backgroundColor: '#f0fdfa',
+                borderRadius: 24,
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'event-token-{{ isset($registration) ? $registration->token : "receipt" }}.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        }
     </script>
 </body>
 </html>

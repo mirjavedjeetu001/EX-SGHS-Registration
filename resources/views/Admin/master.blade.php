@@ -112,13 +112,13 @@
 
     {{-- ======= SIDEBAR ======= --}}
     <div x-cloak :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-         class="fixed inset-y-0 left-0 z-50 w-[270px] sidebar-gradient flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 shadow-2xl shadow-black/30">
+         class="fixed inset-y-0 left-0 z-50 w-[270px] sidebar-gradient flex flex-col transition-transform duration-300 ease-in-out shadow-2xl shadow-black/30">
 
         {{-- Logo Section --}}
         <div class="flex items-center justify-between h-[72px] px-5 flex-shrink-0 border-b border-white/[0.06]">
             <a href="{{ route("dashboard_index") }}" class="flex items-center gap-3 group">
                 <span class="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-600/20 border border-indigo-400/20 logo-glow group-hover:shadow-[0_0_25px_rgba(99,102,241,0.4)] transition-shadow duration-500">
-                    <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                    <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                          alt="EX-SGHS" class="h-8 w-8 object-contain">
                 </span>
                 <div>
@@ -155,6 +155,14 @@
                     <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 </div>
                 Registration Report
+            </a>
+
+            <a href="{{ route("admin.incomplete_registrations") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.incomplete_registrations") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.incomplete_registrations") ? "bg-amber-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                Incomplete Registrations
             </a>
 
             <a href="{{ route("student_detail") }}"
@@ -225,6 +233,14 @@
                 Search ID Card
             </a>
 
+            <a href="{{ route("idcard.report") }}"
+               class="sidebar-nav-link {{ request()->routeIs("idcard.report") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("idcard.report") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                </div>
+                ID Card Report
+            </a>
+
             {{-- Advertisement Section --}}
             <div class="sidebar-divider my-4 mx-2"></div>
             <p class="px-3 mb-2.5 text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em]">Website</p>
@@ -257,6 +273,34 @@
                 Event Report
             </a>
 
+            {{-- Settings Section --}}
+            <div class="sidebar-divider my-4 mx-2"></div>
+            <p class="px-3 mb-2.5 text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em]">Settings</p>
+
+            <a href="{{ route("admin.settings") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.settings*") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.settings*") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </div>
+                Site Settings
+            </a>
+
+            <a href="{{ route("admin.incomplete_registrations") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.incomplete_registrations") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.incomplete_registrations") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                Incomplete Registrations
+            </a>
+
+            <a href="{{ route("admin.payment_logs") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.payment_logs*") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.payment_logs*") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                </div>
+                Payment Logs
+            </a>
+
         </nav>
 
         {{-- Sidebar Footer --}}
@@ -286,19 +330,29 @@
          class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden"></div>
 
     {{-- ======= MAIN AREA ======= --}}
-    <div :class="sidebarOpen ? 'lg:pl-[270px]' : ''" class="min-h-screen flex flex-col transition-all duration-300 ease-in-out">
+    <div :class="sidebarOpen ? 'pl-0 lg:pl-[270px]' : 'pl-0'" class="min-h-screen w-full flex flex-col transition-all duration-300 ease-in-out">
 
         {{-- TOP NAVBAR --}}
         <header class="sticky top-0 z-30 navbar-glass border-b border-gray-200/60 shadow-sm shadow-gray-200/20">
             <div class="flex items-center justify-between h-[68px] px-4 sm:px-6 lg:px-8">
 
-                {{-- Left: Hamburger + Breadcrumb --}}
+                {{-- Left: Sidebar Toggle + Breadcrumb --}}
                 <div class="flex items-center gap-4">
-                    <button @click="toggleSidebar()"
-                            class="text-gray-400 hover:text-gray-600 hover:bg-gray-100 p-2.5 rounded-xl transition-all duration-200 active:scale-95">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {{-- Sidebar Toggle Button --}}
+                    <button @click="toggleSidebar()" 
+                            title="Toggle Sidebar"
+                            class="relative group flex items-center justify-center w-10 h-10 text-gray-600 hover:text-indigo-600 bg-gray-100 hover:bg-indigo-50 rounded-xl transition-all duration-200 active:scale-95 border border-gray-200 hover:border-indigo-200 shadow-sm">
+                        {{-- Hamburger icon when closed, X icon when open --}}
+                        <svg x-show="!sidebarOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
+                        <svg x-show="sidebarOpen" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                        </svg>
+                        {{-- Tooltip --}}
+                        <span class="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-1 text-[10px] font-semibold text-white bg-gray-900 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                            <span x-text="sidebarOpen ? 'Collapse Menu' : 'Expand Menu'"></span>
+                        </span>
                     </button>
                     <div class="hidden sm:flex items-center gap-2">
                         <span class="text-gray-400 text-sm">

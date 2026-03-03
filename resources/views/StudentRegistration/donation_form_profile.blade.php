@@ -199,7 +199,7 @@
                                    class="mt-1 w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                             <label for="terms" class="text-sm text-gray-600 cursor-pointer">
                                 I accept all
-                                <a href="https://ex-students-sghs.org/terms-and-condition" class="text-emerald-600 hover:underline font-medium">Terms & Conditions</a>,
+                                <a href="{{ route('terms') }}" class="text-emerald-600 hover:underline font-medium">Terms & Conditions</a>,
                                 <a href="https://ex-students-sghs.org/refund_and_return_policy" class="text-emerald-600 hover:underline font-medium">Refund Policies</a>, and
                                 <a href="https://ex-students-sghs.org/privacy_policy" class="text-emerald-600 hover:underline font-medium">Privacy Policies</a>.
                             </label>
@@ -222,10 +222,10 @@
                 <div class="mt-8 pt-6 border-t border-gray-100">
                     <p class="text-center text-xs text-gray-500 mb-3">Secure Payment Methods</p>
                     <div class="flex items-center justify-center gap-3 opacity-60">
-                        <img src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand1.png" alt="bKash" class="h-6">
-                        <img src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand2.png" alt="Nagad" class="h-6">
-                        <img src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand3.png" alt="Visa" class="h-6">
-                        <img src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand4.png" alt="Mastercard" class="h-6">
+                        <img loading="lazy" src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand1.png" alt="bKash" class="h-6">
+                        <img loading="lazy" src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand2.png" alt="Nagad" class="h-6">
+                        <img loading="lazy" src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand3.png" alt="Visa" class="h-6">
+                        <img loading="lazy" src="https://www.sslcommerz.com/wp-content/uploads/2019/11/footer_brand4.png" alt="Mastercard" class="h-6">
                     </div>
                 </div>
             </div>

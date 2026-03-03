@@ -17,7 +17,7 @@
         <div class="absolute -bottom-8 -left-8 w-32 h-32 bg-purple-400/20 rounded-full blur-2xl"></div>
         <div class="relative px-6 sm:px-8 py-8 sm:py-10 text-center">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg mb-4">
-                <img src="{{ asset('Uploads/Banner/1704208549.png') }}" alt="EX-SGHS" class="h-10 w-10 object-contain">
+                <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}" alt="EX-SGHS" class="h-10 w-10 object-contain">
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">EX-SGHS Membership Form</h1>
             <p class="text-blue-200 text-sm mt-2 font-medium">Join the Ex-Students' Association of Satkhira Govt. High School</p>
@@ -269,11 +269,11 @@
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
                                     <label class="form-label">Product</label>
-                                    <input type="text" name="Product" id="Product" class="form-input bg-gray-50 cursor-not-allowed" value="ID Card" readonly>
+                                    <input type="text" name="Product" id="Product" class="form-input bg-gray-50 cursor-not-allowed" value="{{ $siteSettings['registration_product'] ?? 'ID Card' }}" readonly>
                                 </div>
                                 <div>
                                     <label class="form-label">Amount (BDT)</label>
-                                    <input type="text" name="Amount" id="Amount" class="form-input bg-gray-50 cursor-not-allowed font-bold text-green-700" value="100" readonly>
+                                    <input type="text" name="Amount" id="Amount" class="form-input bg-gray-50 cursor-not-allowed font-bold text-green-700" value="{{ $siteSettings['registration_amount'] ?? 100 }}" readonly>
                                 </div>
                             </div>
                             <div>

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventField;
+use App\Models\EventFieldValue;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
@@ -36,21 +38,26 @@ class PublicController extends Controller
         //  $data = $shurjopay_service->verify('SHS651eb97c7521b');
 
         //  dd($data);
-        $events = Event::orderByDesc('sequence')->whereIsViewOnWeb(true)->paginate(5)->onEachSide(1);
+        $events = Event::orderByDesc('sequence')->where('is_active', 1)->paginate(5)->onEachSide(1);
         return view('event.index', compact('events'));
     }
 
     public function event($id)
     {
-        $event = Event::whereIsViewOnWeb(true)->findOrFail($id);
+        $event = Event::where('is_active', 1)->findOrFail($id);
         return view('event.single', compact('event'));
     }
 
-    public function register($id)
+    public function register(Request $request, $id)
     {
-        $event = Event::whereIsViewOnWeb(true)->findOrFail($id);
-        $sizes = ['M', 'L', 'XL', 'XXL'];
-        return view('event.register', compact('event', 'sizes'));
+        // Handle reset query parameter to clear session and search for another member
+        if ($request->has('reset')) {
+            $request->session()->forget(['student_id', 'custom_fields', 'guest_count', 'UserId', 'FilePath', 'FullName', 'PhoneNumber', 'Email', 'Batch']);
+            return redirect()->route('event.register', $id);
+        }
+
+        $event = Event::with('activeFields')->findOrFail($id);
+        return view('event.register', compact('event'));
     }
 
     public function search(Request $request, $id)
@@ -58,7 +65,7 @@ class PublicController extends Controller
         $request->validate([
             'mobile' => 'required|numeric|digits:11',
         ]);
-        $event = Event::whereIsViewOnWeb(true)->findOrFail($id);
+        $event = Event::with('activeFields')->findOrFail($id);
         $student = students::whereStatus(true)->where('PhoneNumber', $request->get('mobile'))->first();
         if (!$student) {
             $request->session()->forget('student_id');
@@ -74,6 +81,12 @@ class PublicController extends Controller
             'Email' => $student->Email,
             'Batch' => $student->Batch
         ]);
+
+        // Store custom field values in session
+        if ($request->has('custom_fields')) {
+            session(['custom_fields' => $request->input('custom_fields')]);
+        }
+
         $sizes = ['M', 'L', 'XL', 'XXL'];
         return view('event.register', compact('event', 'sizes'));
     }
@@ -81,13 +94,28 @@ class PublicController extends Controller
     public function payment(Request $request, $id)
     {
         
-        $event = Event::whereIsViewOnWeb(true)->findOrFail($id);
+        $event = Event::with('activeFields')->whereIsViewOnWeb(true)->findOrFail($id);
+
+        // If payment is not required, redirect to free registration
+        if (!$event->is_payment_required) {
+            return $this->freeRegister($request, $id);
+        }
+
         $request->validate([
             'student_id' => 'nullable|numeric',
             'registration_fee' => 'required|numeric|min:0',
-            'size' => ['required_if:is_view_on_size,' . $event->is_view_on_size, 'nullable', 'string', 'min:1'],
+            'guest_count' => 'nullable|integer|min:0',
             'remark' => 'nullable|string|min:0',
         ]);
+
+        // Store custom field values and guest count in session for after payment
+        if ($request->has('custom_fields')) {
+            session(['custom_fields' => $request->input('custom_fields')]);
+        }
+        
+        // Store guest count in session
+        $guestCount = intval($request->input('guest_count', 0));
+        session(['guest_count' => $guestCount]);
 
         $student = students::whereStatus(true)->whereId($request->post('student_id'))->first();
         if (!$student) {
@@ -109,14 +137,72 @@ class PublicController extends Controller
             'customer_state' => "Dhaka",
             'customer_postcode' => "1212",
             'customer_country' => "BD",
-            // 'value1' => $student->PhoneNumber,
-            'value1' => $request->post('size'),
+            'value1' => null,
             'value2' => 'Event',
             'value3' => $id,
             'value4' => $request->post('remark'),
         );
         $shurjopay_service = new ShurjopayController();
         return $shurjopay_service->checkout($info);
+    }
+
+    public function freeRegister(Request $request, $id)
+    {
+        $event = Event::with('activeFields')->whereIsViewOnWeb(true)->findOrFail($id);
+        $request->validate([
+            'student_id' => 'required|numeric',
+            'remark' => 'nullable|string|min:0',
+        ]);
+
+        $student = students::whereStatus(true)->whereId($request->post('student_id'))->first();
+        if (!$student) {
+            return redirect()->back()->with(['success' => 'Student not found! please register as a student']);
+        }
+
+        // Check for duplicate registration
+        $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
+        if ($existingReg) {
+            return redirect()->back()->with(['success' => 'You have already registered for this event!']);
+        }
+
+        // Get guest count
+        $guestCount = intval($request->input('guest_count', 0));
+        
+        $registration = EventRegistration::create([
+            'event_id' => $event->id,
+            'student_id' => $student->id,
+            'remark' => $request->post('remark'),
+            'guest_count' => $guestCount,
+            'total_amount' => 0, // Free event
+            'payment_status' => 'free',
+        ]);
+
+        // Save custom field values
+        $customFields = $request->input('custom_fields', []);
+        if (empty($customFields)) {
+            $customFields = session('custom_fields', []);
+        }
+        if (!empty($customFields) && $registration) {
+            foreach ($customFields as $fieldId => $value) {
+                if ($value !== null && $value !== '') {
+                    EventFieldValue::create([
+                        'event_registration_id' => $registration->id,
+                        'event_field_id'        => $fieldId,
+                        'value'                 => is_array($value) ? implode(', ', $value) : $value,
+                    ]);
+                }
+            }
+        }
+
+        request()->session()->forget(['student_id', 'custom_fields', 'guest_count']);
+        $this->send_sms($student, $event, $registration);
+        return view('success_page', [
+            'type' => 'free', 
+            'event_title' => $event->title,
+            'registration' => $registration,
+            'student' => $student,
+            'event' => $event,
+        ]);
     }
 
     public function verifyPayment(Request $request)
@@ -132,12 +218,32 @@ class PublicController extends Controller
             $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
 
             if ($info[0]->transaction_status == "Complete" || $info[0]->sp_massage == "Success") {
-                EventRegistration::create([
+                // Get guest count from session
+                $guestCount = intval(session('guest_count', 0));
+                $totalAmount = floatval($info[0]->amount);
+                
+                $registration = EventRegistration::create([
                     'event_id' => $event->id,
                     'student_id' => $student->id,
-                    'size' => $info[0]->value1,
                     'remark' => $info[0]->value4,
+                    'guest_count' => $guestCount,
+                    'total_amount' => $totalAmount,
+                    'payment_status' => 'paid',
                 ]);
+
+                // Save custom field values
+                $customFields = session('custom_fields', []);
+                if (!empty($customFields) && $registration) {
+                    foreach ($customFields as $fieldId => $value) {
+                        if ($value !== null && $value !== '') {
+                            EventFieldValue::create([
+                                'event_registration_id' => $registration->id,
+                                'event_field_id'        => $fieldId,
+                                'value'                 => is_array($value) ? implode(', ', $value) : $value,
+                            ]);
+                        }
+                    }
+                }
 
                 EventPayment::create([
                     'event_id' => $event->id,
@@ -146,21 +252,35 @@ class PublicController extends Controller
                     'amount' => $info[0]->amount,
                     'payment_status' => 'paid'
                 ]);
-                request()->session()->forget('student_id');
-                $this->send_sms($student, $event);
-                return view('success_page');
+                request()->session()->forget(['student_id', 'custom_fields', 'guest_count']);
+                $this->send_sms($student, $event, $registration);
+                return view('success_page', [
+                    'type' => 'paid', 
+                    'event_title' => $event->title,
+                    'registration' => $registration,
+                    'student' => $student,
+                    'event' => $event,
+                ]);
             } else {
                 return redirect()->back()->with(['success' => 'Payment Not Done Yeat! Please register again']);
             }
         }
     }
 
-    private function send_sms($student, $event)
+    private function send_sms($student, $event, $registration = null)
     {
         $url = "http://bulksmsbd.net/api/smsapi";
         $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
         $senderid = "8809601004500";
-        $message = "Dear, " . $student->FullName . "\nYou are Successfully Registered to " . $event->title . "\n\n-EXSGHS";
+        
+        // Simple SMS: success + event name + token (if applicable)
+        if ($registration && $registration->token && $event->category == 1) {
+            // Event category with token
+            $message = "Success! " . $event->title . "\nToken: " . $registration->token . "\n-EXSGHS";
+        } else {
+            // General category or no token
+            $message = "Success! Registered for " . $event->title . "\n-EXSGHS";
+        }
 
         $data_sms = [
             "api_key" => $api_key,
@@ -177,5 +297,284 @@ class PublicController extends Controller
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_exec($ch);
         curl_close($ch);
+        
+        // Send email with token if available
+        if ($registration && $registration->token && $student->Email && $event->category == 1) {
+            $this->sendTokenEmail($student, $event, $registration);
+        }
+    }
+    
+    /**
+     * Send Token via Email
+     */
+    private function sendTokenEmail($student, $event, $registration)
+    {
+        try {
+            $eventDate = $event->from_date ? \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') : 'TBA';
+            $verifyUrl = route('verify.token', ['token' => $registration->token]);
+            
+            $emailContent = "Dear {$student->FullName},\n\n";
+            $emailContent .= "Congratulations! You have been successfully registered for {$event->title}.\n\n";
+            $emailContent .= "=== YOUR EVENT TOKEN ===\n";
+            $emailContent .= "Token: {$registration->token}\n";
+            $emailContent .= "========================\n\n";
+            $emailContent .= "Event Details:\n";
+            $emailContent .= "- Event: {$event->title}\n";
+            $emailContent .= "- Date: {$eventDate}\n";
+            if ($event->place) {
+                $emailContent .= "- Venue: {$event->place}\n";
+            }
+            if ($registration->guest_count > 0) {
+                $guestLabel = $event->guest_label ?? 'Extra Guests';
+                $emailContent .= "- {$guestLabel}: +{$registration->guest_count}\n";
+            }
+            if ($registration->total_amount > 0) {
+                $emailContent .= "- Amount Paid: BDT " . number_format($registration->total_amount, 0) . "\n";
+            }
+            $emailContent .= "\nPlease bring this token or show the QR code at the event venue.\n";
+            $emailContent .= "You can verify your registration anytime at: {$verifyUrl}\n\n";
+            $emailContent .= "Best regards,\nEX-SGHS Alumni Association";
+            
+            \Mail::raw($emailContent, function($message) use ($student, $event) {
+                $message->to($student->Email, $student->FullName)
+                    ->subject("Your Event Token - {$event->title} | EX-SGHS");
+            });
+            
+            // Update token_sent_at
+            $registration->update(['token_sent_at' => now()]);
+        } catch (\Exception $e) {
+            \Log::error('Failed to send token email: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Verify Registration Portal - Main Page
+     */
+    public function verifyRegistrationPage()
+    {
+        return view('verify_registration');
+    }
+
+    /**
+     * Send OTP for verification
+     */
+    public function sendVerificationOtp(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required|string|min:11|max:15',
+        ]);
+
+        $phone = $request->input('phone');
+        
+        // Find student by phone
+        $student = students::where('PhoneNumber', 'LIKE', '%' . substr($phone, -11))->first();
+        
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No registration found with this phone number.'
+            ]);
+        }
+
+        // Generate 6-digit OTP
+        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        
+        // Store OTP in session with expiry (5 minutes)
+        session([
+            'verify_otp' => $otp,
+            'verify_phone' => $phone,
+            'verify_student_id' => $student->id,
+            'verify_otp_expiry' => now()->addMinutes(5),
+        ]);
+
+        // Send OTP via SMS
+        $this->sendOtpSms($phone, $otp);
+
+        // Send OTP via Email if available
+        if ($student->Email) {
+            $this->sendOtpEmail($student->Email, $student->FullName, $otp);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'OTP sent to your phone' . ($student->Email ? ' and email' : '') . '.',
+            'has_email' => !empty($student->Email),
+        ]);
+    }
+
+    /**
+     * Verify OTP and show registrations
+     */
+    public function verifyOtp(Request $request)
+    {
+        $request->validate([
+            'otp' => 'required|string|size:6',
+        ]);
+
+        $inputOtp = $request->input('otp');
+        $storedOtp = session('verify_otp');
+        $expiry = session('verify_otp_expiry');
+        $studentId = session('verify_student_id');
+
+        if (!$storedOtp || !$expiry || !$studentId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Session expired. Please request a new OTP.'
+            ]);
+        }
+
+        if (now()->isAfter($expiry)) {
+            session()->forget(['verify_otp', 'verify_phone', 'verify_student_id', 'verify_otp_expiry']);
+            return response()->json([
+                'success' => false,
+                'message' => 'OTP has expired. Please request a new one.'
+            ]);
+        }
+
+        if ($inputOtp !== $storedOtp) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid OTP. Please try again.'
+            ]);
+        }
+
+        // OTP verified - get registrations for ACTIVE events only with valid tokens
+        $student = students::find($studentId);
+        $registrations = EventRegistration::with(['event'])
+            ->where('student_id', $studentId)
+            ->whereNotNull('token')
+            ->where('token', '!=', '')
+            ->whereHas('event', function($query) {
+                $query->where('category', 1)  // Only Event category
+                      ->where('is_active', true); // Only ACTIVE events
+            })
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        // Clear OTP session
+        session()->forget(['verify_otp', 'verify_phone', 'verify_student_id', 'verify_otp_expiry']);
+        
+        // Store verified session for viewing tokens
+        session(['verified_student_id' => $studentId]);
+
+        return response()->json([
+            'success' => true,
+            'student' => [
+                'name' => $student->FullName,
+                'phone' => $student->PhoneNumber,
+                'batch' => $student->SSCYear ?? 'N/A',
+            ],
+            'registrations' => $registrations->map(function($reg) {
+                return [
+                    'id' => $reg->id,
+                    'token' => $reg->token,
+                    'event_title' => $reg->event->title ?? 'Unknown Event',
+                    'event_date' => $reg->event ? \Carbon\Carbon::parse($reg->event->from_date)->format('d M Y, h:i A') : null,
+                    'event_place' => $reg->event->place ?? null,
+                    'guest_count' => $reg->guest_count ?? 0,
+                    'total_amount' => $reg->total_amount ?? 0,
+                    'payment_status' => $reg->payment_status ?? 'N/A',
+                    'registered_at' => $reg->created_at->format('d M Y'),
+                    'token_downloaded' => !empty($reg->token_downloaded_at),
+                ];
+            }),
+        ]);
+    }
+
+    /**
+     * Record token download
+     */
+    public function recordTokenDownload(Request $request)
+    {
+        $request->validate([
+            'registration_id' => 'required|integer',
+        ]);
+
+        $studentId = session('verified_student_id');
+        if (!$studentId) {
+            return response()->json(['success' => false, 'message' => 'Session expired'], 401);
+        }
+
+        $registration = EventRegistration::where('id', $request->registration_id)
+            ->where('student_id', $studentId)
+            ->first();
+
+        if (!$registration) {
+            return response()->json(['success' => false, 'message' => 'Registration not found'], 404);
+        }
+
+        if (empty($registration->token_downloaded_at)) {
+            $registration->token_downloaded_at = now();
+            $registration->save();
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Verify token directly (from QR code)
+     */
+    public function verifyToken($token)
+    {
+        $registration = EventRegistration::with(['event', 'student'])
+            ->where('token', $token)
+            ->first();
+
+        if (!$registration) {
+            return view('verify_token_result', [
+                'valid' => false,
+                'message' => 'Invalid token. Registration not found.',
+            ]);
+        }
+
+        return view('verify_token_result', [
+            'valid' => true,
+            'registration' => $registration,
+            'student' => $registration->student,
+            'event' => $registration->event,
+        ]);
+    }
+
+    /**
+     * Send OTP via SMS
+     */
+    private function sendOtpSms($phone, $otp)
+    {
+        $url = "http://bulksmsbd.net/api/smsapi";
+        $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+        $senderid = "8809601004500";
+        $message = "Your verification code is: " . $otp . "\nValid for 5 minutes.\n\n-EXSGHS";
+
+        $data_sms = [
+            "api_key" => $api_key,
+            "senderid" => $senderid,
+            "number" => $phone,
+            "message" => $message,
+            "type" => "text"
+        ];
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_POST, 1);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_exec($ch);
+        curl_close($ch);
+    }
+
+    /**
+     * Send OTP via Email
+     */
+    private function sendOtpEmail($email, $name, $otp)
+    {
+        try {
+            \Mail::raw("Dear {$name},\n\nYour verification code is: {$otp}\n\nThis code is valid for 5 minutes.\n\nBest regards,\nEX-SGHS Alumni Association", function($message) use ($email, $name) {
+                $message->to($email, $name)
+                    ->subject('Verification Code - EX-SGHS');
+            });
+        } catch (\Exception $e) {
+            // Log error silently
+            \Log::error('Failed to send OTP email: ' . $e->getMessage());
+        }
     }
 }

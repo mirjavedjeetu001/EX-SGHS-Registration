@@ -15,7 +15,7 @@
             <div class="flex items-center justify-between h-16">
                 <a href="{{ url('/') }}" class="flex items-center gap-3">
                     <span class="inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary-900 shadow-sm">
-                        <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                        <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                              alt="EX-SGHS" class="h-8 w-8 object-contain" />
                     </span>
                     <span class="font-bold text-gray-800 text-sm hidden sm:block">{{ config('app.name', 'EX-SGHS') }}</span>

@@ -55,7 +55,7 @@
                 <div class="relative inline-flex items-center justify-center mb-5">
                     <div class="absolute inset-0 w-24 h-24 rounded-full bg-white/20 blur-xl animate-pulse"></div>
                     <div class="relative w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm border-2 border-white/40 shadow-2xl shadow-black/20 flex items-center justify-center transition-transform duration-500 hover:scale-110">
-                        <img src="{{ asset('Uploads/Banner/1704208549.png') }}" alt="EX-SGHS" class="h-14 w-14 object-contain drop-shadow-lg">
+                        <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}" alt="EX-SGHS" class="h-14 w-14 object-contain drop-shadow-lg">
                     </div>
                 </div>
 
@@ -143,7 +143,7 @@
                         <svg class="w-4 h-4 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
                         Forgot Password?
                     </a>
-                    <a href="{{ url('data_entry') }}"
+                    <a href="{{ route('data_entry') }}"
                        class="text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-blue-500 px-5 py-2 rounded-xl
                               hover:from-indigo-600 hover:to-blue-600 shadow-md shadow-indigo-500/20
                               hover:shadow-lg hover:shadow-indigo-500/30 transition-all duration-300 flex items-center gap-1.5">

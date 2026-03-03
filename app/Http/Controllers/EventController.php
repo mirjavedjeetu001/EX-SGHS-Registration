@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventField;
+use App\Models\EventFieldValue;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
 use App\Models\students;
@@ -11,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Helpers\ImageCompressor;
 
 class EventController extends Controller
 {
@@ -19,46 +22,98 @@ class EventController extends Controller
         $this->middleware('auth');
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $events = Event::paginate(10);
+        $status = $request->get('status', 'active');
+
+        $query = Event::query();
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
+        }
+        // 'all' shows everything
+
+        $events = $query->orderByDesc('is_active')->orderByDesc('id')->paginate(10)->appends(['status' => $status]);
+
+        $totalEvents = Event::count();
+        $activeCount = Event::where('is_active', true)->count();
+        $inactiveCount = $totalEvents - $activeCount;
         $total = EventPayment::whereIsActive(true)->count();
         $total_amount = EventPayment::whereIsActive(true)->sum('amount');
-        return view('Admin.event.index', compact('events', 'total', 'total_amount'));
+
+        return view('Admin.event.index', compact('events', 'total', 'total_amount', 'totalEvents', 'activeCount', 'inactiveCount', 'status'));
     }
 
     public function create()
     {
-        $sizes = $this->getSize();
-        return view('Admin.event.create', compact('sizes'));
+        return view('Admin.event.create');
     }
 
     public function submit(Request $request)
     {
         $data = $request->validate([
             'title' => 'required|string|min:2|max:200',
+            'category' => 'required|numeric|in:1,2',
             'place' => 'required|string|min:2|max:200',
             'from_date' => 'required|date|min:2|max:50',
             'to_date' => 'required|date|min:2|max:50|after_or_equal:from_date',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|min:4|max:4024',
             'description' => 'required|string|min:10',
             'registration_fee' => 'nullable|numeric|min:0',
-            'is_view_on_size' => 'nullable|numeric|in:0,1',
-            'size_name' => ['required_if:is_view_on_size,1', 'nullable', 'string', 'min:2'],
+            'is_payment_required' => 'nullable|numeric|in:0,1',
+            'guest_enabled' => 'nullable|numeric|in:0,1',
+            'guest_fee' => 'nullable|numeric|min:0',
+            'max_guests' => 'nullable|integer|min:1|max:50',
+            'guest_label' => 'nullable|string|max:100',
             'is_view_on_web' => 'nullable|numeric|in:0,1',
             'sequence' => 'nullable|numeric|min:0',
             'is_active' => 'required|numeric|in:0,1'
         ]);
 
+        $data['is_view_on_size'] = 0;
+        $data['size_name'] = null;
+
         if ($request->hasFile('image')) {
             $file = $request->file('image');
             $ext = Str::lower($file->getClientOriginalExtension());
             $data['image'] = Str::lower(uniqid() . rand()) . '.' . $ext;
-            $file->storeAs('/public/event/', $data['image']);
+            ImageCompressor::compressAndMove($file, 'storage/event/', $data['image'], 1200);
         }
 
         $data['created_by'] = auth()->id();
         $item = Event::create($data);
+
+        // Save dynamic fields
+        if ($request->has('fields')) {
+            foreach ($request->input('fields', []) as $index => $field) {
+                if (empty($field['label'])) continue;
+                $options = null;
+                $fieldType = !empty($field['type']) ? $field['type'] : 'text';
+                
+                if (in_array($fieldType, ['select', 'radio', 'checkbox']) && !empty($field['options'])) {
+                    $options = array_map('trim', explode(',', $field['options']));
+                } elseif ($fieldType === 'guest_counter') {
+                    // Store guest counter settings as options array
+                    $options = [
+                        'fee_per_guest' => (float) ($field['fee_per_guest'] ?? 0),
+                        'max_guests' => (int) ($field['max_guests'] ?? 10),
+                    ];
+                }
+                
+                EventField::create([
+                    'event_id'    => $item->id,
+                    'label'       => $field['label'],
+                    'type'        => $fieldType,
+                    'options'     => $options,
+                    'placeholder' => $field['placeholder'] ?? null,
+                    'is_required' => isset($field['is_required']) ? true : false,
+                    'sort_order'  => $index,
+                    'is_active'   => true,
+                ]);
+            }
+        }
+
         return redirect()
             ->back()
             ->with(['success' => $item->title . ' has been created']);
@@ -66,8 +121,7 @@ class EventController extends Controller
 
     public function edit($id)
     {
-        $sizes = $this->getSize();
-        $event = Event::findOrFail($id);
+        $event = Event::with('fields')->findOrFail($id);
         return view('Admin.event.edit', compact('event'));
     }
 
@@ -75,19 +129,25 @@ class EventController extends Controller
     {
         $data = $request->validate([
             'title' => 'required|string|min:2|max:200',
+            'category' => 'required|numeric|in:1,2',
             'place' => 'required|string|min:2|max:200',
             'from_date' => 'required|date|min:2|max:50',
             'to_date' => 'required|date|min:2|max:50|after_or_equal:from_date',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|min:4|max:4024',
             'description' => 'required|string|min:10',
             'registration_fee' => 'nullable|numeric|min:0',
-            'is_view_on_size' => 'nullable|numeric|in:0,1',
-            'size_name' => ['required_if:is_view_on_size,1', 'nullable', 'string', 'min:2'],
+            'is_payment_required' => 'nullable|numeric|in:0,1',
+            'guest_enabled' => 'nullable|numeric|in:0,1',
+            'guest_fee' => 'nullable|numeric|min:0',
+            'max_guests' => 'nullable|integer|min:1|max:50',
+            'guest_label' => 'nullable|string|max:100',
             'is_view_on_web' => 'nullable|numeric|in:0,1',
-            'is_view_on_size' => 'nullable|numeric|in:0,1',
             'sequence' => 'nullable|numeric|min:0',
             'is_active' => 'required|numeric|in:0,1',
         ]);
+
+        $data['is_view_on_size'] = 0;
+        $data['size_name'] = null;
 
         $item = Event::findOrFail($id);
 
@@ -95,14 +155,59 @@ class EventController extends Controller
             $file = $request->file('image');
             $ext = Str::lower($file->getClientOriginalExtension());
             $data['image'] = Str::lower(uniqid() . rand()) . '.' . $ext;
-            $file->storeAs('/public/event/', $data['image']);
-            if ($item->image) {
-                Storage::disk('event')->delete($item->image);
+            ImageCompressor::compressAndMove($file, 'storage/event/', $data['image'], 1200);
+            // Delete old image
+            $oldImagePath = public_path('storage/event/' . $item->image);
+            if ($item->image && file_exists($oldImagePath)) {
+                @unlink($oldImagePath);
             }
         }
 
         $data['updated_by'] = auth()->id();
         $item->update($data);
+
+        // Sync dynamic fields
+        $existingFieldIds = [];
+        if ($request->has('fields')) {
+            foreach ($request->input('fields', []) as $index => $field) {
+                if (empty($field['label'])) continue;
+                $options = null;
+                $fieldType = !empty($field['type']) ? $field['type'] : 'text';
+                
+                if (in_array($fieldType, ['select', 'radio', 'checkbox']) && !empty($field['options'])) {
+                    $options = array_map('trim', explode(',', $field['options']));
+                } elseif ($fieldType === 'guest_counter') {
+                    // Store guest counter settings as options array
+                    $options = [
+                        'fee_per_guest' => (float) ($field['fee_per_guest'] ?? 0),
+                        'max_guests' => (int) ($field['max_guests'] ?? 10),
+                    ];
+                }
+                
+                $fieldData = [
+                    'event_id'    => $item->id,
+                    'label'       => $field['label'],
+                    'type'        => $fieldType,
+                    'options'     => $options,
+                    'placeholder' => $field['placeholder'] ?? null,
+                    'is_required' => isset($field['is_required']) ? true : false,
+                    'sort_order'  => $index,
+                    'is_active'   => true,
+                ];
+                if (!empty($field['id'])) {
+                    $ef = EventField::find($field['id']);
+                    if ($ef) { $ef->update($fieldData); $existingFieldIds[] = $ef->id; }
+                } else {
+                    $ef = EventField::create($fieldData);
+                    $existingFieldIds[] = $ef->id;
+                }
+            }
+        }
+        // Remove fields that were deleted by user
+        EventField::where('event_id', $item->id)
+            ->whereNotIn('id', $existingFieldIds)
+            ->delete();
+
         return redirect()
             ->back()
             ->with(['success' => $item->title . ' has been updated']);
@@ -110,7 +215,7 @@ class EventController extends Controller
 
     public function view($id)
     {
-        $event = Event::with('creator')->findOrFail($id);
+        $event = Event::with(['creator', 'fields'])->findOrFail($id);
         return view('Admin.event.view', compact('event'));
     }
 
@@ -130,6 +235,7 @@ class EventController extends Controller
         $item = Event::findOrFail($id);
         try {
             DB::transaction(function () use (&$item) {
+                EventField::where('event_id', $item->id)->delete();
                 $item->delete();
                 if ($item->image) {
                     Storage::disk('event')->delete($item->image);
@@ -152,12 +258,38 @@ class EventController extends Controller
             ->whereStatus(true)
             ->groupBy('Batch')
             ->get();
-        $events = Event::select('id', 'title')
+
+        // Active events first, then by latest
+        $events = Event::select('id', 'title', 'is_active')
+            ->orderByDesc('is_active')
             ->orderByDesc('id')
             ->get();
-        $remarks = $this->getremark();
-        $sizes = $this->getSize();
-        return view('Admin.event.report.index', compact('batchs', 'events', 'sizes','remarks'));
+
+        return view('Admin.event.report.index', compact('batchs', 'events'));
+    }
+
+    /**
+     * AJAX: Return custom fields for a specific event
+     */
+    public function reportFields($eventId)
+    {
+        $fields = EventField::where('event_id', $eventId)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'label', 'type', 'options']);
+
+        // Also return event settings
+        $event = Event::find($eventId);
+        $eventSettings = [
+            'guest_enabled' => $event ? (bool)$event->guest_enabled : false,
+            'guest_label' => $event ? ($event->guest_label ?? 'Guests') : 'Guests',
+            'category' => $event ? $event->category : 1,
+        ];
+
+        return response()->json([
+            'fields' => $fields,
+            'event_settings' => $eventSettings,
+        ]);
     }
 
     public function result(Request $request)
@@ -165,7 +297,6 @@ class EventController extends Controller
         $request->validate([
             'event_id' => 'nullable|numeric|min:1',
             'batch' => 'nullable|numeric|digits:4',
-            'size' => 'nullable|string|min:1',
             'from_date' => 'nullable|date|size:10',
             'to_date' => 'nullable|date|size:10',
             'keyword' => 'nullable|string|min:2',
@@ -173,14 +304,22 @@ class EventController extends Controller
 
         $event_id = $request->get('event_id');
         $batch = $request->get('batch');
-        $size = $request->get('size');
-        $remark = $request->get('remark');
-        $start = $request->post('from_date');
-        $end = $request->post('to_date');
+        $start = $request->get('from_date');
+        $end = $request->get('to_date');
         $query = $request->get('keyword');
+        $customFilters = $request->get('custom_field', []);
 
-        $events = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.size','er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.Size', 's.PhoneNumber', 's.Email', 's.UserId'])
+        // Load custom fields if specific event selected
+        $eventFields = collect();
+        if ($event_id) {
+            $eventFields = EventField::where('event_id', $event_id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        $registrations = DB::table('event_registrations as er')
+            ->select(['er.id', 'er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -196,11 +335,96 @@ class EventController extends Controller
             ->when($batch, function ($sql) use ($batch) {
                 $sql->where('s.Batch', '=', $batch);
             })
-            ->when($size, function ($sql) use ($size) {
-                $sql->where('er.size', '=', $size);
+            ->when($start && $end, function ($sql) use ($start, $end) {
+                if ($start < $end) {
+                    $sql->whereBetween(DB::raw('DATE(er.created_at)'), [$start, $end]);
+                } else {
+                    $sql->whereDate('er.created_at', '=', $start);
+                }
+            });
+
+        // Filter by custom field values
+        if (is_array($customFilters)) {
+            foreach ($customFilters as $fieldId => $value) {
+                if (!empty($value)) {
+                    $registrations->whereExists(function ($sub) use ($fieldId, $value) {
+                        $sub->select(DB::raw(1))
+                            ->from('event_field_values as efv')
+                            ->whereColumn('efv.event_registration_id', 'er.id')
+                            ->where('efv.event_field_id', $fieldId)
+                            ->where('efv.value', 'like', "%{$value}%");
+                    });
+                }
+            }
+        }
+
+        $registrations = $registrations->orderBy('er.id', 'desc')->paginate(20);
+
+        // Attach custom field values to each registration
+        if ($event_id && $eventFields->isNotEmpty()) {
+            $regIds = $registrations->pluck('id')->toArray();
+            if (!empty($regIds)) {
+                $fieldValues = EventFieldValue::whereIn('event_registration_id', $regIds)
+                    ->get()
+                    ->groupBy('event_registration_id');
+
+                foreach ($registrations as $reg) {
+                    $reg->field_values = $fieldValues->get($reg->id, collect())->keyBy('event_field_id');
+                }
+            }
+        }
+
+        return view('Admin.event.report.result', compact('registrations', 'eventFields', 'event_id'));
+    }
+
+    /**
+     * AJAX: Return report data as JSON for live display
+     */
+    public function reportData(Request $request)
+    {
+        $event_id = $request->get('event_id');
+        $batch = $request->get('batch');
+        $start = $request->get('from_date');
+        $end = $request->get('to_date');
+        $query = $request->get('keyword');
+        $customFilters = $request->get('custom_field', []);
+
+        // Load custom fields if specific event selected
+        $eventFields = collect();
+        if ($event_id) {
+            $eventFields = EventField::where('event_id', $event_id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        // Get event settings for guest info
+        $eventSettings = null;
+        if ($event_id) {
+            $event = Event::find($event_id);
+            $eventSettings = [
+                'guest_enabled' => $event ? (bool)$event->guest_enabled : false,
+                'guest_label' => $event ? ($event->guest_label ?? 'Guests') : 'Guests',
+                'category' => $event ? $event->category : 1,
+            ];
+        }
+
+        $registrations = DB::table('event_registrations as er')
+            ->select(['er.id', 'er.remark', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
+            ->leftJoin('students as s', 's.id', '=', 'er.student_id')
+            ->when($query, function ($sql) use ($query) {
+                $sql->where(function ($q) use ($query) {
+                    $q->where('s.FullName', 'like', "%$query%")
+                        ->orWhere('s.Batch', '=', $query)
+                        ->orWhere('s.PhoneNumber', '=', $query);
+                });
             })
-            ->when($remark, function ($sql) use ($remark) {
-                $sql->where('er.remark', '=', $remark);
+            ->when($event_id, function ($sql) use ($event_id) {
+                $sql->where('er.event_id', '=', $event_id);
+            })
+            ->when($batch, function ($sql) use ($batch) {
+                $sql->where('s.Batch', '=', $batch);
             })
             ->when($start && $end, function ($sql) use ($start, $end) {
                 if ($start < $end) {
@@ -208,10 +432,50 @@ class EventController extends Controller
                 } else {
                     $sql->whereDate('er.created_at', '=', $start);
                 }
-            })
-            ->orderBy('er.id', 'desc')
-            ->paginate(20);
-        return view('Admin.event.report.result', compact('events'));
+            });
+
+        // Filter by custom field values
+        if (is_array($customFilters)) {
+            foreach ($customFilters as $fieldId => $value) {
+                if (!empty($value)) {
+                    $registrations->whereExists(function ($sub) use ($fieldId, $value) {
+                        $sub->select(DB::raw(1))
+                            ->from('event_field_values as efv')
+                            ->whereColumn('efv.event_registration_id', 'er.id')
+                            ->where('efv.event_field_id', $fieldId)
+                            ->where('efv.value', 'like', "%{$value}%");
+                    });
+                }
+            }
+        }
+
+        $registrations = $registrations->orderBy('er.id', 'desc')->get();
+
+        // Attach custom field values
+        if ($event_id && $eventFields->isNotEmpty()) {
+            $regIds = $registrations->pluck('id')->toArray();
+            if (!empty($regIds)) {
+                $fieldValues = EventFieldValue::whereIn('event_registration_id', $regIds)
+                    ->get()
+                    ->groupBy('event_registration_id');
+
+                foreach ($registrations as $reg) {
+                    $fv = $fieldValues->get($reg->id, collect())->keyBy('event_field_id');
+                    $reg->field_values = [];
+                    foreach ($eventFields as $field) {
+                        $reg->field_values[$field->id] = $fv->has($field->id) ? $fv[$field->id]->value : null;
+                    }
+                }
+            }
+        }
+
+        return response()->json([
+            'total' => $registrations->count(),
+            'fields' => $eventFields->map(fn($f) => ['id' => $f->id, 'label' => $f->label, 'type' => $f->type]),
+            'data' => $registrations,
+            'event_id' => $event_id,
+            'event_settings' => $eventSettings,
+        ]);
     }
 
     public function print(Request $request)
@@ -219,7 +483,6 @@ class EventController extends Controller
         $request->validate([
             'event_id' => 'nullable|numeric|min:1',
             'batch' => 'nullable|numeric|digits:4',
-            'size' => 'nullable|string|min:2',
             'from_date' => 'nullable|date|size:10',
             'to_date' => 'nullable|date|size:10',
             'keyword' => 'nullable|string|min:2',
@@ -227,14 +490,22 @@ class EventController extends Controller
 
         $event_id = $request->get('event_id');
         $batch = $request->get('batch');
-        $size = $request->get('size');
-        $remark = $request->get('remark');
-        $start = $request->post('from_date');
-        $end = $request->post('to_date');
+        $start = $request->get('from_date');
+        $end = $request->get('to_date');
         $query = $request->get('keyword');
+        $customFilters = $request->get('custom_field', []);
 
-        $events = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.size','er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.Size', 's.PhoneNumber', 's.Email', 's.UserId'])
+        // Load custom fields if specific event selected
+        $eventFields = collect();
+        if ($event_id) {
+            $eventFields = EventField::where('event_id', $event_id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        $registrations = DB::table('event_registrations as er')
+            ->select(['er.id', 'er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -250,30 +521,101 @@ class EventController extends Controller
             ->when($batch, function ($sql) use ($batch) {
                 $sql->where('s.Batch', '=', $batch);
             })
-            ->when($size, function ($sql) use ($size) {
-                $sql->where('er.size', '=', $size);
-            })
-            ->when($remark, function ($sql) use ($remark) {
-                $sql->where('er.remark', '=', $remark);
-            })
             ->when($start && $end, function ($sql) use ($start, $end) {
                 if ($start < $end) {
                     $sql->whereBetween(DB::raw('DATE(er.created_at)'), [$start, $end]);
                 } else {
                     $sql->whereDate('er.created_at', '=', $start);
                 }
-            })
-            ->orderBy('er.id', 'desc')
-            ->get();
-        return view('Admin.event.report.print', compact('events'));
+            });
+
+        // Filter by custom field values
+        if (is_array($customFilters)) {
+            foreach ($customFilters as $fieldId => $value) {
+                if (!empty($value)) {
+                    $registrations->whereExists(function ($sub) use ($fieldId, $value) {
+                        $sub->select(DB::raw(1))
+                            ->from('event_field_values as efv')
+                            ->whereColumn('efv.event_registration_id', 'er.id')
+                            ->where('efv.event_field_id', $fieldId)
+                            ->where('efv.value', 'like', "%{$value}%");
+                    });
+                }
+            }
+        }
+
+        $registrations = $registrations->orderBy('er.id', 'desc')->get();
+
+        // Attach custom field values to each registration
+        if ($event_id && $eventFields->isNotEmpty()) {
+            $regIds = $registrations->pluck('id')->toArray();
+            if (!empty($regIds)) {
+                $fieldValues = EventFieldValue::whereIn('event_registration_id', $regIds)
+                    ->get()
+                    ->groupBy('event_registration_id');
+
+                foreach ($registrations as $reg) {
+                    $reg->field_values = $fieldValues->get($reg->id, collect())->keyBy('event_field_id');
+                }
+            }
+        }
+
+        // Get event title for print header
+        $eventTitle = $event_id ? Event::find($event_id)?->title : null;
+
+        return view('Admin.event.report.print', compact('registrations', 'eventFields', 'event_id', 'eventTitle'));
     }
 
-    private function getSize()
+    /**
+     * Show edit form for a single registration
+     */
+    public function editRegistration($id)
     {
-        return ['M', 'L', 'XL', 'XXL'];
+        $registration = EventRegistration::with(['event.activeFields', 'student', 'fieldValues'])->findOrFail($id);
+        $fieldValues = $registration->fieldValues->keyBy('event_field_id');
+        return view('Admin.event.report.edit_registration', compact('registration', 'fieldValues'));
     }
-    private function getremark()
+
+    /**
+     * Update a registration's custom field values
+     */
+    public function updateRegistration(Request $request, $id)
     {
-        return ['Satkhira', 'Dhaka'];
+        $registration = EventRegistration::with('event.activeFields')->findOrFail($id);
+
+        // Update custom field values
+        if ($request->has('fields')) {
+            foreach ($request->input('fields', []) as $fieldId => $value) {
+                EventFieldValue::updateOrCreate(
+                    ['event_registration_id' => $registration->id, 'event_field_id' => $fieldId],
+                    ['value' => $value]
+                );
+            }
+        }
+
+        // Update remark
+        if ($request->has('remark')) {
+            $registration->update(['remark' => $request->input('remark')]);
+        }
+
+        return redirect()->back()->with('success', 'Registration updated successfully.');
+    }
+
+    /**
+     * Delete a registration and its field values
+     */
+    public function deleteRegistration($id)
+    {
+        $registration = EventRegistration::findOrFail($id);
+        $eventTitle = $registration->event?->title ?? 'Unknown Event';
+
+        DB::transaction(function () use ($registration) {
+            EventFieldValue::where('event_registration_id', $registration->id)->delete();
+            EventPayment::where('event_id', $registration->event_id)
+                ->where('student_id', $registration->student_id)->delete();
+            $registration->delete();
+        });
+
+        return response()->json(['success' => 'Registration deleted successfully.']);
     }
 }

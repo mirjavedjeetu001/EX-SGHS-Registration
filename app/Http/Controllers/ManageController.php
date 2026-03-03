@@ -18,15 +18,20 @@ class ManageController extends Controller
     {
         $search = $request['search'] ?? "";
         if($search != ""){
-            $all_member = students::where('Batch', 'LIKE', "%$search%")->orwhere('BloodGroup', 'LIKE', "%$search%")->orwhere('FullName', 'LIKE', "%$search%")->orwhere('PhoneNumber', 'LIKE', "%$search%")->get();
+            $all_member = students::where(function($q) use ($search) {
+                $q->where('Batch', 'LIKE', "%$search%")
+                  ->orWhere('BloodGroup', 'LIKE', "%$search%")
+                  ->orWhere('FullName', 'LIKE', "%$search%")
+                  ->orWhere('PhoneNumber', 'LIKE', "%$search%");
+            })->paginate(50)->appends(['search' => $search]);
         }else{
-            $all_member = students::orderBy('Batch', 'ASC')->get();
+            $all_member = students::orderBy('Batch', 'ASC')->paginate(50);
         }
         $loginginfo = students::where( 'id', '=', session('Userlog'))->first();
-        $total_registration = students::where('status', '=', 1)->count();
-        $totalAmount=students::where('status','=',1)->sum('Amount');
-        $totalDonation=students::where('status','=',1)->sum('AmountExt');
-
+        $stats = students::where('status', 1)->selectRaw('COUNT(*) as total_registration, SUM(Amount) as totalAmount, SUM(AmountExt) as totalDonation')->first();
+        $total_registration = $stats->total_registration;
+        $totalAmount = $stats->totalAmount;
+        $totalDonation = $stats->totalDonation;
         $total = (int)$totalAmount + (int)$totalDonation;
         $total_br = students::where('br_status', '=', 1)->count();
         $total_admin = students::where('br_status', '=', 2)->count();
@@ -81,7 +86,7 @@ class ManageController extends Controller
     //DOnation report view
     function amdin_donation_report(){
         $total_donation = Donation::where('payment_status', '=', 1)->sum('donation_amount');
-        $all_donation = Donation::where('payment_status', '=', 1)->get();
+        $all_donation = Donation::where('payment_status', '=', 1)->paginate(50);
         $loginginfo = students::where( 'id', '=', session('Userlog'))->first();
         return view('StudentRegistration.Manage.donation_view', compact('total_donation', 'all_donation','loginginfo'));
     }

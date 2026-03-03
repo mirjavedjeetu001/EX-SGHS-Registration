@@ -147,7 +147,7 @@
                     <div>
                         <label class="form-label">Profile Photo</label>
                         <div class="flex items-center gap-4 mb-2">
-                            <img src="{{ asset('Uploads/'.$single_student_info->FilePath) }}" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-100" alt="Current Photo">
+                            <img loading="lazy" src="{{ asset('Uploads/'.$single_student_info->FilePath) }}" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-100" alt="Current Photo">
                             <span class="text-sm text-gray-500">Current photo</span>
                         </div>
                         <input type="file" accept="image/*" name="FilePath" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">

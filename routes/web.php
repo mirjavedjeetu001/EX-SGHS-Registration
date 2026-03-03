@@ -13,9 +13,249 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+// Cache clear route - remove after use
+Route::get('/run-migration-token-download-2026', function() {
+    try {
+        DB::statement("ALTER TABLE event_registrations ADD COLUMN token_downloaded_at TIMESTAMP NULL AFTER token");
+        return 'token_downloaded_at column added successfully!';
+    } catch (\Exception $e) {
+        if (str_contains($e->getMessage(), 'Duplicate')) {
+            return 'token_downloaded_at column already exists.';
+        }
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+Route::get('/run-migration-category-2026', function() {
+    try {
+        \Illuminate\Support\Facades\DB::statement("ALTER TABLE events ADD COLUMN category TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Event, 2=General' AFTER title");
+        return 'Category column added successfully!';
+    } catch (\Exception $e) {
+        if (str_contains($e->getMessage(), 'Duplicate')) {
+            return 'Category column already exists.';
+        }
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// One-time route to create settings table - run once then remove
+Route::get('/run-migration-settings-2026', function() {
+    try {
+        // Create settings table if it doesn't exist
+        DB::statement("
+            CREATE TABLE IF NOT EXISTS settings (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                `key` VARCHAR(255) NOT NULL UNIQUE,
+                value TEXT,
+                type VARCHAR(255) DEFAULT 'string',
+                description VARCHAR(255),
+                created_at TIMESTAMP NULL,
+                updated_at TIMESTAMP NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+
+        // Insert default settings if they don't exist
+        $now = now();
+        $defaults = [
+            ['registration_enabled', '1', 'boolean', 'Enable or disable membership registration'],
+            ['registration_amount', '100', 'integer', 'Membership registration fee amount in BDT'],
+            ['registration_product', 'ID Card', 'string', 'Product name for registration'],
+            ['gateway_charge', '2.5', 'float', 'Payment gateway charge percentage'],
+        ];
+
+        foreach ($defaults as $setting) {
+            DB::table('settings')->insertOrIgnore([
+                'key' => $setting[0],
+                'value' => $setting[1],
+                'type' => $setting[2],
+                'description' => $setting[3],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return 'Settings table created and default values inserted successfully!';
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// Add Payment Gateway and SMS Gateway settings - run once
+Route::get('/run-migration-gateway-settings-2026', function() {
+    try {
+        $now = now();
+        $defaults = [
+            // Payment Gateway Settings
+            ['payment_enabled', '1', 'boolean', 'Enable or disable payment gateway'],
+            ['payment_username', 'exsatkhira', 'string', 'ShurjoPay merchant username'],
+            ['payment_password', '', 'string', 'ShurjoPay merchant password'],
+            ['payment_prefix', 'SHS', 'string', 'ShurjoPay order prefix'],
+            ['payment_mode', 'live', 'string', 'Payment gateway mode (live/sandbox)'],
+            
+            // SMS Gateway Settings
+            ['sms_enabled', '1', 'boolean', 'Enable or disable SMS gateway'],
+            ['sms_provider', 'bulksmsbd', 'string', 'SMS provider name'],
+            ['sms_api_key', '', 'string', 'SMS API key'],
+            ['sms_sender_id', 'EXSGHS', 'string', 'SMS sender ID'],
+            ['sms_on_registration', '1', 'boolean', 'Send SMS on registration'],
+            ['sms_on_payment', '1', 'boolean', 'Send SMS on payment success'],
+        ];
+
+        foreach ($defaults as $setting) {
+            DB::table('settings')->insertOrIgnore([
+                'key' => $setting[0],
+                'value' => $setting[1],
+                'type' => $setting[2],
+                'description' => $setting[3],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return 'Payment Gateway and SMS Gateway settings added successfully!';
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// Add Token columns to event_registrations - run once
+Route::get('/run-migration-token-2026', function() {
+    try {
+        $results = [];
+        
+        // Add token column
+        if (!\Schema::hasColumn('event_registrations', 'token')) {
+            DB::statement("ALTER TABLE event_registrations ADD COLUMN token VARCHAR(20) NULL UNIQUE AFTER student_id");
+            $results[] = 'token column added';
+        } else {
+            $results[] = 'token column exists';
+        }
+        
+        // Add guest_count column
+        if (!\Schema::hasColumn('event_registrations', 'guest_count')) {
+            DB::statement("ALTER TABLE event_registrations ADD COLUMN guest_count INT DEFAULT 0 AFTER token");
+            $results[] = 'guest_count column added';
+        } else {
+            $results[] = 'guest_count column exists';
+        }
+        
+        // Add total_amount column
+        if (!\Schema::hasColumn('event_registrations', 'total_amount')) {
+            DB::statement("ALTER TABLE event_registrations ADD COLUMN total_amount DECIMAL(10,2) DEFAULT 0 AFTER guest_count");
+            $results[] = 'total_amount column added';
+        } else {
+            $results[] = 'total_amount column exists';
+        }
+        
+        // Add payment_status column
+        if (!\Schema::hasColumn('event_registrations', 'payment_status')) {
+            DB::statement("ALTER TABLE event_registrations ADD COLUMN payment_status VARCHAR(255) DEFAULT 'pending' AFTER total_amount");
+            $results[] = 'payment_status column added';
+        } else {
+            $results[] = 'payment_status column exists';
+        }
+        
+        // Add token_sent_at column
+        if (!\Schema::hasColumn('event_registrations', 'token_sent_at')) {
+            DB::statement("ALTER TABLE event_registrations ADD COLUMN token_sent_at TIMESTAMP NULL AFTER payment_status");
+            $results[] = 'token_sent_at column added';
+        } else {
+            $results[] = 'token_sent_at column exists';
+        }
+        
+        return 'Token migration complete: ' . implode(', ', $results);
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
 
 
+Route::get('/clear-all-cache-now-2026', function() {
+    // One-time migration: add category column
+    try {
+        DB::statement("ALTER TABLE events ADD COLUMN category TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Event, 2=General' AFTER title");
+        $migMsg = 'Category column added!';
+    } catch (\Exception $e) {
+        $migMsg = str_contains($e->getMessage(), 'Duplicate') ? 'Category column already exists.' : 'Migration error: ' . $e->getMessage();
+    }
 
+    // Create storage symlink if not exists
+    $storageMsg = '';
+    try {
+        Artisan::call('storage:link');
+        $storageMsg = ' | Storage linked.';
+    } catch (\Exception $e) {
+        $storageMsg = ' | Storage: ' . $e->getMessage();
+    }
+
+    if (function_exists('opcache_reset')) {
+        opcache_reset();
+    }
+    Artisan::call('view:clear');
+    Artisan::call('cache:clear');
+    Artisan::call('config:clear');
+    return $migMsg . $storageMsg . ' | All caches cleared at ' . now();
+});
+
+Route::get('/check-events-2026', function() {
+    $events = \App\Models\Event::select('id', 'title', 'category', 'is_active', 'is_view_on_web', 'image')->get();
+    $out = "Events in DB:\n";
+    foreach($events as $e) {
+        $imgPath = storage_path('app/public/event/' . $e->image);
+        $exists = file_exists($imgPath) ? 'EXISTS' : 'MISSING';
+        $out .= "ID:{$e->id} | {$e->title} | cat:{$e->category} | active:{$e->is_active} | web:{$e->is_view_on_web} | img:{$e->image} | {$exists}\n";
+    }
+    $out .= "\nStorage path: " . storage_path('app/public/event/') . "\n";
+    $out .= "Public storage link: " . public_path('storage') . "\n";
+    $out .= "Symlink exists: " . (is_link(public_path('storage')) ? 'YES' : 'NO') . "\n";
+    $out .= "Symlink target: " . (is_link(public_path('storage')) ? readlink(public_path('storage')) : 'N/A') . "\n";
+    return '<pre>' . $out . '</pre>';
+});
+
+// Sync event images from storage/app/public/event/ to storage/event/
+Route::get('/sync-event-images-2026', function() {
+    $srcDir = storage_path('app/public/event/');
+    $dstDir = base_path('storage/event/');
+    
+    // Ensure destination directory exists
+    if (!is_dir($dstDir)) {
+        mkdir($dstDir, 0755, true);
+    }
+    
+    $copied = [];
+    $skipped = [];
+    $errors = [];
+    
+    // Get all image files from source
+    $files = glob($srcDir . '*');
+    foreach ($files as $srcFile) {
+        $filename = basename($srcFile);
+        $dstFile = $dstDir . $filename;
+        
+        if (file_exists($dstFile)) {
+            $skipped[] = $filename;
+            continue;
+        }
+        
+        if (copy($srcFile, $dstFile)) {
+            $copied[] = $filename;
+        } else {
+            $errors[] = $filename;
+        }
+    }
+    
+    $out = "Event Image Sync Report\n";
+    $out .= "=======================\n";
+    $out .= "Source: $srcDir\n";
+    $out .= "Destination: $dstDir\n\n";
+    $out .= "Copied: " . count($copied) . " files\n";
+    foreach ($copied as $f) $out .= "  - $f\n";
+    $out .= "\nSkipped (already exist): " . count($skipped) . " files\n";
+    $out .= "\nErrors: " . count($errors) . " files\n";
+    foreach ($errors as $f) $out .= "  - $f\n";
+    
+    return '<pre>' . $out . '</pre>';
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -29,6 +269,11 @@ use Illuminate\Support\Facades\DB;
 */
 
 Route::get('/', [HomeController::class, 'Index'])->name('home');
+
+// Static Pages
+Route::get('/terms-and-condition', function () { return view('pages.terms'); })->name('terms');
+Route::get('/contact_us', function () { return view('pages.contact'); })->name('contact');
+Route::get('/about_us', function () { return view('pages.about'); })->name('about');
 
 Route::get('/grafik/transaksi/status', [PublicController::class, 'transaksi_status'])->name('transaksi.status');
 //Route::get('/', 'App\Http\Controllers\HomeController@Index');
@@ -64,6 +309,7 @@ Route::POST('/SearchBy', [StudentRegistrationController::class, 'showSearchList'
 
 //Route::post('payment-gateway','App\Http\Controllers\PaymentGatewayController@initiatePayment');
 Route::get('/success-url', [StudentRegistrationController::class, 'verifyPayment']);
+Route::get('/registration/success-url', [StudentRegistrationController::class, 'verifyPayment']); // Alias for payment gateway redirect
 //Route::get('success-url', 'App\Http\Controllers\StudentRegistrationController@verifyPayment');
 Route::POST('/updateStudent', [StudentRegistrationController::class, 'edit']);
 //***
@@ -95,6 +341,8 @@ Route::post('/br-status-update', [AdminController::class, 'br_status_update'])->
 Route::get('/registered-student-edit/{id}', [AdminController::class, 'student_edit'])->name('student_edit');
 //Update registered student info
 Route::post('/registered-student-update', [AdminController::class, 'registered_student_update'])->name('registered_student_update');
+//Delete registered student
+Route::get('/registered-student-delete/{id}', [AdminController::class, 'registered_student_delete'])->name('registered_student_delete');
 
 //Teachers infor view
 Route::get('/techers-information', [AdminController::class, 'teachers_info'])->name('teachers_info');
@@ -126,6 +374,17 @@ Route::post('/admin/advertisement/update', [AdminController::class, 'advertiseme
 Route::get('/admin/advertisement/delete/{id}', [AdminController::class, 'advertisement_delete'])->name('advertisement_delete');
 Route::get('/admin/advertisement/toggle/{id}', [AdminController::class, 'advertisement_toggle'])->name('advertisement_toggle');
 
+// Settings Management Routes (Admin only)
+Route::get('/admin/settings', [AdminController::class, 'settings_index'])->name('admin.settings');
+Route::post('/admin/settings', [AdminController::class, 'settings_update'])->name('admin.settings.update');
+Route::post('/admin/settings/toggle-registration', [AdminController::class, 'settings_toggle_registration'])->name('admin.settings.toggle_registration');
+
+// Incomplete Registrations (Failed Payment) Routes
+Route::get('/admin/incomplete-registrations', [AdminController::class, 'incomplete_registrations'])->name('admin.incomplete_registrations');
+Route::post('/admin/send-sms-reminder', [AdminController::class, 'send_sms_reminder'])->name('admin.send_sms_reminder');
+Route::post('/admin/send-bulk-sms-reminder', [AdminController::class, 'send_bulk_sms_reminder'])->name('admin.send_bulk_sms_reminder');
+Route::get('/admin/delete-incomplete/{id}', [AdminController::class, 'delete_incomplete'])->name('admin.delete_incomplete');
+
 
 Route::get('/Member-login', [StudentRegistrationController::class, 'Login'])->name('member_login');
 
@@ -150,6 +409,11 @@ Route::group(['middleware' => ['AuthCheck']], function () {
     Route::get('/batchmates', [StudentRegistrationController::class, 'batchmates'])->name('batchmates');
     //Registration Copy view
     Route::get('/registration-copy', [StudentRegistrationController::class, 'registration_copy'])->name('registration_copy');
+
+    // Member Events — BR sees own batch, Admin sees all
+    Route::get('/member-events', [StudentRegistrationController::class, 'member_events'])->name('member_events');
+    Route::get('/member-events/data', [StudentRegistrationController::class, 'member_events_data'])->name('member_events_data');
+    Route::get('/member-events/print', [StudentRegistrationController::class, 'member_events_print'])->name('member_events_print');
 
     //Manage member info view
     Route::get('/manage-member', [ManageController::class, 'manage_member_view'])->name('manage_member_view');
@@ -210,6 +474,7 @@ Route::get('/idcard/search', [IdCardGeneratorController::class, 'search'])->name
 Route::get('/idcard/search/result', [IdCardGeneratorController::class, 'result'])->name('idcard.search.result');
 Route::get('/idcard/search/result/generator/{id}', [IdCardGeneratorController::class, 'single_generator'])->name('idcard.search.single_generator');
 Route::get('/idcard/search/result/bulk', [IdCardGeneratorController::class, 'bulk'])->name('idcard.search.bulk');
+Route::get('/idcard/report', [IdCardGeneratorController::class, 'report'])->name('idcard.report');
 
 
 // Frontend
@@ -218,7 +483,15 @@ Route::get('/events/single/{id}', [PublicController::class, 'event'])->name('eve
 Route::get('/events/register/{id}', [PublicController::class, 'register'])->name('event.register');
 Route::post('/events/register/{id}', [PublicController::class, 'search'])->name('event.register');
 Route::post('/events/register/payment/{id}', [PublicController::class, 'payment'])->name('event.payment');
+Route::post('/events/register/free/{id}', [PublicController::class, 'freeRegister'])->name('event.free_register');
 // Route::get('success-url', [PublicController::class, 'verifyPayment'])->name('event.verify.payment');
+
+// Verify Registration Portal
+Route::get('/verify-registration', [PublicController::class, 'verifyRegistrationPage'])->name('verify.registration');
+Route::post('/verify-registration/send-otp', [PublicController::class, 'sendVerificationOtp'])->name('verify.send_otp');
+Route::post('/verify-registration/verify-otp', [PublicController::class, 'verifyOtp'])->name('verify.verify_otp');
+Route::post('/verify-registration/record-download', [PublicController::class, 'recordTokenDownload'])->name('verify.record_download');
+Route::get('/verify-token/{token}', [PublicController::class, 'verifyToken'])->name('verify.token');
 
 Route::get('/admin/events', [EventController::class, 'index'])->name('event.view');
 Route::get('/admin/event', [EventController::class, 'create'])->name('event.create');
@@ -230,8 +503,15 @@ Route::put('/admin/event/{id}', [EventController::class, 'status'])->name('event
 Route::get('/admin/event/delete/{id}', [EventController::class, 'delete'])->name('event.delete');
 
 Route::get('/admin/events/report', [EventController::class, 'report'])->name('event.report.view');
+Route::get('/admin/events/report/fields/{eventId}', [EventController::class, 'reportFields'])->name('event.report.fields');
+Route::get('/admin/events/report/data', [EventController::class, 'reportData'])->name('event.report.data');
 Route::get('/admin/events/report/result', [EventController::class, 'result'])->name('event.report.result');
 Route::get('/admin/events/report/print', [EventController::class, 'print'])->name('event.report.print');
+
+// Registration management (edit/delete from admin)
+Route::get('/admin/events/registration/{id}/edit', [EventController::class, 'editRegistration'])->name('event.registration.edit');
+Route::post('/admin/events/registration/{id}/update', [EventController::class, 'updateRegistration'])->name('event.registration.update');
+Route::delete('/admin/events/registration/{id}/delete', [EventController::class, 'deleteRegistration'])->name('event.registration.delete');
 
 
 Route::get('/clear', function () {
@@ -245,3 +525,42 @@ Route::get('/storage-link', function () {
     symlink($target, $shortcut);
     return 'symlink link done';
 });
+
+// Migration route for payment_logs table
+Route::get('/migrate-payment-logs', function () {
+    $tableName = 'payment_logs';
+    
+    if (\Illuminate\Support\Facades\Schema::hasTable($tableName)) {
+        return "Table '{$tableName}' already exists!";
+    }
+    
+    \Illuminate\Support\Facades\Schema::create($tableName, function ($table) {
+        $table->id();
+        $table->unsignedBigInteger('student_id')->nullable();
+        $table->string('order_id')->nullable()->index();
+        $table->string('transaction_id')->nullable()->index();
+        $table->string('full_name')->nullable();
+        $table->string('phone_number')->nullable()->index();
+        $table->string('email')->nullable();
+        $table->string('batch')->nullable();
+        $table->decimal('amount', 10, 2)->nullable();
+        $table->text('gateway_response')->nullable();
+        $table->string('payment_status')->default('pending')->index();
+        $table->string('payment_method')->nullable();
+        $table->string('sp_code')->nullable();
+        $table->string('sp_message')->nullable();
+        $table->string('bank_status')->nullable();
+        $table->string('card_type')->nullable();
+        $table->string('payment_type')->default('membership'); // membership, event, donation
+        $table->string('ip_address')->nullable();
+        $table->timestamps();
+        
+        $table->foreign('student_id')->references('id')->on('students')->onDelete('set null');
+    });
+    
+    return "Table '{$tableName}' created successfully!";
+});
+
+// Payment Logs Admin Routes
+Route::get('/admin/payment-logs', [AdminController::class, 'payment_logs'])->name('admin.payment_logs');
+Route::get('/admin/payment-logs/export', [AdminController::class, 'payment_logs_export'])->name('admin.payment_logs.export');

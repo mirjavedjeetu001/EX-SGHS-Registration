@@ -119,5 +119,79 @@
         </div>
     </div>
 
+    {{-- Today's Registrations & Recent Members --}}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {{-- Today's Registrations --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-white">
+                <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    Today's Registrations
+                    <span class="ml-auto text-sm font-semibold text-emerald-600 bg-emerald-100 px-2.5 py-1 rounded-full">{{ $todayRegCount }}</span>
+                </h2>
+            </div>
+            <div class="divide-y divide-gray-50 max-h-96 overflow-y-auto">
+                @forelse($todayRegistrations as $member)
+                <div class="px-6 py-4 flex items-center gap-4 hover:bg-gray-50/50 transition-colors">
+                    <img src="{{ asset('Uploads/'.$member->FilePath) }}" 
+                         onerror="this.src='{{ asset('idcard/no-image.png') }}'" 
+                         class="w-11 h-11 rounded-xl object-cover border border-gray-100" alt="">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-gray-900 truncate">{{ $member->FullName }}</p>
+                        <p class="text-xs text-gray-500">Batch {{ $member->Batch }} &middot; {{ $member->UserId }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-medium text-gray-500">{{ date('h:i A', strtotime($member->created_at)) }}</p>
+                        <p class="text-xs text-emerald-600 font-semibold">৳{{ number_format($member->Amount) }}</p>
+                    </div>
+                </div>
+                @empty
+                <div class="px-6 py-10 text-center">
+                    <div class="w-16 h-16 mx-auto bg-gray-100 rounded-2xl flex items-center justify-center mb-3">
+                        <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </div>
+                    <p class="text-sm text-gray-400">No registrations today</p>
+                </div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Recent Registrations --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-white">
+                <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    Recent Registrations
+                    <a href="{{ route('registration_report') }}" class="ml-auto text-xs font-medium text-blue-600 hover:text-blue-800">View All &rarr;</a>
+                </h2>
+            </div>
+            <div class="divide-y divide-gray-50 max-h-96 overflow-y-auto">
+                @forelse($recentRegistrations as $member)
+                <div class="px-6 py-4 flex items-center gap-4 hover:bg-gray-50/50 transition-colors">
+                    <img src="{{ asset('Uploads/'.$member->FilePath) }}" 
+                         onerror="this.src='{{ asset('idcard/no-image.png') }}'" 
+                         class="w-11 h-11 rounded-xl object-cover border border-gray-100" alt="">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-gray-900 truncate">{{ $member->FullName }}</p>
+                        <p class="text-xs text-gray-500">Batch {{ $member->Batch }} &middot; {{ $member->UserId }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs font-medium text-gray-500">{{ date('d M Y', strtotime($member->created_at)) }}</p>
+                        <p class="text-xs text-blue-600 font-semibold">৳{{ number_format($member->Amount) }}</p>
+                    </div>
+                </div>
+                @empty
+                <div class="px-6 py-10 text-center">
+                    <p class="text-sm text-gray-400">No registrations yet</p>
+                </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection

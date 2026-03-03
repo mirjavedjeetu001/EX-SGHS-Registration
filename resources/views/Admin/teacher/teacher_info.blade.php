@@ -43,7 +43,7 @@
                 <tr>
                     <td>{{ $sl++ }}</td>
                     <td>
-                        <img src="{{ asset('Uploads/teachers/'.$registration_info->picture) }}"
+                        <img loading="lazy" src="{{ asset('Uploads/teachers/'.$registration_info->picture) }}"
                             class="w-14 h-14 rounded-full object-cover" alt="">
                     </td>
                     <td class="font-medium text-gray-800">{{ $registration_info->Name }}</td>

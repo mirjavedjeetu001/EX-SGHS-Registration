@@ -1,4 +1,9 @@
 <?php
+// Force OPcache reset - timestamp: 2026-03-01-v3
+if (function_exists('opcache_reset')) {
+    @opcache_reset();
+}
+clearstatcache(true);
 
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;

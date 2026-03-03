@@ -40,7 +40,7 @@
                 </tr>
             </thead>
             <tbody>
-                @php $sl = 1; @endphp
+                @php $sl = $all_donation->firstItem(); @endphp
                 @foreach($all_donation as $donations)
                 <tr>
                     <td>{{ $sl++ }}</td>
@@ -55,6 +55,9 @@
                 @endforeach
             </tbody>
         </table>
+        <div class="mt-4">
+            {{ $all_donation->links() }}
+        </div>
     </div>
 </div>
 @endsection

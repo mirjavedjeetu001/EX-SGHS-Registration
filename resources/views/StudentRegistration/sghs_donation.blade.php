@@ -190,7 +190,7 @@
                                    class="mt-1 w-5 h-5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                             <label for="terms" class="text-sm text-gray-600 cursor-pointer">
                                 I accept all
-                                <a href="https://ex-students-sghs.org/terms-and-condition" class="text-emerald-600 hover:underline font-medium">Terms & Conditions</a>,
+                                <a href="{{ route('terms') }}" class="text-emerald-600 hover:underline font-medium">Terms & Conditions</a>,
                                 <a href="https://ex-students-sghs.org/refund_and_return_policy" class="text-emerald-600 hover:underline font-medium">Refund Policies</a>, and
                                 <a href="https://ex-students-sghs.org/privacy_policy" class="text-emerald-600 hover:underline font-medium">Privacy Policies</a>.
                             </label>

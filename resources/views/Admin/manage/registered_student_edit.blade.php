@@ -182,7 +182,7 @@
                         <label class="form-label">Photo</label>
                         <input type="file" accept="image/*" id="FilePath" name="FilePath" class="form-input">
                         <p class="form-hint">Max 512 KB</p>
-                        <img src="{{ asset('Uploads/'.$single_student_info->FilePath) }}"
+                        <img loading="lazy" src="{{ asset('Uploads/'.$single_student_info->FilePath) }}"
                             class="mt-2 w-20 h-20 rounded-lg object-cover border border-gray-200" alt="">
                     </div>
 

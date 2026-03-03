@@ -14,9 +14,9 @@
         </div>
         <div class="p-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                @foreach($all_batchmates->where('Batch', $loginginfo->Batch) as $mate)
+                @foreach($all_batchmates as $mate)
                 <div class="flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-indigo-200 hover:bg-indigo-50/30 transition-all group">
-                    <img src="{{ asset('Uploads/'.$mate->FilePath) }}" alt=""
+                    <img loading="lazy" src="{{ asset('Uploads/'.$mate->FilePath) }}" alt=""
                          onerror="this.src='{{ asset('idcard/no-image.png') }}'"
                          class="w-12 h-12 rounded-full object-cover border-2 border-gray-100 group-hover:border-indigo-200 flex-shrink-0">
                     <div class="min-w-0">

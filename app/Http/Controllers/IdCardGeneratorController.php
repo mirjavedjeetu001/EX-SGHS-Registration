@@ -211,4 +211,59 @@ class IdCardGeneratorController extends Controller
         ]);
         return redirect()->route('idcard.view')->withErrors(['success' => $item->folder . ' is generate']);
     }
+
+    /**
+     * ID Card Generation Report - shows batch-wise generation status
+     * All registrations before 2025 are considered "Generated"
+     * Registrations from 2025 onwards are "Pending"
+     */
+    public function report(Request $request)
+    {
+        $cutoffDate = '2025-01-01';
+        
+        // Get batch stats with counts split by registration date
+        $batchStats = students::where('status', 1)
+            ->selectRaw('Batch, 
+                COUNT(*) as total_members,
+                SUM(CASE WHEN DATE(created_at) < ? THEN 1 ELSE 0 END) as generated_count,
+                SUM(CASE WHEN DATE(created_at) >= ? THEN 1 ELSE 0 END) as pending_count', 
+                [$cutoffDate, $cutoffDate])
+            ->groupBy('Batch')
+            ->orderBy('Batch', 'ASC')
+            ->get();
+
+        // Calculate report data
+        $reportData = [];
+        $totalGenerated = 0;
+        $totalPending = 0;
+
+        foreach ($batchStats as $stat) {
+            $batch = $stat->Batch;
+            $totalMembers = $stat->total_members;
+            $generated = (int)$stat->generated_count;
+            $pending = (int)$stat->pending_count;
+            
+            $totalGenerated += $generated;
+            $totalPending += $pending;
+            
+            $reportData[] = [
+                'batch' => $batch,
+                'total' => $totalMembers,
+                'generated' => $generated,
+                'pending' => $pending,
+                'percentage' => $totalMembers > 0 ? round(($generated / $totalMembers) * 100) : 0
+            ];
+        }
+
+        $summary = [
+            'total_members' => $totalGenerated + $totalPending,
+            'total_generated' => $totalGenerated,
+            'total_pending' => $totalPending,
+            'overall_percentage' => ($totalGenerated + $totalPending) > 0 
+                ? round(($totalGenerated / ($totalGenerated + $totalPending)) * 100) 
+                : 0
+        ];
+
+        return view('Admin.id-card.report', compact('reportData', 'summary'));
+    }
 }

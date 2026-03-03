@@ -10,7 +10,7 @@
         {{-- Logo / heading --}}
         <div class="text-center mb-8">
             <span class="inline-flex items-center justify-center h-20 w-20 rounded-full bg-primary-900 shadow-lg mx-auto mb-4">
-                <img src="{{ asset('Uploads/Banner/1704208549.png') }}"
+                <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                      alt="EX-SGHS" class="h-16 w-16 object-contain" />
             </span>
             <h1 class="text-2xl font-extrabold text-gray-900">Admin Login</h1>

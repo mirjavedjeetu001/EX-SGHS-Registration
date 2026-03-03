@@ -122,7 +122,7 @@
                         {{-- Photo --}}
                         <div class="relative flex-shrink-0">
                             <div class="w-20 h-20 rounded-2xl overflow-hidden border-2 border-gray-100 group-hover:border-purple-200 transition-colors shadow-md">
-                                <img class="w-full h-full object-cover"
+                                <img loading="lazy" class="w-full h-full object-cover"
                                      src="{{ asset('Uploads/' . $public_admin->FilePath) }}"
                                      alt="{{ $public_admin->FullName }}"
                                      onerror="this.src='{{ asset('idcard/no-image.png') }}'" />

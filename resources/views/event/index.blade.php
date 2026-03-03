@@ -46,11 +46,11 @@
             {{-- Event image --}}
             <div class="md:w-80 flex-shrink-0">
                 @if ($event->image)
-                    <img class="w-full h-56 md:h-full object-cover"
-                         src="{{ asset('/storage/event/' . $event->image) }}"
+                    <img loading="lazy" class="w-full h-56 md:h-full object-cover"
+                         src="{{ asset('storage/event/' . $event->image) }}"
                          alt="{{ $event->title }}" />
                 @else
-                    <img class="w-full h-56 md:h-full object-cover"
+                    <img loading="lazy" class="w-full h-56 md:h-full object-cover"
                          src="{{ asset('event/events.jpg') }}"
                          alt="{{ $event->title }}" />
                 @endif
@@ -73,10 +73,27 @@
                     </div>
 
                     {{-- Countdown Timer --}}
+                    @php
+                        $now = now();
+                        $eventStarted = $event->from_date <= $now;
+                        $eventPassed = $event->to_date < $now;
+                    @endphp
+                    
+                    @if (!$eventStarted)
+                    {{-- Event hasn't started yet - show countdown to start --}}
+                    <div class="flex items-center gap-2 text-sm text-blue-600 font-medium mb-3">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span class="text-xs">Starts in:</span>
+                        <span class="event-countdown-counter" data-date="{{ $event->from_date->format('Y/m/d H:i:s') }}"></span>
+                    </div>
+                    @elseif ($event->is_active && !$eventPassed)
+                    {{-- Event is ongoing - show countdown to end --}}
                     <div class="flex items-center gap-2 text-sm text-orange-600 font-medium mb-3">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d') }}"></span>
+                        <span class="text-xs">Registration ends in:</span>
+                        <span class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d H:i:s') }}"></span>
                     </div>
+                    @endif
 
                     <h2 class="text-xl font-bold text-gray-900 mb-2">
                         <a href="{{ route('event', [$event->id]) }}" class="hover:text-blue-700 transition-colors">{{ $event->title }}</a>
@@ -90,11 +107,16 @@
                     <a href="{{ route('event', [$event->id]) }}" class="btn-secondary btn-sm">
                         View Details
                     </a>
-                    @if ($event->is_active && $event->to_date->format('Y-m-d') !== now()->format('Y-m-d'))
+                    @if ($event->is_active && $eventStarted && !$eventPassed)
                         <a href="{{ route('event.register', [$event->id]) }}" class="btn-primary btn-sm">
                             <svg class="w-4 h-4 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                            Join Event
+                            {{ $event->category == 2 ? 'Submit' : 'Join Event' }}
                         </a>
+                    @elseif (!$eventStarted)
+                        <span class="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Registration opens soon
+                        </span>
                     @endif
                 </div>
             </div>

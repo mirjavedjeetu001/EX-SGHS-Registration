@@ -48,7 +48,7 @@
                     @foreach($all_students_for_br->where('Batch', $loginginfo->Batch) as $key => $info)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-3 py-2 text-gray-500">{{ $key + 1 }}</td>
-                        <td class="px-3 py-2"><img src="{{ asset('Uploads/'.$info->FilePath) }}" class="w-12 h-12 rounded-full object-cover border-2 border-gray-100" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'"></td>
+                        <td class="px-3 py-2"><img loading="lazy" src="{{ asset('Uploads/'.$info->FilePath) }}" class="w-12 h-12 rounded-full object-cover border-2 border-gray-100" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'"></td>
                         <td class="px-3 py-2 font-medium text-gray-900">{{ $info->FullName }}</td>
                         <td class="px-3 py-2 text-gray-600">{{ $info->PhoneNumber }}</td>
                         <td class="px-3 py-2 text-gray-600">{{ $info->Profession }}</td>

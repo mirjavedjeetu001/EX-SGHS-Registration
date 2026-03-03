@@ -113,13 +113,13 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    @php $sl=1; @endphp
+                    @php $sl = $all_member->firstItem(); @endphp
                     @foreach($all_member as $members)
                     @if($members->status == 1)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-3 py-3 text-gray-500">{{ $sl++ }}</td>
                         <td class="px-3 py-2">
-                            <img src="{{ asset('Uploads/'.$members->FilePath) }}" 
+                            <img loading="lazy" src="{{ asset('Uploads/'.$members->FilePath) }}" 
                                  alt="{{ $members->FullName }}"
                                  onerror="this.src='{{ asset('idcard/no-image.png') }}'"
                                  class="w-10 h-10 rounded-full object-cover border-2 border-gray-200 shadow-sm">
@@ -168,6 +168,9 @@
                 </tbody>
             </table>
         </div>
+        <div class="mt-4 px-4">
+            {{ $all_member->links() }}
+        </div>
     </div>
 </div>
 
@@ -182,7 +185,7 @@
 <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
 <script>
 $(document).ready(function(){
-    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print'],pageLength:25});
+    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print'],paging:false,searching:false,info:false});
 });
 </script>
 @endpush

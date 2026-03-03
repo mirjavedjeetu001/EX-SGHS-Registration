@@ -95,6 +95,19 @@ $navUser = isset($loggeduserinfo) ? $loggeduserinfo : (isset($loginginfo) ? $log
                 @endif
             </a>
 
+            {{-- Events (BR & Admin only) --}}
+            @if($navUser->br_status == 1 || $navUser->br_status == 2)
+            <a href="{{ route('member_events') }}"
+               class="relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 group
+                      {{ request()->routeIs('member_events') ? 'bg-emerald-50 text-emerald-700 shadow-sm shadow-emerald-100' : 'text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50/70' }}">
+                <svg class="w-4 h-4 {{ request()->routeIs('member_events') ? 'text-emerald-500' : 'text-emerald-400 group-hover:text-emerald-500' }} transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Events
+                @if(request()->routeIs('member_events'))
+                <span class="absolute bottom-0 left-3 right-3 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full hidden lg:block"></span>
+                @endif
+            </a>
+            @endif
+
             {{-- BR Panel (conditional) --}}
             @if($navUser->br_status != NULL)
             <a href="{{ route('br_panel') }}"

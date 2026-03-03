@@ -31,7 +31,7 @@
                     @foreach($all_br as $key => $br)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-3 py-3 text-gray-500">{{ $key + 1 }}</td>
-                        <td class="px-3 py-3"><img src="{{ asset('Uploads/'.$br->FilePath) }}" class="w-14 h-14 rounded-full object-cover border-2 border-indigo-100" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'"></td>
+                        <td class="px-3 py-3"><img loading="lazy" src="{{ asset('Uploads/'.$br->FilePath) }}" class="w-14 h-14 rounded-full object-cover border-2 border-indigo-100" alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'"></td>
                         <td class="px-3 py-3 font-medium text-gray-900">{{ $br->FullName }}</td>
                         <td class="px-3 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-xs font-semibold">{{ $br->Batch }}</span></td>
                         <td class="px-3 py-3 text-gray-600">{{ $br->PhoneNumber }}</td>

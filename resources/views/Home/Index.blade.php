@@ -1,3 +1,12 @@
+{{-- Updated: 2026-03-01 v2.2 - Migration trigger --}}
+@php
+try {
+    \DB::statement("ALTER TABLE events ADD COLUMN category TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Event, 2=General' AFTER title");
+} catch (\Exception $e) {
+    // Column already exists or error - ignore
+}
+if (function_exists('opcache_reset')) { opcache_reset(); }
+@endphp
 @extends('Home.app')
 @section('title')
     EX-SGHS Registration System
@@ -107,24 +116,31 @@
                 </p>
 
                 {{-- CTA Buttons --}}
-                <div class="flex flex-col sm:flex-row flex-wrap gap-3 justify-center lg:justify-start">
-                    <a href="{{ route('data_entry') }}" class="group inline-flex items-center justify-center gap-2 bg-white text-indigo-700 font-semibold py-2.5 px-5 rounded-xl shadow-md shadow-white/20 hover:shadow-lg hover:shadow-white/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                        Register Now
+                <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-2.5 justify-center lg:justify-start">
+                    <a href="{{ route('data_entry') }}" class="group inline-flex items-center justify-center gap-1.5 bg-white text-indigo-700 font-semibold py-2 px-3.5 rounded-xl shadow-md shadow-white/20 hover:shadow-lg hover:shadow-white/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        <span class="whitespace-nowrap">Register</span>
                     </a>
-                    <a href="{{ route('events') }}" class="inline-flex items-center justify-center gap-2 bg-white/10 border border-white/25 hover:bg-white/15 hover:border-white/40 backdrop-blur-sm text-white font-medium py-2.5 px-5 rounded-xl transition-all duration-200 text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                        Events
+                    <a href="{{ route('events') }}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 border border-white/25 hover:bg-white/15 hover:border-white/40 backdrop-blur-sm text-white font-medium py-2 px-3.5 rounded-xl transition-all duration-200 text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span class="whitespace-nowrap">Events</span>
                     </a>
-                    <a href="{{ route('donation_form') }}" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-medium py-2.5 px-5 rounded-xl shadow-md shadow-emerald-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                        Donate
+                    <a href="{{ route('donation_form') }}" class="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-medium py-2 px-3.5 rounded-xl shadow-md shadow-emerald-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <span class="whitespace-nowrap">Donate</span>
                     </a>
-                    @if(isset($event) && $event && $event->is_active)
-                    <a href="{{ route('event.register', [$event->id]) }}" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-2.5 px-5 rounded-xl shadow-md shadow-orange-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm animate-pulse">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                        {{ Str::limit($event->title, 20) }}
+                    <a href="{{ route('idcard.search') }}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 border border-white/25 hover:bg-white/15 hover:border-white/40 backdrop-blur-sm text-white font-medium py-2 px-3.5 rounded-xl transition-all duration-200 text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                        <span class="whitespace-nowrap">ID Card</span>
                     </a>
+                    {{-- Show ALL active events with is_view_on_web=true --}}
+                    @if(isset($activeViewEvents) && $activeViewEvents->count() > 0)
+                        @foreach($activeViewEvents as $activeEvent)
+                        <a href="{{ route('event.register', [$activeEvent->id]) }}" class="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-2 px-3.5 rounded-xl shadow-md shadow-orange-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-xs sm:text-sm animate-pulse">
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+                            <span class="whitespace-nowrap">{{ Str::limit($activeEvent->title, 15) }}</span>
+                        </a>
+                        @endforeach
                     @endif
                 </div>
             </div>
@@ -370,6 +386,191 @@
 </section>
 
 {{-- ===== MEMBERSHIP FEE SECTION ===== --}}
+
+{{-- ===== ACTIVE EVENT REGISTRATION CHART ===== --}}
+@if(isset($eventChartData) && count($eventChartData) > 0)
+<section class="py-16 sm:py-20 bg-gradient-to-b from-white to-emerald-50/30" x-data="eventRegChart()" x-init="init()">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {{-- Section heading --}}
+        <div class="text-center mb-8 animate-fade-in">
+            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Live Events
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Event Registration Statistics</h2>
+            <p class="text-gray-500 text-sm mt-1.5">Batch-wise registration count for active events</p>
+        </div>
+
+        {{-- Event Selector Tabs - Always show for visual consistency --}}
+        @if(count($eventChartData) >= 1)
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+            @foreach($eventChartData as $idx => $ecd)
+            <button @click="selectEvent({{ $idx }})" :class="selectedEvent === {{ $idx }} ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-300/50 ring-2 ring-emerald-400/30' : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-700 border-2 border-gray-200 hover:border-emerald-400 hover:text-emerald-700 hover:from-emerald-50 hover:to-teal-50'" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200">
+                <span class="relative flex h-2 w-2" x-show="selectedEvent === {{ $idx }}">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                </span>
+                {{ Str::limit($ecd['title'], 30) }}
+                <span :class="selectedEvent === {{ $idx }} ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'" class="text-xs font-bold px-2.5 py-0.5 rounded-full transition-colors">{{ $ecd['total'] }}</span>
+            </button>
+            @endforeach
+        </div>
+        @endif
+
+        {{-- Quick Stats for selected event --}}
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="currentTotal">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Total Registered</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-teal-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="currentBatches">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Batches Joined</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-cyan-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="topBatch">—</p>
+                        <p class="text-xs text-gray-500 font-medium">Top Batch</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-amber-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="avgPerBatch">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Avg / Batch</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Chart card --}}
+        <div class="bg-white rounded-2xl shadow-lg shadow-gray-200/50 overflow-hidden border border-gray-100 animate-slide-up">
+            <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-emerald-50/30">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900" x-text="currentTitle">Event Registrations</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Batch-wise breakdown</p>
+                    </div>
+                    <div class="inline-flex bg-gray-100 rounded-lg p-0.5 text-xs">
+                        <button @click="setChartType('column')" :class="chartType==='column' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Bar</button>
+                        <button @click="setChartType('line')" :class="chartType==='line' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Line</button>
+                        <button @click="setChartType('pie')" :class="chartType==='pie' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Pie</button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div id="eventChartContainer" style="height: 360px; width: 100%;"></div>
+            </div>
+
+            {{-- Batch grid --}}
+            <div class="bg-gray-50/80 border-t border-gray-100 p-4 sm:p-5" x-show="currentData.length > 0">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Registered Batches</h3>
+                    <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full" x-text="currentBatches + ' batches'"></span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2" id="eventBatchGrid"></div>
+            </div>
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- ===== VERIFY REGISTRATION SECTION ===== --}}
+@if(isset($activeViewEvents) && $activeViewEvents->where('category', 1)->count() > 0)
+<section class="py-12 sm:py-16 bg-gradient-to-b from-emerald-50/30 to-white">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8">
+            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Verify
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Verify Your Registration</h2>
+            <p class="text-gray-500 text-sm mt-1.5">Check your registration status, view token & download receipt</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-lg shadow-gray-200/50 border border-gray-100 overflow-hidden">
+            <div class="p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row items-center gap-6">
+                    {{-- Icon --}}
+                    <div class="flex-shrink-0">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    {{-- Content --}}
+                    <div class="flex-1 text-center sm:text-left">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Already Registered for an Event?</h3>
+                        <p class="text-gray-600 text-sm mb-4">Enter your phone number to verify your registration, view your unique token number, and download your receipt.</p>
+                        
+                        <div class="flex flex-wrap gap-2 justify-center sm:justify-start mb-4">
+                            @foreach($activeViewEvents->where('category', 1) as $eventItem)
+                            <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1 rounded-full text-xs font-semibold">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                {{ $eventItem->title }}
+                            </span>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Button --}}
+                    <div class="flex-shrink-0">
+                        <a href="{{ route('verify.registration') }}" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md shadow-blue-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            Verify Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Footer info --}}
+            <div class="bg-gray-50 border-t border-gray-100 px-6 py-4">
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-gray-500">
+                    <span class="inline-flex items-center gap-1">
+                        <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        Secure OTP Verification
+                    </span>
+                    <span class="inline-flex items-center gap-1">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        QR Code Token
+                    </span>
+                    <span class="inline-flex items-center gap-1">
+                        <svg class="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                        Download Receipt
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- ===== MEMBERSHIP FEE SECTION ===== --}}
 <section class="py-16 sm:py-20 bg-gradient-to-b from-gray-50 to-white relative">
     {{-- Subtle decorative --}}
     <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
@@ -400,7 +601,7 @@
                             <div class="relative">
                                 <p class="text-blue-200 text-sm font-semibold uppercase tracking-widest mb-2">Lifetime Membership</p>
                                 <div class="flex items-baseline justify-center gap-1">
-                                    <span class="text-5xl sm:text-6xl font-extrabold tracking-tight">৳100</span>
+                                    <span class="text-5xl sm:text-6xl font-extrabold tracking-tight">৳{{ $siteSettings['registration_amount'] ?? 100 }}</span>
                                     <span class="text-blue-300 text-lg font-medium">/one-time</span>
                                 </div>
                                 <p class="text-blue-300/80 text-sm mt-2">For all batches from 1962 to {{ date('Y') }}</p>
@@ -424,11 +625,11 @@
                                             <div class="text-xs text-gray-500">All batches (1962–{{ date('Y') }})</div>
                                         </td>
                                         <td class="text-center">
-                                            <span class="badge-green text-sm font-bold px-3 py-1">৳100</span>
+                                            <span class="badge-green text-sm font-bold px-3 py-1">৳{{ $siteSettings['registration_amount'] ?? 100 }}</span>
                                         </td>
                                         <td class="text-center">
                                             <div class="flex flex-wrap gap-1 justify-center">
-                                                <span class="badge-blue">ID Card</span>
+                                                <span class="badge-blue">{{ $siteSettings['registration_product'] ?? 'ID Card' }}</span>
                                                 <span class="badge-purple">Digital Profile</span>
                                                 <span class="badge-yellow">Events</span>
                                             </div>
@@ -440,7 +641,7 @@
                                             <div class="text-xs text-gray-500">Processing fee by payment provider</div>
                                         </td>
                                         <td class="text-center">
-                                            <span class="badge-yellow text-sm font-bold px-3 py-1">2.5%</span>
+                                            <span class="badge-yellow text-sm font-bold px-3 py-1">{{ $siteSettings['gateway_charge'] ?? 2.5 }}%</span>
                                         </td>
                                         <td class="text-center text-sm text-gray-500">Secure payment</td>
                                     </tr>
@@ -471,7 +672,11 @@
                                 <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                                 Fees are non-refundable and non-transferable
                             </p>
+                            @if($siteSettings['registration_enabled'] ?? true)
                             <a href="{{ route('data_entry') }}" class="btn-primary btn-sm">Register Now →</a>
+                            @else
+                            <span class="btn-secondary btn-sm cursor-not-allowed opacity-75">Registration Closed</span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -574,6 +779,85 @@
 
 @push('footer')
 <script>
+@if(isset($eventChartData) && count($eventChartData) > 0)
+function eventRegChart() {
+    var eventsData = @json($eventChartData);
+    return {
+        selectedEvent: 0,
+        chartType: 'column',
+        currentChart: null,
+        currentTitle: eventsData.length > 0 ? eventsData[0].title : '',
+        currentTotal: eventsData.length > 0 ? eventsData[0].total : 0,
+        currentBatches: eventsData.length > 0 ? eventsData[0].batches.length : 0,
+        topBatch: '—',
+        avgPerBatch: 0,
+        currentData: [],
+        init() {
+            this.selectEvent(0);
+            this.$watch('chartType', () => this.renderChart());
+        },
+        selectEvent(idx) {
+            this.selectedEvent = idx;
+            var ev = eventsData[idx];
+            if (!ev) return;
+            this.currentTitle = ev.title;
+            this.currentTotal = ev.total;
+            this.currentBatches = ev.batches.length;
+            this.currentData = ev.batches.map(function(b) { return { label: String(b.Batch), y: Number(b.total) }; });
+            // top batch
+            var top = ev.batches.reduce(function(a, b) { return Number(a.total) > Number(b.total) ? a : b; }, {total:0, Batch:'—'});
+            this.topBatch = top.Batch || '—';
+            this.avgPerBatch = ev.batches.length > 0 ? Math.round(ev.total / ev.batches.length) : 0;
+            this.renderChart();
+            this.renderBatchGrid(ev);
+        },
+        setChartType(t) { this.chartType = t; },
+        renderChart() {
+            if (this.currentChart) { this.currentChart.destroy(); }
+            var data = this.currentData;
+            var colors = ['#10b981','#14b8a6','#06b6d4','#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a78bfa','#34d399','#4ade80'];
+            var cfg = {
+                theme: 'light2',
+                backgroundColor: 'transparent',
+                animationEnabled: true,
+                animationDuration: 800,
+                title: { text: '' },
+                axisX: { labelFontFamily: 'Inter, sans-serif', labelFontSize: 11, labelFontColor: '#6b7280', gridThickness: 0, lineColor: '#e5e7eb', tickColor: '#e5e7eb', labelAngle: this.chartType === 'column' ? -45 : 0 },
+                axisY: { labelFontFamily: 'Inter, sans-serif', labelFontSize: 11, labelFontColor: '#6b7280', gridColor: '#f3f4f6', lineThickness: 0, tickLength: 0, title: '' },
+                toolTip: { cornerRadius: 8, fontFamily: 'Inter, sans-serif', fontSize: 13, borderThickness: 0, backgroundColor: '#1e293b', fontColor: '#ffffff' },
+                data: [{ type: this.chartType, color: '#10b981', dataPoints: data.map(function(d, i) { return { label: d.label, y: d.y, color: undefined }; }) }]
+            };
+            if (this.chartType === 'pie') {
+                cfg.data[0].dataPoints = data.map(function(d, i) { return { label: d.label, y: d.y, color: colors[i % colors.length] }; });
+                cfg.data[0].showInLegend = true; cfg.data[0].legendText = '{label}';
+                cfg.data[0].indexLabel = '{y}'; cfg.data[0].indexLabelFontFamily = 'Inter, sans-serif';
+                cfg.data[0].indexLabelFontSize = 11; cfg.data[0].indexLabelFontColor = '#4b5563';
+                cfg.legend = { fontFamily: 'Inter, sans-serif', fontSize: 12, fontColor: '#6b7280' };
+            }
+            if (this.chartType === 'column') { cfg.data[0].borderRadius = 4; }
+            if (this.chartType === 'line') { cfg.data[0].lineThickness = 3; cfg.data[0].markerSize = 6; cfg.data[0].markerColor = '#10b981'; }
+            this.currentChart = new CanvasJS.Chart('eventChartContainer', cfg);
+            this.currentChart.render();
+        },
+        renderBatchGrid(ev) {
+            var grid = document.getElementById('eventBatchGrid');
+            if (!grid) return;
+            var maxT = Math.max.apply(null, ev.batches.map(function(b){return b.total;})) || 1;
+            var html = '';
+            ev.batches.forEach(function(b) {
+                html += '<div class="group bg-white rounded-lg p-2.5 text-center border border-gray-100 hover:border-emerald-200 hover:shadow-sm transition-all cursor-default">';
+                html += '<div class="font-bold text-emerald-700 text-xs">' + b.Batch + '</div>';
+                html += '<div class="text-gray-500 text-[10px] mt-0.5">' + b.total + '</div>';
+                html += '<div class="mt-1.5 h-1 bg-gray-100 rounded-full overflow-hidden">';
+                html += '<div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width:' + Math.min(100, (b.total / maxT) * 100) + '%"></div>';
+                html += '</div></div>';
+            });
+            grid.innerHTML = html;
+        }
+    };
+}
+@endif
+
 function batchChart() {
     return {
         type: 'column',

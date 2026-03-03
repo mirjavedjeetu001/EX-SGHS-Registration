@@ -38,20 +38,6 @@
                     <dd class="text-sm text-gray-800 font-semibold text-green-700">{{ $event->registration_fee }}</dd>
                 </div>
                 <div class="py-3 flex gap-4">
-                    <dt class="w-40 text-sm font-medium text-gray-500 shrink-0">Size Name</dt>
-                    <dd class="text-sm text-gray-800">{{ $event->size_name }}</dd>
-                </div>
-                <div class="py-3 flex gap-4">
-                    <dt class="w-40 text-sm font-medium text-gray-500 shrink-0">Show Size</dt>
-                    <dd>
-                        @if ($event->is_view_on_size)
-                            <span class="badge-green">Yes</span>
-                        @else
-                            <span class="badge-red">No</span>
-                        @endif
-                    </dd>
-                </div>
-                <div class="py-3 flex gap-4">
                     <dt class="w-40 text-sm font-medium text-gray-500 shrink-0">Show on Web</dt>
                     <dd>
                         @if ($event->is_view_on_web)
@@ -93,11 +79,59 @@
         </div>
         <div class="card-body flex justify-center">
             @if ($event->image)
-                <img src="{{ asset('/storage/event/' . $event->image) }}" class="rounded-xl w-full object-cover" alt="{{ $event->title }}">
+                <img loading="lazy" src="{{ asset('storage/event/' . $event->image) }}" class="rounded-xl w-full object-cover" alt="{{ $event->title }}">
             @else
-                <img src="{{ asset('idcard/no-image.png') }}" class="rounded-xl w-full object-cover" alt="No Image">
+                <img loading="lazy" src="{{ asset('idcard/no-image.png') }}" class="rounded-xl w-full object-cover" alt="No Image">
             @endif
         </div>
     </div>
+
+    @if($event->fields->count() > 0)
+    <div class="card h-fit lg:col-span-3">
+        <div class="card-header">
+            <h2 class="text-lg font-semibold text-gray-800">Custom Registration Fields ({{ $event->fields->count() }})</h2>
+        </div>
+        <div class="card-body">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-2 px-3 text-gray-500 font-medium">#</th>
+                            <th class="text-left py-2 px-3 text-gray-500 font-medium">Label</th>
+                            <th class="text-left py-2 px-3 text-gray-500 font-medium">Type</th>
+                            <th class="text-left py-2 px-3 text-gray-500 font-medium">Options</th>
+                            <th class="text-left py-2 px-3 text-gray-500 font-medium">Required</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($event->fields as $i => $field)
+                        <tr class="border-b border-gray-100">
+                            <td class="py-2 px-3 text-gray-400">{{ $i + 1 }}</td>
+                            <td class="py-2 px-3 font-medium text-gray-800">{{ $field->label }}</td>
+                            <td class="py-2 px-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-100 text-indigo-700">{{ ucfirst($field->type) }}</span>
+                            </td>
+                            <td class="py-2 px-3 text-gray-600">
+                                @if($field->options)
+                                    {{ implode(', ', $field->options) }}
+                                @else
+                                    <span class="text-gray-400">—</span>
+                                @endif
+                            </td>
+                            <td class="py-2 px-3">
+                                @if($field->is_required)
+                                    <span class="badge-green">Yes</span>
+                                @else
+                                    <span class="text-gray-400">No</span>
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
 </div>
 @endsection

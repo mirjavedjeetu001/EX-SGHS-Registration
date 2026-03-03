@@ -38,10 +38,10 @@
                     <td>
                         <div class="flex items-center gap-2">
                             @if ($student->FilePath)
-                                <img src="{{ asset('Uploads/' . $student->FilePath) }}"
+                                <img loading="lazy" src="{{ asset('Uploads/' . $student->FilePath) }}"
                                     class="w-12 h-12 rounded-full object-cover" alt="">
                             @else
-                                <img src="{{ asset('idcard/no-image.png') }}"
+                                <img loading="lazy" src="{{ asset('idcard/no-image.png') }}"
                                     class="w-12 h-12 rounded-full object-cover" alt="">
                             @endif
                             <div>

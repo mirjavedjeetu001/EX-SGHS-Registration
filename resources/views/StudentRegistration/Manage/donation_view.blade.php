@@ -65,7 +65,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    @php $sl=1; @endphp
+                    @php $sl = $all_donation->firstItem(); @endphp
                     @foreach($all_donation as $donations)
                     <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-3 py-3 text-gray-500">{{ $sl++ }}</td>
@@ -81,6 +81,9 @@
                 </tbody>
             </table>
         </div>
+        <div class="mt-4 px-4">
+            {{ $all_donation->links() }}
+        </div>
     </div>
 </div>
 
@@ -95,7 +98,7 @@
 <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
 <script>
 $(document).ready(function(){
-    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print'],pageLength:25});
+    $('#dataTable').DataTable({dom:'Bfrtip',buttons:['copy','csv','excel','pdf','print'],paging:false,searching:false,info:false});
 });
 </script>
 @endpush

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Teacher;
+use App\Helpers\ImageCompressor;
 
 
 class TeacherController extends Controller
@@ -50,7 +51,7 @@ class TeacherController extends Controller
                 $file = $request->file('photo');
                 $extention = $file->getClientOriginalExtension();
                 $filename = $no.'.'.$extention;
-                $file->move('Uploads/teachers/', $filename);
+                ImageCompressor::compressAndMove($file, 'Uploads/teachers/', $filename);
                 $teacher->picture = $filename;
             }
         $teacher->save();

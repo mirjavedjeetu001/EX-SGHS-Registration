@@ -9,8 +9,12 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Models\Donation;
 use App\Models\Advertisement;
+use App\Models\IdCard;
+use App\Models\Setting;
+use App\Models\PaymentLog;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use App\Helpers\ImageCompressor;
 use Carbon\Carbon;
 
 class AdminController extends Controller
@@ -25,7 +29,20 @@ class AdminController extends Controller
     function dashboard_index(){
         $total_registration = students::where('status', '=', 1)->count();
         $todayRegCount = students::where('status', '=', 1)->whereDate('created_at', Carbon::today())->count();
-        return view('Admin.index', compact('total_registration', 'todayRegCount'));
+        
+        // Today's registrations data
+        $todayRegistrations = students::where('status', '=', 1)
+            ->whereDate('created_at', Carbon::today())
+            ->orderBy('created_at', 'DESC')
+            ->get();
+        
+        // Recent registrations (last 10)
+        $recentRegistrations = students::where('status', '=', 1)
+            ->orderBy('created_at', 'DESC')
+            ->limit(10)
+            ->get();
+        
+        return view('Admin.index', compact('total_registration', 'todayRegCount', 'todayRegistrations', 'recentRegistrations'));
     }
     
     //Registration report
@@ -36,16 +53,34 @@ class AdminController extends Controller
         if($search != ""){
             $query->where(function($q) use ($search) {
                 $q->where('Batch', 'LIKE', "%$search%")
-                  ->orWhere('BloodGroup', 'LIKE', "%$search%");
+                  ->orWhere('BloodGroup', 'LIKE', "%$search%")
+                  ->orWhere('FullName', 'LIKE', "%$search%")
+                  ->orWhere('PhoneNumber', 'LIKE', "%$search%")
+                  ->orWhere('Email', 'LIKE', "%$search%")
+                  ->orWhere('Profession', 'LIKE', "%$search%")
+                  ->orWhere('UserId', 'LIKE', "%$search%")
+                  ->orWhere('PresentAddress', 'LIKE', "%$search%")
+                  ->orWhere('ParmanentAddress', 'LIKE', "%$search%");
             });
         }
         
-        $all_registration_info = $query->orderBy('Batch', 'ASC')->get();
+        $all_registration_info = $query->orderBy('Batch', 'ASC')->paginate(50)->appends(['search' => $search]);
         $totalAmount = students::where('status', 1)->sum('Amount');
         $totalDonation = students::where('status', 1)->sum('AmountExt');
         $total = (int)$totalAmount + (int)$totalDonation;
+        $totalMembers = students::where('status', 1)->count();
         
-        return view('Admin.registration_report', compact('all_registration_info','totalAmount','totalDonation','total','search'));
+        // Check ID card status for each member
+        // All registrations before 2025 have ID cards generated
+        // Registrations from 2025 onwards are pending
+        $cutoffDate = '2025-01-01';
+        $idCardStatus = [];
+        foreach($all_registration_info as $member) {
+            $registrationDate = date('Y-m-d', strtotime($member->created_at));
+            $idCardStatus[$member->id] = $registrationDate < $cutoffDate ? 'generated' : 'pending';
+        }
+        
+        return view('Admin.registration_report', compact('all_registration_info','totalAmount','totalDonation','total','search','totalMembers','idCardStatus'));
     }
     //Student detail for making BR
     function student_detail(Request $request)
@@ -57,7 +92,7 @@ class AdminController extends Controller
             $query->where('br_status', 'LIKE', "%$search%");
         }
         
-        $all_students = $query->orderBy('Batch', 'ASC')->get();
+        $all_students = $query->orderBy('Batch', 'ASC')->paginate(50)->appends(['search' => $search]);
         
         return view('Admin.student_detail_for_br', compact('all_students', 'search'));
     }
@@ -138,11 +173,28 @@ class AdminController extends Controller
             $file = $request->file('FilePath');
             $extention = $file->getClientOriginalExtension();
             $filename = time().'.'.$extention;
-            $file->move('Uploads/', $filename);
+            ImageCompressor::compressAndMove($file, 'Uploads/', $filename);
             $single_registered_info->FilePath = $filename;
         }
         $single_registered_info->update();
         return redirect(route('registration_report'))->with('success', 'Student info Updated Successfully!');
+    }
+    
+    // Delete registered student (hard delete)
+    function registered_student_delete($id)
+    {
+        $student = students::findOrFail($id);
+        
+        // Delete the uploaded photo if exists
+        $destination = 'Uploads/' . $student->FilePath;
+        if(File::exists($destination) && $student->FilePath){
+            File::delete($destination);
+        }
+        
+        // Hard delete the record
+        $student->delete();
+        
+        return redirect(route('registration_report'))->with('success', 'Student record deleted successfully!');
     }
     
     // teachers info view
@@ -218,7 +270,7 @@ class AdminController extends Controller
     //Donation report view
     function donation_report(){
         $total_donation = Donation::where('payment_status', '=', 1)->sum('donation_amount');
-        $all_donation = Donation::where('payment_status', '=', 1)->get();
+        $all_donation = Donation::where('payment_status', '=', 1)->paginate(50);
         return view('Admin.donation.donation_report', compact('all_donation','total_donation'));
     }
 
@@ -255,7 +307,7 @@ class AdminController extends Controller
         if($request->hasFile('image')){
             $file = $request->file('image');
             $filename = time() . '_ad_' . $file->getClientOriginalName();
-            $file->move(public_path('Uploads/advertisements'), $filename);
+            ImageCompressor::compressAndMove($file, 'Uploads/advertisements/', $filename, 1200);
             $imagePath = 'advertisements/' . $filename;
         }
         
@@ -304,7 +356,7 @@ class AdminController extends Controller
             
             $file = $request->file('image');
             $filename = time() . '_ad_' . $file->getClientOriginalName();
-            $file->move(public_path('Uploads/advertisements'), $filename);
+            ImageCompressor::compressAndMove($file, 'Uploads/advertisements/', $filename, 1200);
             $advertisement->image_path = 'advertisements/' . $filename;
         }
         
@@ -339,5 +391,476 @@ class AdminController extends Controller
         $advertisement->is_active = !$advertisement->is_active;
         $advertisement->save();
         return back()->with('success', 'Advertisement status updated!');
+    }
+
+    // =====================
+    // Settings Management
+    // =====================
+    
+    /**
+     * Show settings page
+     */
+    function settings_index()
+    {
+        $settings = [
+            // Registration Settings
+            'registration_enabled' => Setting::get('registration_enabled', true),
+            'registration_amount' => Setting::get('registration_amount', 100),
+            'registration_product' => Setting::get('registration_product', 'ID Card'),
+            'gateway_charge' => Setting::get('gateway_charge', 2.5),
+            
+            // Payment Gateway Settings
+            'payment_enabled' => Setting::get('payment_enabled', true),
+            'payment_username' => Setting::get('payment_username', ''),
+            'payment_password' => Setting::get('payment_password', ''),
+            'payment_prefix' => Setting::get('payment_prefix', 'SHS'),
+            'payment_mode' => Setting::get('payment_mode', 'live'), // live or sandbox
+            
+            // SMS Gateway Settings
+            'sms_enabled' => Setting::get('sms_enabled', false),
+            'sms_provider' => Setting::get('sms_provider', 'bulksmsbd'),
+            'sms_api_key' => Setting::get('sms_api_key', ''),
+            'sms_sender_id' => Setting::get('sms_sender_id', ''),
+            'sms_on_registration' => Setting::get('sms_on_registration', false),
+            'sms_on_payment' => Setting::get('sms_on_payment', false),
+        ];
+        
+        return view('Admin.settings.index', compact('settings'));
+    }
+    
+    /**
+     * Update settings
+     */
+    function settings_update(Request $request)
+    {
+        $request->validate([
+            'registration_enabled' => 'required|in:0,1',
+            'registration_amount' => 'required|numeric|min:0',
+            'registration_product' => 'required|string|max:100',
+            'gateway_charge' => 'required|numeric|min:0|max:100',
+            'payment_enabled' => 'required|in:0,1',
+            'payment_username' => 'nullable|string|max:255',
+            'payment_password' => 'nullable|string|max:255',
+            'payment_prefix' => 'nullable|string|max:10',
+            'payment_mode' => 'required|in:live,sandbox',
+            'sms_enabled' => 'required|in:0,1',
+            'sms_provider' => 'nullable|string|max:50',
+            'sms_api_key' => 'nullable|string|max:500',
+            'sms_sender_id' => 'nullable|string|max:20',
+            'sms_on_registration' => 'nullable|in:0,1',
+            'sms_on_payment' => 'nullable|in:0,1',
+        ]);
+        
+        // Registration Settings
+        Setting::set('registration_enabled', $request->registration_enabled == '1', 'boolean', 'Enable or disable membership registration');
+        Setting::set('registration_amount', $request->registration_amount, 'integer', 'Membership registration fee amount in BDT');
+        Setting::set('registration_product', $request->registration_product, 'string', 'Product name for registration');
+        Setting::set('gateway_charge', $request->gateway_charge, 'float', 'Payment gateway charge percentage');
+        
+        // Payment Gateway Settings
+        Setting::set('payment_enabled', $request->payment_enabled == '1', 'boolean', 'Enable or disable payment gateway');
+        Setting::set('payment_username', $request->payment_username ?? '', 'string', 'ShurjoPay merchant username');
+        Setting::set('payment_password', $request->payment_password ?? '', 'string', 'ShurjoPay merchant password');
+        Setting::set('payment_prefix', $request->payment_prefix ?? 'SHS', 'string', 'ShurjoPay order prefix');
+        Setting::set('payment_mode', $request->payment_mode, 'string', 'Payment gateway mode (live/sandbox)');
+        
+        // SMS Gateway Settings
+        Setting::set('sms_enabled', $request->sms_enabled == '1', 'boolean', 'Enable or disable SMS gateway');
+        Setting::set('sms_provider', $request->sms_provider ?? 'bulksmsbd', 'string', 'SMS provider name');
+        Setting::set('sms_api_key', $request->sms_api_key ?? '', 'string', 'SMS API key');
+        Setting::set('sms_sender_id', $request->sms_sender_id ?? '', 'string', 'SMS sender ID');
+        Setting::set('sms_on_registration', ($request->sms_on_registration ?? '0') == '1', 'boolean', 'Send SMS on registration');
+        Setting::set('sms_on_payment', ($request->sms_on_payment ?? '0') == '1', 'boolean', 'Send SMS on payment success');
+        
+        return redirect()->route('admin.settings')->with('success', 'Settings updated successfully!');
+    }
+    
+    /**
+     * Toggle registration status via AJAX
+     */
+    function settings_toggle_registration(Request $request)
+    {
+        $currentStatus = Setting::get('registration_enabled', true);
+        Setting::set('registration_enabled', !$currentStatus, 'boolean', 'Enable or disable membership registration');
+        
+        return response()->json([
+            'success' => true,
+            'enabled' => !$currentStatus,
+            'message' => !$currentStatus ? 'Registration enabled' : 'Registration disabled'
+        ]);
+    }
+    
+    /**
+     * Show incomplete/failed registrations (payment not completed)
+     */
+    function incomplete_registrations(Request $request)
+    {
+        $search = $request['search'] ?? "";
+        $query = students::where('status', 0);
+        
+        if($search != ""){
+            $query->where(function($q) use ($search) {
+                $q->where('Batch', 'LIKE', "%$search%")
+                  ->orWhere('FullName', 'LIKE', "%$search%")
+                  ->orWhere('PhoneNumber', 'LIKE', "%$search%")
+                  ->orWhere('Email', 'LIKE', "%$search%");
+            });
+        }
+        
+        $incompleteRegistrations = $query->orderBy('created_at', 'DESC')->paginate(50)->appends(['search' => $search]);
+        $totalIncomplete = students::where('status', 0)->count();
+        $totalAmount = students::where('status', 0)->sum('Amount');
+        
+        // SMS settings for showing send option
+        $smsEnabled = Setting::get('sms_enabled', false);
+        $smsApiKey = Setting::get('sms_api_key', '');
+        $smsSenderId = Setting::get('sms_sender_id', '');
+        $smsProvider = Setting::get('sms_provider', 'bulksmsbd');
+        
+        return view('Admin.incomplete_registrations', compact(
+            'incompleteRegistrations', 
+            'totalIncomplete', 
+            'totalAmount', 
+            'search',
+            'smsEnabled',
+            'smsApiKey',
+            'smsSenderId',
+            'smsProvider'
+        ));
+    }
+    
+    /**
+     * Send SMS reminder to incomplete registration
+     */
+    function send_sms_reminder(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required|string',
+            'message' => 'required|string|max:500',
+        ]);
+        
+        $smsEnabled = Setting::get('sms_enabled', false);
+        $smsApiKey = Setting::get('sms_api_key', '');
+        $smsSenderId = Setting::get('sms_sender_id', '');
+        $smsProvider = Setting::get('sms_provider', 'bulksmsbd');
+        
+        if (!$smsEnabled || empty($smsApiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'SMS gateway is not configured. Please configure SMS settings first.'
+            ]);
+        }
+        
+        $phone = $request->phone;
+        $message = $request->message;
+        
+        // Send SMS based on provider
+        $result = $this->sendSms($phone, $message, $smsProvider, $smsApiKey, $smsSenderId);
+        
+        return response()->json($result);
+    }
+    
+    /**
+     * Send bulk SMS reminders to multiple incomplete registrations
+     */
+    function send_bulk_sms_reminder(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer',
+            'message' => 'required|string|max:500',
+        ]);
+        
+        $smsEnabled = Setting::get('sms_enabled', false);
+        $smsApiKey = Setting::get('sms_api_key', '');
+        $smsSenderId = Setting::get('sms_sender_id', '');
+        $smsProvider = Setting::get('sms_provider', 'bulksmsbd');
+        
+        if (!$smsEnabled || empty($smsApiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'SMS gateway is not configured. Please configure SMS settings first.'
+            ]);
+        }
+        
+        $ids = $request->ids;
+        $message = $request->message;
+        $students = students::whereIn('id', $ids)->where('status', 0)->get();
+        
+        $sent = 0;
+        $failed = 0;
+        
+        foreach ($students as $student) {
+            $result = $this->sendSms($student->PhoneNumber, $message, $smsProvider, $smsApiKey, $smsSenderId);
+            if ($result['success']) {
+                $sent++;
+            } else {
+                $failed++;
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => "SMS sent to {$sent} members. Failed: {$failed}",
+            'sent' => $sent,
+            'failed' => $failed
+        ]);
+    }
+    
+    /**
+     * Delete incomplete registration
+     */
+    function delete_incomplete($id)
+    {
+        $student = students::where('id', $id)->where('status', 0)->first();
+        
+        if (!$student) {
+            return redirect()->back()->with('error', 'Record not found or already completed.');
+        }
+        
+        // Delete photo if exists
+        if ($student->FilePath) {
+            $photoPath = 'Uploads/' . $student->FilePath;
+            if (File::exists($photoPath)) {
+                File::delete($photoPath);
+            }
+        }
+        
+        $student->delete();
+        
+        return redirect()->back()->with('success', 'Incomplete registration deleted successfully.');
+    }
+    
+    /**
+     * Send SMS using configured provider
+     */
+    private function sendSms($phone, $message, $provider, $apiKey, $senderId)
+    {
+        try {
+            // Format phone number (remove any non-digits and ensure it starts with 88 for BD)
+            $phone = preg_replace('/[^0-9]/', '', $phone);
+            if (strlen($phone) == 11 && substr($phone, 0, 2) == '01') {
+                $phone = '88' . $phone;
+            } elseif (strlen($phone) == 13 && substr($phone, 0, 2) != '88') {
+                $phone = '88' . substr($phone, 2);
+            }
+            
+            $response = null;
+            
+            switch ($provider) {
+                case 'bulksmsbd':
+                    // BulkSMS BD API
+                    $url = "https://bulksmsbd.net/api/smsapi";
+                    $data = [
+                        'api_key' => $apiKey,
+                        'senderid' => $senderId,
+                        'number' => $phone,
+                        'message' => $message,
+                        'type' => 'text'
+                    ];
+                    $response = $this->httpPost($url, $data);
+                    break;
+                    
+                case 'smsq':
+                    // SMSQ API
+                    $url = "https://api.smsq.global/api/v2/SendSMS";
+                    $data = [
+                        'SenderId' => $senderId,
+                        'ApiKey' => $apiKey,
+                        'MobileNumbers' => $phone,
+                        'Message' => $message,
+                        'Is_Unicode' => false,
+                        'Is_Flash' => false,
+                    ];
+                    $response = $this->httpPost($url, $data, true);
+                    break;
+                    
+                case 'greenweb':
+                    // GreenWeb BD API
+                    $url = "http://api.greenweb.com.bd/api.php";
+                    $data = [
+                        'token' => $apiKey,
+                        'to' => $phone,
+                        'message' => $message,
+                    ];
+                    $response = $this->httpPost($url, $data);
+                    break;
+                    
+                case 'elitbuzz':
+                    // Elitbuzz API
+                    $url = "https://msg.elitbuzz-bd.com/smsapi";
+                    $data = [
+                        'api_key' => $apiKey,
+                        'contacts' => $phone,
+                        'senderid' => $senderId,
+                        'msg' => $message,
+                        'type' => 'text'
+                    ];
+                    $response = $this->httpPost($url, $data);
+                    break;
+                    
+                case 'ssl':
+                    // SSL Wireless API
+                    $url = "https://sms.sslwireless.com/pushapi/dynamic/server.php";
+                    $data = [
+                        'user' => $senderId,
+                        'pass' => $apiKey,
+                        'msisdn' => $phone,
+                        'sms' => $message,
+                        'sid' => $senderId,
+                        'csmsid' => uniqid()
+                    ];
+                    $response = $this->httpPost($url, $data);
+                    break;
+                    
+                default:
+                    // Custom API - use POST with standard parameters
+                    return ['success' => false, 'message' => 'Unknown SMS provider'];
+            }
+            
+            return ['success' => true, 'message' => 'SMS sent successfully', 'response' => $response];
+            
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => 'Failed to send SMS: ' . $e->getMessage()];
+        }
+    }
+    
+    /**
+     * HTTP POST helper for SMS APIs
+     */
+    private function httpPost($url, $data, $json = false)
+    {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        
+        if ($json) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        } else {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+        }
+        
+        $response = curl_exec($ch);
+        curl_close($ch);
+        
+        return $response;
+    }
+    
+    /**
+     * Display payment logs
+     */
+    public function payment_logs(Request $request)
+    {
+        $query = PaymentLog::query()->orderBy('created_at', 'desc');
+        
+        // Filter by status
+        if ($request->filled('status')) {
+            $query->where('payment_status', $request->status);
+        }
+        
+        // Filter by payment type
+        if ($request->filled('type')) {
+            $query->where('payment_type', $request->type);
+        }
+        
+        // Filter by phone
+        if ($request->filled('phone')) {
+            $query->where('phone_number', 'like', '%' . $request->phone . '%');
+        }
+        
+        // Filter by date range
+        if ($request->filled('from_date')) {
+            $query->whereDate('created_at', '>=', $request->from_date);
+        }
+        if ($request->filled('to_date')) {
+            $query->whereDate('created_at', '<=', $request->to_date);
+        }
+        
+        // Get stats
+        $stats = [
+            'total' => PaymentLog::count(),
+            'success' => PaymentLog::where('payment_status', 'success')->count(),
+            'failed' => PaymentLog::where('payment_status', 'failed')->count(),
+            'total_amount' => PaymentLog::where('payment_status', 'success')->sum('amount'),
+        ];
+        
+        $logs = $query->paginate(50)->withQueryString();
+        
+        return view('Admin.payment_logs', compact('logs', 'stats'));
+    }
+    
+    /**
+     * Export payment logs to CSV
+     */
+    public function payment_logs_export(Request $request)
+    {
+        $query = PaymentLog::query()->orderBy('created_at', 'desc');
+        
+        // Apply same filters as view
+        if ($request->filled('status')) {
+            $query->where('payment_status', $request->status);
+        }
+        if ($request->filled('type')) {
+            $query->where('payment_type', $request->type);
+        }
+        if ($request->filled('phone')) {
+            $query->where('phone_number', 'like', '%' . $request->phone . '%');
+        }
+        if ($request->filled('from_date')) {
+            $query->whereDate('created_at', '>=', $request->from_date);
+        }
+        if ($request->filled('to_date')) {
+            $query->whereDate('created_at', '<=', $request->to_date);
+        }
+        
+        $logs = $query->get();
+        
+        $filename = 'payment_logs_' . date('Y-m-d_His') . '.csv';
+        
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"$filename\"",
+        ];
+        
+        $callback = function() use ($logs) {
+            $file = fopen('php://output', 'w');
+            
+            // Headers
+            fputcsv($file, [
+                'ID', 'Date', 'Order ID', 'Transaction ID', 'Name', 'Phone', 'Email', 
+                'Batch', 'Amount', 'Type', 'Status', 'SP Code', 'SP Message', 
+                'Bank Status', 'Card Type', 'Payment Method', 'IP Address'
+            ]);
+            
+            foreach ($logs as $log) {
+                fputcsv($file, [
+                    $log->id,
+                    $log->created_at->format('Y-m-d H:i:s'),
+                    $log->order_id,
+                    $log->transaction_id,
+                    $log->full_name,
+                    $log->phone_number,
+                    $log->email,
+                    $log->batch,
+                    $log->amount,
+                    $log->payment_type,
+                    $log->payment_status,
+                    $log->sp_code,
+                    $log->sp_message,
+                    $log->bank_status,
+                    $log->card_type,
+                    $log->payment_method,
+                    $log->ip_address,
+                ]);
+            }
+            
+            fclose($file);
+        };
+        
+        return response()->stream($callback, 200, $headers);
     }
 }

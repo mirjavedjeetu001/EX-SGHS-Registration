@@ -9,7 +9,7 @@
 <body class="min-h-screen bg-gradient-to-br from-indigo-900 via-indigo-800 to-blue-900 flex items-center justify-center px-4">
     <div class="text-center">
         <div class="flex justify-center mb-6">
-            <img width="150" height="150" class="rounded-lg shadow-2xl object-cover"
+            <img loading="lazy" width="150" height="150" class="rounded-lg shadow-2xl object-cover"
                  src="{{ asset('Uploads/Banner/1704208549.png') }}"
                  alt="EX-SGHS">
         </div>
@@ -19,7 +19,7 @@
             <p class="text-indigo-200 text-lg mb-6">Event Date: <span class="font-semibold text-white">17 February, 2023</span></p>
             <h2 class="text-xl font-semibold mb-3 text-indigo-200">REUNION-2023 COUNTDOWN</h2>
             <p id="demo" class="text-5xl font-black text-yellow-300 mb-8 tracking-wider"></p>
-            <img width="150" height="150" class="mx-auto rounded"
+            <img loading="lazy" width="150" height="150" class="mx-auto rounded"
                  src="{{ asset('Uploads/Banner/1704208549.png') }}"
                  alt="EX-SGHS Logo">
         </div>

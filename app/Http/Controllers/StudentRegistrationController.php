@@ -9,9 +9,15 @@ use App\Models\Donation;
 use App\Models\Event;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
+use App\Models\EventField;
+use App\Models\EventFieldValue;
+use App\Models\Setting;
+use App\Models\PaymentLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\File;
+use App\Helpers\ImageCompressor;
 use shurjopayv2\ShurjopayLaravelPackage8\Http\Controllers\ShurjopayController;
 
 class StudentRegistrationController extends Controller
@@ -40,14 +46,50 @@ class StudentRegistrationController extends Controller
 
     public function data_entry()
     {
-        return view('StudentRegistration.data_entry');
+        // Check if registration is enabled
+        $registrationEnabled = Setting::get('registration_enabled', true);
+        if (!$registrationEnabled) {
+            return redirect()->route('home')->with('fail', 'Membership registration is currently closed. Please check back later.');
+        }
+
+        // Get dynamic settings for the form
+        $siteSettings = [
+            'registration_amount' => Setting::get('registration_amount', 100),
+            'registration_product' => Setting::get('registration_product', 'ID Card'),
+        ];
+
+        return view('StudentRegistration.data_entry', compact('siteSettings'));
     }
 
     public function data_submit(Request $request)
     {
+        // Delete any incomplete registration (status=0) with the same phone number
+        // This allows users to retry if their previous payment failed
+        $existingIncomplete = students::where('PhoneNumber', $request->PhoneNumber)
+            ->where('status', 0)
+            ->first();
+        if ($existingIncomplete) {
+            // Delete old photo if exists
+            if ($existingIncomplete->FilePath) {
+                $oldPhoto = 'Uploads/' . $existingIncomplete->FilePath;
+                if (File::exists($oldPhoto)) {
+                    File::delete($oldPhoto);
+                }
+            }
+            $existingIncomplete->delete();
+        }
+
+        // Check if phone number already exists with completed registration (status=1)
+        $existingCompleted = students::where('PhoneNumber', $request->PhoneNumber)
+            ->where('status', 1)
+            ->first();
+        if ($existingCompleted) {
+            return redirect()->back()->withInput()->with('fail', 'This phone number is already registered with a completed membership!');
+        }
+
         $request->validate([
             'FilePath' => 'max:800',
-            'PhoneNumber' => 'required|min:11|unique:students',
+            'PhoneNumber' => 'required|min:11',
             'Batch' => 'required',
             'shift' => 'required',
             'FullName' => 'required',
@@ -87,7 +129,7 @@ class StudentRegistrationController extends Controller
             $file = $request->file('FilePath');
             $extention = $file->getClientOriginalExtension();
             $filename = $request->PhoneNumber . '.' . $extention;
-            $file->move('Uploads/', $filename);
+            ImageCompressor::compressAndMove($file, 'Uploads/', $filename);
             $students->FilePath = $filename;
         }
         $students->save();
@@ -308,7 +350,7 @@ class StudentRegistrationController extends Controller
                     File::delete($destinaiton);
                 }
                 $file = $request->file('FilePath');
-                $file->move('Uploads/', $fileName);
+                ImageCompressor::compressAndMove($file, 'Uploads/', $fileName);
                 $fd->FilePath = $fileName;
             }
 
@@ -322,7 +364,10 @@ class StudentRegistrationController extends Controller
             $fd->DoB = $input['DoB'];
             $fd->PresentAddress = $input['PresentAddress'];
             $fd->ParmanentAddress = $input['ParmanentAddress'];
-            $fd->FilePath = $fileName;
+            // Only update FilePath if a new file was uploaded
+            if ($fileName !== "") {
+                $fd->FilePath = $fileName;
+            }
             $fd->Amount = $fd->Amount;
             $fd->Notes =  $fd->Notes;
             $fd->AmountExt = $fd->AmountExt;
@@ -494,6 +539,57 @@ class StudentRegistrationController extends Controller
         $shurjopay_service = new ShurjopayController();
         $data = $shurjopay_service->verify($or_id);
         $data2 = json_decode($data);
+        
+        // Log the payment attempt immediately (before any processing)
+        $paymentType = $data2[0]->value2 ?? 'unknown';
+        $logData = [
+            'order_id' => $data2[0]->order_id ?? null,
+            'transaction_id' => $data2[0]->id ?? null,
+            'phone_number' => $phone,
+            'amount' => $data2[0]->amount ?? null,
+            'gateway_response' => $data,
+            'payment_status' => $data2[0]->sp_massage == "Success" ? 'success' : 'failed',
+            'payment_method' => $data2[0]->method ?? null,
+            'sp_code' => $data2[0]->sp_code ?? null,
+            'sp_message' => $data2[0]->sp_massage ?? null,
+            'bank_status' => $data2[0]->bank_status ?? null,
+            'card_type' => $data2[0]->card_type ?? null,
+            'payment_type' => strtolower($paymentType == 'Membership' ? 'membership' : ($paymentType == 'Event' ? 'event' : 'donation')),
+            'ip_address' => $request->ip(),
+        ];
+        
+        // Get student/customer info based on payment type
+        if ($paymentType == 'Membership') {
+            $tempStudent = students::where('id', '=', (int)$data2[0]->customer_order_id)->first();
+            if ($tempStudent) {
+                $logData['student_id'] = $tempStudent->id;
+                $logData['full_name'] = $tempStudent->FullName;
+                $logData['phone_number'] = $tempStudent->PhoneNumber;
+                $logData['email'] = $tempStudent->Email;
+                $logData['batch'] = $tempStudent->Batch;
+            }
+        } elseif ($paymentType == 'Event') {
+            $tempStudent = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
+            if ($tempStudent) {
+                $logData['student_id'] = $tempStudent->id;
+                $logData['full_name'] = $tempStudent->FullName;
+                $logData['phone_number'] = $tempStudent->PhoneNumber;
+                $logData['email'] = $tempStudent->Email;
+                $logData['batch'] = $tempStudent->Batch;
+            }
+        } else {
+            // Donation
+            $tempDonation = Donation::where('id', '=', (int)$data2[0]->customer_order_id)->first();
+            if ($tempDonation) {
+                $logData['full_name'] = $tempDonation->name;
+                $logData['phone_number'] = $tempDonation->phone;
+                $logData['email'] = $tempDonation->email;
+            }
+        }
+        
+        // Create payment log entry
+        PaymentLog::create($logData);
+        
         $donation = Donation::where('id', '=', (int)$data2[0]->customer_order_id)->first();
         if ($data2[0]->sp_massage == "Success") {
             if ($data2[0]->value2 == "Membership") {
@@ -595,12 +691,23 @@ class StudentRegistrationController extends Controller
                     });
                 }
             }
-            return view('success_page');
+            return view('success_page', ['type' => 'paid']);
         } elseif ($data2[0]->value2 != "Membership") {
             $donation->delete();
             return redirect(route('donation_form'))->with('fail', 'Payment Not Done Yeat! Please register again');
         } else {
-            //$student->delete();
+            // Delete incomplete membership registration on payment failure
+            $student = students::where('id', '=', (int)$data2[0]->customer_order_id)->first();
+            if ($student && $student->status == 0) {
+                // Delete photo if exists
+                if ($student->FilePath) {
+                    $photoPath = 'Uploads/' . $student->FilePath;
+                    if (File::exists($photoPath)) {
+                        File::delete($photoPath);
+                    }
+                }
+                $student->delete();
+            }
             return redirect(route('data_entry'))->with('fail', 'Payment Not Done Yeat! Please register again');
         }
     }
@@ -647,48 +754,37 @@ class StudentRegistrationController extends Controller
 
     public function showList()
     {
-        $users = students::where('status', '=', 1)->get();
-        $totalAmount = students::where('status', '=', 1)->sum('Amount');
-        $totalDonation = students::where('status', '=', 1)->sum('AmountExt');
-
+        $users = students::where('status', '=', 1)->paginate(50);
+        $stats = students::where('status', 1)->selectRaw('SUM(Amount) as totalAmount, SUM(AmountExt) as totalDonation')->first();
+        $totalAmount = $stats->totalAmount;
+        $totalDonation = $stats->totalDonation;
         $total = (int)$totalAmount + (int)$totalDonation;
-        //dd($total);
-        //dd($users);
         return view('StudentRegistration.list', compact('users', 'totalAmount', 'totalDonation', 'total'));
     }
 
     public function showSearchList(Request $request)
     {
-        //dd($request);
         $input = $request->all();
 
         if ($input['Batch'] == 'All') {
-            $users = students::where('status', '=', 1)->get();
-            $totalAmount = students::where('status', '=', 1)->sum('Amount');
-            $totalDonation = students::where('status', '=', 1)->sum('AmountExt');
-
-            $total = (int)$totalAmount + (int)$totalDonation;
-            return view('StudentRegistration.list', compact('users', 'totalAmount', 'totalDonation', 'total'));
+            $users = students::where('status', '=', 1)->paginate(50);
+            $stats = students::where('status', 1)->selectRaw('SUM(Amount) as totalAmount, SUM(AmountExt) as totalDonation')->first();
+        } else {
+            $users = students::where('Batch', '=', $input['Batch'])->where('status', '=', 1)->paginate(50)->appends(['Batch' => $input['Batch']]);
+            $stats = students::where('Batch', '=', $input['Batch'])->where('status', 1)->selectRaw('SUM(Amount) as totalAmount, SUM(AmountExt) as totalDonation')->first();
         }
-
-        $users = students::where('Batch', '=', $input['Batch'])->where('status', '=', 1)->get();
-        //dd($users);
-        $totalAmount = students::where('Batch', '=', $input['Batch'])->where('status', '=', 1)->sum('Amount');
-        $totalDonation = students::where('Batch', '=', $input['Batch'])->where('status', '=', 1)->sum('AmountExt');
-
+        $totalAmount = $stats->totalAmount;
+        $totalDonation = $stats->totalDonation;
         $total = (int)$totalAmount + (int)$totalDonation;
 
-        //dd($users);
         return view('StudentRegistration.list', compact('users', 'totalAmount', 'totalDonation', 'total'));
     }
 
     //BR Panel
     function br_panel()
     {
-        //   $type = 'User';
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
-        $all_students_for_br = students::all();
-        //   $profile_info = students::where('id', $id)->get();
+        $all_students_for_br = students::where('Batch', $loginginfo->Batch ?? '')->where('status', 1)->get();
         return view('StudentRegistration.br_panel', compact('all_students_for_br', 'loginginfo'));
     }
     //student info edit by br
@@ -725,7 +821,7 @@ class StudentRegistrationController extends Controller
             $file = $request->file('FilePath');
             $extention = $file->getClientOriginalExtension();
             $filename = time() . '.' . $extention;
-            $file->move('Uploads/', $filename);
+            ImageCompressor::compressAndMove($file, 'Uploads/', $filename);
             $single_student->FilePath = $filename;
         }
         $single_student->update();
@@ -758,8 +854,39 @@ class StudentRegistrationController extends Controller
     function user_dashboard()
     {
         $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
-        $donation_info = Donation::where('payment_status', '=', 1)->get();
-        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'donation_info'));
+        if (!$loggeduserinfo) {
+            session()->forget('Userlog');
+            return redirect(route('member_login'))->with('fail', 'Session expired. Please login again.');
+        }
+        $donation_info = Donation::where('payment_status', '=', 1)->where('phone', $loggeduserinfo->PhoneNumber)->get();
+        
+        // Find user's generated ID card
+        // Only pre-2025 registrations have ID cards generated
+        $idCardPath = null;
+        $cutoffDate = '2025-01-01';
+        $registrationDate = date('Y-m-d', strtotime($loggeduserinfo->created_at));
+        
+        if ($registrationDate < $cutoffDate) {
+            // Pre-2025 registration - search for ID card file
+            $idCardDir = public_path('idcard');
+            if (File::isDirectory($idCardDir)) {
+                $folders = File::directories($idCardDir);
+                foreach ($folders as $folder) {
+                    $folderName = basename($folder);
+                    // Check if folder matches user's batch
+                    if (preg_match('/^' . $loggeduserinfo->Batch . '_\d+$/', $folderName)) {
+                        $cardPath = $folder . '/' . $loggeduserinfo->UserId . '.jpg';
+                        if (File::exists($cardPath)) {
+                            $idCardPath = 'idcard/' . $folderName . '/' . $loggeduserinfo->UserId . '.jpg';
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        // For 2025+ registrations, $idCardPath remains null (pending)
+        
+        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'donation_info', 'idCardPath'));
     }
 
     //user session destroy
@@ -791,11 +918,19 @@ class StudentRegistrationController extends Controller
     function member_list(Request $request)
     {
         $search = $request['search'] ?? "";
+        $query = students::where('status', 1);
+        
         if ($search != "") {
-            $all_member = students::where('Batch', 'LIKE', "%$search%")->orwhere('BloodGroup', 'LIKE', "%$search%")->get();
-        } else {
-            $all_member = students::orderBy('Batch', 'ASC')->get();
+            $query->where(function($q) use ($search) {
+                $q->where('Batch', 'LIKE', "%$search%")
+                  ->orWhere('BloodGroup', 'LIKE', "%$search%")
+                  ->orWhere('FullName', 'LIKE', "%$search%")
+                  ->orWhere('PhoneNumber', 'LIKE', "%$search%")
+                  ->orWhere('Profession', 'LIKE', "%$search%");
+            });
         }
+        
+        $all_member = $query->orderBy('Batch', 'ASC')->paginate(30)->appends(['search' => $search]);
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
         $total_registration = students::where('status', '=', 1)->count();
 
@@ -806,7 +941,7 @@ class StudentRegistrationController extends Controller
     function batchmates()
     {
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
-        $all_batchmates = students::all();
+        $all_batchmates = students::where('Batch', $loginginfo->Batch ?? '')->where('status', 1)->get();
         return view('StudentRegistration.batchmates', compact('all_batchmates', 'loginginfo'));
     }
 
@@ -821,7 +956,21 @@ class StudentRegistrationController extends Controller
     function registration_copy()
     {
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
-        return view('StudentRegistration.registration_copy', compact('loginginfo'));
+        
+        // Find user's ID card if generated
+        $idCardPath = null;
+        if ($loginginfo && $loginginfo->UserId && $loginginfo->Batch) {
+            // Look for ID card in any folder for this user's batch
+            $idCardModel = \App\Models\IdCard::where('batch', $loginginfo->Batch)->orderBy('id', 'desc')->first();
+            if ($idCardModel) {
+                $possiblePath = 'idcard/' . $idCardModel->location . '/' . $loginginfo->UserId . '.jpg';
+                if (file_exists(public_path($possiblePath))) {
+                    $idCardPath = $possiblePath;
+                }
+            }
+        }
+        
+        return view('StudentRegistration.registration_copy', compact('loginginfo', 'idCardPath'));
     }
 
 
@@ -846,5 +995,168 @@ class StudentRegistrationController extends Controller
     {
         $loginginfo = students::where('id', '=', session('Userlog'))->first();
         return view('StudentRegistration.donation_form_profile', compact('loginginfo'));
+    }
+
+    // ---- Member Events ----
+    function member_events()
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo) {
+            session()->forget('Userlog');
+            return redirect(route('member_login'))->with('fail', 'Session expired. Please login again.');
+        }
+
+        // Only BR (1) and Admin (2) can access
+        if (!in_array($loggeduserinfo->br_status, [1, 2])) {
+            return redirect(route('user_dashboard'));
+        }
+
+        // Active events first
+        $events = Event::select('id', 'title', 'is_active')
+            ->orderByDesc('is_active')
+            ->orderByDesc('id')
+            ->get();
+
+        // Batches for filter
+        $batchs = students::select('Batch')
+            ->orderByDesc('Batch')
+            ->whereStatus(true)
+            ->groupBy('Batch')
+            ->get();
+
+        return view('StudentRegistration.member_events', compact('loggeduserinfo', 'events', 'batchs'));
+    }
+
+    function member_events_data(Request $request)
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo || !in_array($loggeduserinfo->br_status, [1, 2])) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $event_id = $request->get('event_id');
+        $batch = $request->get('batch');
+        $keyword = $request->get('keyword');
+
+        // BR can only see their own batch
+        if ($loggeduserinfo->br_status == 1) {
+            $batch = $loggeduserinfo->Batch;
+        }
+
+        $eventFields = collect();
+        if ($event_id) {
+            $eventFields = EventField::where('event_id', $event_id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        $registrations = DB::table('event_registrations as er')
+            ->select(['er.id', 'er.created_at', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
+            ->leftJoin('students as s', 's.id', '=', 'er.student_id')
+            ->when($keyword, function ($sql) use ($keyword) {
+                $sql->where(function ($q) use ($keyword) {
+                    $q->where('s.FullName', 'like', "%$keyword%")
+                        ->orWhere('s.PhoneNumber', '=', $keyword);
+                });
+            })
+            ->when($event_id, function ($sql) use ($event_id) {
+                $sql->where('er.event_id', '=', $event_id);
+            })
+            ->when($batch, function ($sql) use ($batch) {
+                $sql->where('s.Batch', '=', $batch);
+            })
+            ->orderBy('er.id', 'desc')
+            ->get();
+
+        // Attach custom field values
+        if ($event_id && $eventFields->isNotEmpty()) {
+            $regIds = $registrations->pluck('id')->toArray();
+            if (!empty($regIds)) {
+                $fieldValues = EventFieldValue::whereIn('event_registration_id', $regIds)
+                    ->get()
+                    ->groupBy('event_registration_id');
+                foreach ($registrations as $reg) {
+                    $fv = $fieldValues->get($reg->id, collect())->keyBy('event_field_id');
+                    $reg->field_values = [];
+                    foreach ($eventFields as $field) {
+                        $reg->field_values[$field->id] = $fv->has($field->id) ? $fv[$field->id]->value : null;
+                    }
+                }
+            }
+        }
+
+        return response()->json([
+            'total' => $registrations->count(),
+            'fields' => $eventFields->map(fn($f) => ['id' => $f->id, 'label' => $f->label, 'type' => $f->type]),
+            'data' => $registrations,
+            'event_id' => $event_id,
+            'is_admin' => $loggeduserinfo->br_status == 2,
+            'user_batch' => $loggeduserinfo->Batch,
+        ]);
+    }
+
+    function member_events_print(Request $request)
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo || !in_array($loggeduserinfo->br_status, [1, 2])) {
+            return redirect(route('user_dashboard'));
+        }
+
+        $event_id = $request->get('event_id');
+        $batch = $request->get('batch');
+        $keyword = $request->get('keyword');
+
+        if ($loggeduserinfo->br_status == 1) {
+            $batch = $loggeduserinfo->Batch;
+        }
+
+        $eventFields = collect();
+        if ($event_id) {
+            $eventFields = EventField::where('event_id', $event_id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        $registrations = DB::table('event_registrations as er')
+            ->select(['er.id', 'er.created_at', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
+            ->leftJoin('students as s', 's.id', '=', 'er.student_id')
+            ->when($keyword, function ($sql) use ($keyword) {
+                $sql->where(function ($q) use ($keyword) {
+                    $q->where('s.FullName', 'like', "%$keyword%")
+                        ->orWhere('s.PhoneNumber', '=', $keyword);
+                });
+            })
+            ->when($event_id, function ($sql) use ($event_id) {
+                $sql->where('er.event_id', '=', $event_id);
+            })
+            ->when($batch, function ($sql) use ($batch) {
+                $sql->where('s.Batch', '=', $batch);
+            })
+            ->orderBy('er.id', 'desc')
+            ->get();
+
+        if ($event_id && $eventFields->isNotEmpty()) {
+            $regIds = $registrations->pluck('id')->toArray();
+            if (!empty($regIds)) {
+                $fieldValues = EventFieldValue::whereIn('event_registration_id', $regIds)
+                    ->get()
+                    ->groupBy('event_registration_id');
+                foreach ($registrations as $reg) {
+                    $fv = $fieldValues->get($reg->id, collect())->keyBy('event_field_id');
+                    $reg->field_values = [];
+                    foreach ($eventFields as $field) {
+                        $reg->field_values[$field->id] = $fv->has($field->id) ? $fv[$field->id]->value : null;
+                    }
+                }
+            }
+        }
+
+        $eventTitle = $event_id ? Event::find($event_id)?->title : 'All Events';
+
+        return view('StudentRegistration.member_events_print', compact('registrations', 'eventFields', 'event_id', 'eventTitle', 'loggeduserinfo'));
     }
 }

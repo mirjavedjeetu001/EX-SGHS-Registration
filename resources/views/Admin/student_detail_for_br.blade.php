@@ -21,9 +21,9 @@
 {{-- Quick Stats --}}
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
     @php
-        $brCount = $all_students->where('br_status', 1)->count();
-        $adminCount = $all_students->where('br_status', 2)->count();
-        $memberCount = $all_students->where('br_status', 0)->count();
+        $brCount = \App\Models\students::where('status', 1)->where('br_status', 1)->count();
+        $adminCount = \App\Models\students::where('status', 1)->where('br_status', 2)->count();
+        $memberCount = \App\Models\students::where('status', 1)->where('br_status', 0)->count();
     @endphp
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
         <div class="flex items-center gap-3">
@@ -78,7 +78,7 @@
             <tbody>
                 @foreach($all_students as $key => $registration_info)
                 <tr>
-                    <td>{{ $key + 1 }}</td>
+                    <td>{{ $all_students->firstItem() + $key }}</td>
                     <td><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-semibold">{{ $registration_info->Batch }}</span></td>
                     <td class="font-medium text-gray-800">{{ $registration_info->FullName }}</td>
                     <td class="text-sm text-gray-600">{{ $registration_info->Email }}</td>
@@ -110,5 +110,9 @@
             </tbody>
         </table>
     </div>
+</div>
+
+<div class="mt-4">
+    {{ $all_students->links() }}
 </div>
 @endsection

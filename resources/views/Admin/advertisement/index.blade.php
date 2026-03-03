@@ -47,7 +47,7 @@
                     <tr class="hover:bg-gray-50/50 transition-colors">
                         <td class="px-6 py-4 text-sm text-gray-500">{{ $key + 1 }}</td>
                         <td class="px-6 py-4">
-                            <img src="{{ asset('Uploads/' . $ad->image_path) }}" 
+                            <img loading="lazy" src="{{ asset('Uploads/' . $ad->image_path) }}" 
                                  alt="{{ $ad->title }}" 
                                  class="w-24 h-14 object-cover rounded-lg border border-gray-200 shadow-sm"
                                  onerror="this.src='{{ asset('idcard/no-image.png') }}'">

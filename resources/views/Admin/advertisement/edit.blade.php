@@ -35,7 +35,7 @@
                     {{-- Current Image --}}
                     <div class="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
                         <p class="text-xs font-medium text-gray-500 mb-2">Current Image:</p>
-                        <img src="{{ asset('Uploads/' . $advertisement->image_path) }}" 
+                        <img loading="lazy" src="{{ asset('Uploads/' . $advertisement->image_path) }}" 
                              alt="{{ $advertisement->title }}" 
                              class="max-h-40 rounded-lg shadow-md"
                              onerror="this.src='{{ asset('idcard/no-image.png') }}'">

@@ -49,11 +49,11 @@
         {{-- Event hero image --}}
         <div class="relative h-72 sm:h-96 bg-gray-100 overflow-hidden">
             @if ($event->image)
-                <img class="w-full h-full object-cover"
-                     src="{{ asset('/storage/event/' . $event->image) }}"
+                <img loading="lazy" class="w-full h-full object-cover"
+                     src="{{ asset('storage/event/' . $event->image) }}"
                      alt="{{ $event->title }}" />
             @else
-                <img class="w-full h-full object-cover"
+                <img loading="lazy" class="w-full h-full object-cover"
                      src="{{ asset('event/events.jpg') }}"
                      alt="{{ $event->title }}" />
             @endif
@@ -84,7 +84,7 @@
                 @if ($event->is_active && $event->to_date->format('Y-m-d') !== now()->format('Y-m-d'))
                     <a href="{{ route('event.register', [$event->id]) }}" class="btn-primary inline-flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                        Join this Event
+                        {{ $event->category == 2 ? 'Submit' : 'Join this Event' }}
                     </a>
                 @else
                     <span class="badge-red px-4 py-1.5 text-sm">Registration Closed</span>
