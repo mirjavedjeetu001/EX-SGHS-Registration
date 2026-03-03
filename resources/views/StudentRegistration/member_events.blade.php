@@ -116,10 +116,6 @@
                 <p class="text-xs text-gray-500" id="totalCount">Select an event to view data</p>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('event.report.view') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 text-sm font-semibold rounded-lg hover:bg-indigo-100 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    Report
-                </a>
                 <button type="button" id="printBtn" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold rounded-lg hover:bg-amber-100 transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     Print
@@ -192,7 +188,13 @@ $(function() {
         th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Batch</th>';
         th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">ID</th>';
         if (!eventId) th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Event</th>';
+        if (eventId) th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Token</th>';
         th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Phone</th>';
+        if (eventId) {
+            th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Guest</th>';
+            th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Amount</th>';
+            th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Payment</th>';
+        }
         fields.forEach(function(f) {
             th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">' + esc(f.label) + '</th>';
         });
@@ -201,7 +203,7 @@ $(function() {
         $('#thead').html(th);
 
         if (data.length === 0) {
-            var cols = 6 + (!eventId ? 1 : 0) + fields.length;
+            var cols = 6 + (!eventId ? 1 : 0) + (eventId ? 4 : 0) + fields.length;
             $('#tbody').html('<tr><td colspan="' + cols + '" class="text-center py-12 text-gray-400 text-sm">No registrations found</td></tr>');
             return;
         }
@@ -214,7 +216,15 @@ $(function() {
             html += '<td class="px-4 py-3 border-b border-gray-50"><span class="inline-flex px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-indigo-600">' + esc(r.Batch) + '</span></td>';
             html += '<td class="px-4 py-3 text-xs text-gray-500 font-mono border-b border-gray-50">' + esc(r.UserId) + '</td>';
             if (!eventId) html += '<td class="px-4 py-3 text-sm text-indigo-600 font-medium border-b border-gray-50">' + esc(r.title) + '</td>';
+            if (eventId) html += '<td class="px-4 py-3 text-xs text-emerald-600 font-mono font-bold border-b border-gray-50">' + esc(r.token || '-') + '</td>';
             html += '<td class="px-4 py-3 text-sm text-gray-600 border-b border-gray-50">' + esc(r.PhoneNumber) + '</td>';
+            if (eventId) {
+                html += '<td class="px-4 py-3 text-sm text-gray-700 font-medium border-b border-gray-50">' + (r.guest_count || 0) + '</td>';
+                html += '<td class="px-4 py-3 text-sm text-gray-700 border-b border-gray-50">৳' + (r.total_amount || 0) + '</td>';
+                var payStatus = r.payment_status || 'pending';
+                var payClass = payStatus === 'paid' ? 'bg-green-50 text-green-600' : (payStatus === 'free' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600');
+                html += '<td class="px-4 py-3 border-b border-gray-50"><span class="inline-flex px-2 py-0.5 text-xs font-bold rounded-full ' + payClass + '">' + esc(payStatus.charAt(0).toUpperCase() + payStatus.slice(1)) + '</span></td>';
+            }
 
             fields.forEach(function(f) {
                 var val = (r.field_values && r.field_values[f.id] !== undefined && r.field_values[f.id] !== null) ? r.field_values[f.id] : '';

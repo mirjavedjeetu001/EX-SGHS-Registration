@@ -57,13 +57,114 @@
             @if(isset($type) && $type === 'paid')
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Payment Successful!</h1>
             <p class="text-teal-600 font-semibold">Your registration is confirmed</p>
+            @elseif(isset($type) && ($type === 'bulk_paid' || $type === 'bulk_free'))
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Bulk Registration Successful!</h1>
+            <p class="text-teal-600 font-semibold">{{ $success_count }} members registered</p>
             @else
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Registration Successful!</h1>
             <p class="text-teal-600 font-semibold">You're all set!</p>
             @endif
         </div>
 
-        @if(isset($registration) && isset($event) && isset($student) && $event->category == 1)
+        @if(isset($type) && ($type === 'bulk_paid' || $type === 'bulk_free'))
+        {{-- Bulk Registration Success --}}
+        <div class="fade-in-up delay-1">
+            <div class="ticket-bg ticket-pattern rounded-3xl shadow-2xl shadow-teal-300/30 overflow-hidden">
+                <div class="p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS Alumni</p>
+                            <h2 class="text-xl font-bold">Bulk Registration</h2>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1">
+                            <span class="text-sm font-semibold">{{ $type === 'bulk_paid' ? 'PAID' : 'FREE' }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-4">
+                        <h3 class="text-lg font-bold mb-1">{{ $event->title }}</h3>
+                        <div class="flex items-center text-teal-100 text-sm">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            {{ \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') }}
+                        </div>
+                    </div>
+
+                    {{-- Bulk Registration Info --}}
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Members Registered</p>
+                            <p class="font-semibold text-2xl">{{ $success_count }}</p>
+                        </div>
+                        @if(isset($total_amount) && $total_amount > 0)
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Total Amount</p>
+                            <p class="font-semibold text-2xl">৳{{ number_format($total_amount, 0) }}</p>
+                        </div>
+                        @endif
+                        <div class="col-span-2">
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Registered By</p>
+                            <p class="font-semibold">{{ $registered_by }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Dashed Separator with Holes --}}
+                <div class="relative">
+                    <div class="dashed-line mx-6"></div>
+                    <div class="absolute -left-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                    <div class="absolute -right-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                </div>
+
+                <div class="p-6 pt-4 bg-white/5">
+                    <div class="text-center">
+                        <svg class="w-12 h-12 text-teal-200 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                        <p class="text-teal-200 text-sm">SMS/Email sent to all registered members</p>
+                        <p class="text-white text-xs mt-1">Each member received their individual token</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Action Buttons for Bulk --}}
+        <div class="mt-6 space-y-3 fade-in-up delay-2">
+            <a href="{{ url('/events') }}" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold px-6 py-4 rounded-xl shadow-lg shadow-teal-200 transition-all duration-300 transform hover:scale-[1.02]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                Back to Events
+            </a>
+            <a href="{{ url('/Member-login') }}" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-4 rounded-xl border-2 border-gray-200 transition-all duration-300">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                </svg>
+                Go to Member Login
+            </a>
+        </div>
+
+        {{-- Info Box --}}
+        <div class="mt-6 bg-teal-50 border border-teal-200 rounded-xl p-4 fade-in-up delay-3">
+            <div class="flex gap-3">
+                <div class="flex-shrink-0">
+                    <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-teal-800 mb-1">Bulk Registration Complete</h4>
+                    <ul class="text-sm text-teal-700 space-y-1">
+                        <li>• Each member has received their individual token via SMS/Email</li>
+                        <li>• Members can verify their registration using their phone number</li>
+                        <li>• Duplicate registrations were automatically skipped</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        @elseif(isset($registration) && isset($event) && isset($student) && $event->category == 1)
         {{-- Token Receipt Card --}}
         <div id="token-receipt" class="fade-in-up delay-1">
             <div class="ticket-bg ticket-pattern rounded-3xl shadow-2xl shadow-teal-300/30 overflow-hidden">

@@ -129,16 +129,12 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                         <span class="whitespace-nowrap">Donate</span>
                     </a>
-                    <a href="{{ route('idcard.search') }}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 border border-white/25 hover:bg-white/15 hover:border-white/40 backdrop-blur-sm text-white font-medium py-2 px-3.5 rounded-xl transition-all duration-200 text-xs sm:text-sm">
-                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
-                        <span class="whitespace-nowrap">ID Card</span>
-                    </a>
                     {{-- Show ALL active events with is_view_on_web=true --}}
                     @if(isset($activeViewEvents) && $activeViewEvents->count() > 0)
                         @foreach($activeViewEvents as $activeEvent)
                         <a href="{{ route('event.register', [$activeEvent->id]) }}" class="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-2 px-3.5 rounded-xl shadow-md shadow-orange-600/25 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-xs sm:text-sm animate-pulse">
                             <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                            <span class="whitespace-nowrap">{{ Str::limit($activeEvent->title, 15) }}</span>
+                            <span class="whitespace-nowrap">{{ $activeEvent->title }}</span>
                         </a>
                         @endforeach
                     @endif

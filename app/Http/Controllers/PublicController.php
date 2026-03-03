@@ -39,7 +39,8 @@ class PublicController extends Controller
 
         //  dd($data);
         $events = Event::orderByDesc('sequence')->where('is_active', 1)->paginate(5)->onEachSide(1);
-        return view('event.index', compact('events'));
+        $activeViewEvents = Event::where('is_active', true)->where('is_view_on_web', true)->get();
+        return view('event.index', compact('events', 'activeViewEvents'));
     }
 
     public function event($id)
@@ -215,9 +216,82 @@ class PublicController extends Controller
             return redirect()->route('home');
         } else {
             $event = Event::whereIsViewOnWeb(true)->findOrFail($info[0]->value3);
-            $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
+            
+            // Check if this is a bulk registration
+            $isBulk = $info[0]->value1 === 'bulk';
 
             if ($info[0]->transaction_status == "Complete" || $info[0]->sp_massage == "Success") {
+                
+                if ($isBulk) {
+                    // Handle bulk payment
+                    $bulkData = session('bulk_registration');
+                    if (!$bulkData || $bulkData['event_id'] != $event->id) {
+                        return redirect()->route('events')->with(['success' => 'Bulk registration session expired. Please try again.']);
+                    }
+
+                    $members = $bulkData['members'];
+                    $registeredBy = $bulkData['registered_by'];
+                    $totalAmount = floatval($info[0]->amount);
+                    
+                    $successCount = 0;
+                    $registrations = [];
+                    $registeredByUser = students::find($registeredBy);
+
+                    foreach ($members as $memberData) {
+                        $student = students::find($memberData['id']);
+                        if (!$student) continue;
+
+                        // Check for duplicate
+                        $existing = EventRegistration::where('event_id', $event->id)
+                            ->where('student_id', $student->id)
+                            ->first();
+                        if ($existing) continue;
+
+                        $guestCount = intval($memberData['guest_count'] ?? 0);
+                        $memberAmount = $event->registration_fee + ($guestCount * ($event->guest_fee ?? 0));
+                        
+                        $registration = EventRegistration::create([
+                            'event_id' => $event->id,
+                            'student_id' => $student->id,
+                            'guest_count' => $guestCount,
+                            'total_amount' => $memberAmount,
+                            'payment_status' => 'paid',
+                            'created_by' => $registeredBy,
+                        ]);
+
+                        if ($registration) {
+                            $successCount++;
+                            $registrations[] = $registration;
+                            // Send SMS/Email
+                            $this->send_sms($student, $event, $registration);
+                        }
+                    }
+
+                    // Create single payment record for bulk
+                    EventPayment::create([
+                        'event_id' => $event->id,
+                        'student_id' => $registeredBy,
+                        'order_id' => $info[0]->order_id,
+                        'amount' => $info[0]->amount,
+                        'payment_status' => 'paid'
+                    ]);
+
+                    // Clear bulk session
+                    session()->forget('bulk_registration');
+
+                    return view('success_page', [
+                        'type' => 'bulk_paid',
+                        'event_title' => $event->title,
+                        'success_count' => $successCount,
+                        'total_amount' => $totalAmount,
+                        'registered_by' => $registeredByUser ? $registeredByUser->FullName : 'Unknown',
+                        'event' => $event,
+                    ]);
+                }
+                
+                // Single registration payment
+                $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
+                
                 // Get guest count from session
                 $guestCount = intval(session('guest_count', 0));
                 $totalAmount = floatval($info[0]->amount);
@@ -345,6 +419,245 @@ class PublicController extends Controller
         } catch (\Exception $e) {
             \Log::error('Failed to send token email: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Bulk Registration - Get Members for BR/Admin
+     */
+    public function bulkGetMembers(Request $request, $id)
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo || !in_array($loggeduserinfo->br_status, [1, 2])) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $event = Event::findOrFail($id);
+        $keyword = $request->get('keyword');
+        $batch = $request->get('batch');
+
+        // BR can only see their own batch
+        if ($loggeduserinfo->br_status == 1) {
+            $batch = $loggeduserinfo->Batch;
+        }
+
+        // Get already registered students for this event
+        $registeredIds = EventRegistration::where('event_id', $id)->pluck('student_id')->toArray();
+
+        // Get members
+        $members = students::where('Status', 1)
+            ->whereNotIn('id', $registeredIds)
+            ->when($batch, fn($q) => $q->where('Batch', $batch))
+            ->when($keyword, function ($q) use ($keyword) {
+                $q->where(function ($q2) use ($keyword) {
+                    $q2->where('FullName', 'like', "%$keyword%")
+                       ->orWhere('PhoneNumber', 'like', "%$keyword%")
+                       ->orWhere('UserId', 'like', "%$keyword%");
+                });
+            })
+            ->orderBy('Batch', 'desc')
+            ->orderBy('FullName', 'asc')
+            ->limit(100)
+            ->get(['id', 'FullName', 'Batch', 'UserId', 'PhoneNumber', 'FilePath']);
+
+        return response()->json([
+            'members' => $members,
+            'is_admin' => $loggeduserinfo->br_status == 2,
+            'user_batch' => $loggeduserinfo->Batch,
+        ]);
+    }
+
+    /**
+     * Bulk Payment for BR/Admin
+     */
+    public function bulkPayment(Request $request, $id)
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo || !in_array($loggeduserinfo->br_status, [1, 2])) {
+            return redirect()->back()->with(['success' => 'Unauthorized access']);
+        }
+
+        $event = Event::with('activeFields')->findOrFail($id);
+
+        // If payment is not required, redirect to free bulk registration
+        if (!$event->is_payment_required) {
+            return $this->bulkFreeRegister($request, $id);
+        }
+
+        $request->validate([
+            'members' => 'required|array|min:1',
+            'members.*.id' => 'required|integer',
+            'members.*.guest_count' => 'nullable|integer|min:0',
+            'total_amount' => 'required|numeric|min:1',
+        ]);
+
+        $members = $request->input('members');
+        
+        // Store bulk registration data in session
+        session([
+            'bulk_registration' => [
+                'event_id' => $id,
+                'members' => $members,
+                'registered_by' => $loggeduserinfo->id,
+                'total_amount' => $request->input('total_amount'),
+            ]
+        ]);
+
+        // Use the first member as the payer for payment gateway display
+        $firstMemberId = $members[0]['id'];
+        $payer = students::findOrFail($firstMemberId);
+
+        $info = array(
+            'currency' => "BDT",
+            'amount' => $request->input('total_amount'),
+            'order_id' => 'BULK-' . $loggeduserinfo->UserId . '-' . time(),
+            'discsount_amount' => 0,
+            'disc_percent' => 0,
+            'client_ip' => "reg.ex-students-sghs.org",
+            'customer_name' => $loggeduserinfo->FullName,
+            'customer_phone' => $loggeduserinfo->PhoneNumber,
+            'customer_email' => $loggeduserinfo->Email ?? 'bulk@ex-students-sghs.org',
+            'customer_address' => "Dhaka",
+            'customer_city' => "Dhaka",
+            'customer_state' => "Dhaka",
+            'customer_postcode' => "1212",
+            'customer_country' => "BD",
+            'value1' => 'bulk',
+            'value2' => 'Event',
+            'value3' => $id,
+            'value4' => 'Bulk registration by ' . $loggeduserinfo->FullName,
+        );
+        
+        $shurjopay_service = new ShurjopayController();
+        return $shurjopay_service->checkout($info);
+    }
+
+    /**
+     * Bulk Free Registration for BR/Admin
+     */
+    public function bulkFreeRegister(Request $request, $id)
+    {
+        $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loggeduserinfo || !in_array($loggeduserinfo->br_status, [1, 2])) {
+            return redirect()->back()->with(['success' => 'Unauthorized access']);
+        }
+
+        $event = Event::with('activeFields')->findOrFail($id);
+
+        $request->validate([
+            'members' => 'required|array|min:1',
+            'members.*.id' => 'required|integer',
+            'members.*.guest_count' => 'nullable|integer|min:0',
+        ]);
+
+        $members = $request->input('members');
+        $successCount = 0;
+        $failedCount = 0;
+        $failedNames = [];
+
+        foreach ($members as $memberData) {
+            $student = students::find($memberData['id']);
+            if (!$student) {
+                $failedCount++;
+                continue;
+            }
+
+            // Check for duplicate registration
+            $existing = EventRegistration::where('event_id', $event->id)
+                ->where('student_id', $student->id)
+                ->first();
+            if ($existing) {
+                $failedCount++;
+                $failedNames[] = $student->FullName . ' (already registered)';
+                continue;
+            }
+
+            $guestCount = intval($memberData['guest_count'] ?? 0);
+            
+            $registration = EventRegistration::create([
+                'event_id' => $event->id,
+                'student_id' => $student->id,
+                'guest_count' => $guestCount,
+                'total_amount' => 0,
+                'payment_status' => 'free',
+                'created_by' => $loggeduserinfo->id,
+            ]);
+
+            if ($registration) {
+                $successCount++;
+                // Send SMS/Email to each registered member
+                $this->send_sms($student, $event, $registration);
+            } else {
+                $failedCount++;
+                $failedNames[] = $student->FullName;
+            }
+        }
+
+        return view('success_page', [
+            'type' => 'bulk_free',
+            'event_title' => $event->title,
+            'success_count' => $successCount,
+            'failed_count' => $failedCount,
+            'failed_names' => $failedNames,
+            'registered_by' => $loggeduserinfo->FullName,
+            'event' => $event,
+        ]);
+    }
+
+    /**
+     * Process Bulk Payment Callback (called from verifyPayment)
+     */
+    public function processBulkPayment($event, $info, $loggeduserinfo)
+    {
+        $bulkData = session('bulk_registration');
+        if (!$bulkData || $bulkData['event_id'] != $event->id) {
+            return null;
+        }
+
+        $members = $bulkData['members'];
+        $registeredBy = $bulkData['registered_by'];
+        $totalAmount = floatval($info[0]->amount);
+        $amountPerMember = count($members) > 0 ? $totalAmount / count($members) : 0;
+        
+        $successCount = 0;
+        $registrations = [];
+
+        foreach ($members as $memberData) {
+            $student = students::find($memberData['id']);
+            if (!$student) continue;
+
+            // Check for duplicate
+            $existing = EventRegistration::where('event_id', $event->id)
+                ->where('student_id', $student->id)
+                ->first();
+            if ($existing) continue;
+
+            $guestCount = intval($memberData['guest_count'] ?? 0);
+            $memberAmount = $event->registration_fee + ($guestCount * ($event->guest_fee ?? 0));
+            
+            $registration = EventRegistration::create([
+                'event_id' => $event->id,
+                'student_id' => $student->id,
+                'guest_count' => $guestCount,
+                'total_amount' => $memberAmount,
+                'payment_status' => 'paid',
+                'created_by' => $registeredBy,
+            ]);
+
+            if ($registration) {
+                $successCount++;
+                $registrations[] = $registration;
+                // Send SMS/Email
+                $this->send_sms($student, $event, $registration);
+            }
+        }
+
+        // Clear bulk session
+        session()->forget('bulk_registration');
+
+        return [
+            'success_count' => $successCount,
+            'registrations' => $registrations,
+        ];
     }
 
     /**

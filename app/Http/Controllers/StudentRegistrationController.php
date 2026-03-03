@@ -1052,7 +1052,7 @@ class StudentRegistrationController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.created_at', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($keyword, function ($sql) use ($keyword) {
@@ -1158,5 +1158,29 @@ class StudentRegistrationController extends Controller
         $eventTitle = $event_id ? Event::find($event_id)?->title : 'All Events';
 
         return view('StudentRegistration.member_events_print', compact('registrations', 'eventFields', 'event_id', 'eventTitle', 'loggeduserinfo'));
+    }
+
+    // Bulk Event Registration for BR/Admin
+    function bulk_event_registration()
+    {
+        $loginginfo = students::where('id', '=', session('Userlog'))->first();
+        if (!$loginginfo) {
+            session()->forget('Userlog');
+            return redirect(route('member_login'))->with('fail', 'Session expired. Please login again.');
+        }
+
+        // Only BR (1) and Admin (2) can access
+        if (!in_array($loginginfo->br_status, [1, 2])) {
+            return redirect(route('user_dashboard'))->with('error', 'You do not have permission to access bulk registration.');
+        }
+
+        // Get active events
+        $events = Event::where('is_active', true)
+            ->where('is_view_on_web', true)
+            ->whereDate('to_date', '>=', now())
+            ->orderBy('title')
+            ->get();
+
+        return view('StudentRegistration.bulk_event_registration', compact('loginginfo', 'events'));
     }
 }

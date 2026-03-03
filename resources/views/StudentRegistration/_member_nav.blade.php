@@ -106,6 +106,17 @@ $navUser = isset($loggeduserinfo) ? $loggeduserinfo : (isset($loginginfo) ? $log
                 <span class="absolute bottom-0 left-3 right-3 h-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full hidden lg:block"></span>
                 @endif
             </a>
+
+            {{-- Bulk Registration (BR & Admin only) --}}
+            <a href="{{ route('bulk_event_registration') }}"
+               class="relative flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-all duration-300 group
+                      {{ request()->routeIs('bulk_event_registration') ? 'bg-pink-50 text-pink-700 shadow-sm shadow-pink-100' : 'text-pink-600 hover:text-pink-800 hover:bg-pink-50/70' }}">
+                <svg class="w-4 h-4 {{ request()->routeIs('bulk_event_registration') ? 'text-pink-500' : 'text-pink-400 group-hover:text-pink-500' }} transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Bulk Reg.
+                @if(request()->routeIs('bulk_event_registration'))
+                <span class="absolute bottom-0 left-3 right-3 h-0.5 bg-gradient-to-r from-pink-500 to-rose-500 rounded-full hidden lg:block"></span>
+                @endif
+            </a>
             @endif
 
             {{-- BR Panel (conditional) --}}

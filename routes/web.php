@@ -415,6 +415,9 @@ Route::group(['middleware' => ['AuthCheck']], function () {
     Route::get('/member-events/data', [StudentRegistrationController::class, 'member_events_data'])->name('member_events_data');
     Route::get('/member-events/print', [StudentRegistrationController::class, 'member_events_print'])->name('member_events_print');
 
+    // Bulk Event Registration — BR/Admin only
+    Route::get('/bulk-event-registration', [StudentRegistrationController::class, 'bulk_event_registration'])->name('bulk_event_registration');
+
     //Manage member info view
     Route::get('/manage-member', [ManageController::class, 'manage_member_view'])->name('manage_member_view');
     //Member status edit
@@ -484,6 +487,11 @@ Route::get('/events/register/{id}', [PublicController::class, 'register'])->name
 Route::post('/events/register/{id}', [PublicController::class, 'search'])->name('event.register');
 Route::post('/events/register/payment/{id}', [PublicController::class, 'payment'])->name('event.payment');
 Route::post('/events/register/free/{id}', [PublicController::class, 'freeRegister'])->name('event.free_register');
+
+// Bulk Registration for BR/Admin
+Route::get('/events/bulk/members/{id}', [PublicController::class, 'bulkGetMembers'])->name('event.bulk.members');
+Route::post('/events/bulk/payment/{id}', [PublicController::class, 'bulkPayment'])->name('event.bulk.payment');
+Route::post('/events/bulk/free/{id}', [PublicController::class, 'bulkFreeRegister'])->name('event.bulk.free');
 // Route::get('success-url', [PublicController::class, 'verifyPayment'])->name('event.verify.payment');
 
 // Verify Registration Portal
