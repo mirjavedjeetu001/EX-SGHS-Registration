@@ -42,7 +42,7 @@
             <div class="p-6 text-white">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS Alumni</p>
+                        <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS</p>
                         <h2 class="text-xl font-bold">Event Registration</h2>
                     </div>
                     <div class="bg-green-500/30 backdrop-blur-sm border border-green-400/50 rounded-full px-3 py-1">

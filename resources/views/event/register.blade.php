@@ -6,8 +6,13 @@
 @section('content')
 @php
     $now = now();
-    $eventStarted = $event->from_date <= $now;
-    $eventPassed = $event->to_date < $now;
+    // Combine date + time for accurate comparison
+    $fromDateTime = $event->from_date->format('Y-m-d') . ' ' . ($event->from_time ?? '00:00:00');
+    $toDateTime = $event->to_date->format('Y-m-d') . ' ' . ($event->to_time ?? '23:59:59');
+    $eventStart = \Carbon\Carbon::parse($fromDateTime);
+    $eventEnd = \Carbon\Carbon::parse($toDateTime);
+    $eventStarted = $eventStart <= $now;
+    $eventPassed = $eventEnd < $now;
 @endphp
 <div class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-emerald-50/30 py-8 sm:py-12">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -21,6 +26,37 @@
                 <div>
                     <p class="font-semibold text-green-800">Success!</p>
                     <p class="text-sm text-green-700">{{ Session::get('success') }}</p>
+                </div>
+            </div>
+        @endif
+
+        {{-- Already Registered Error --}}
+        @if (Session::has('error'))
+            <div class="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold text-amber-800 text-lg">Already Registered!</p>
+                        <p class="text-amber-700 mt-1">{{ Session::get('error') }}</p>
+                        @if(Session::has('existing_token'))
+                            <div class="mt-4 bg-white/80 rounded-xl p-4 border border-amber-200">
+                                <p class="text-sm text-gray-600 mb-2">Your existing registration token:</p>
+                                <p class="text-3xl font-extrabold text-indigo-600 tracking-wider font-mono">{{ Session::get('existing_token') }}</p>
+                            </div>
+                            <div class="mt-4 flex flex-wrap gap-3">
+                                <a href="{{ route('verify.registration') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                    View & Download Token
+                                </a>
+                                <a href="{{ route('events') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl text-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                                    Back to Events
+                                </a>
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </div>
         @endif
@@ -73,7 +109,7 @@
             
             <div class="bg-gray-50 rounded-xl p-4">
                 <p class="text-sm text-gray-500">
-                    <strong>Event Start Date:</strong> {{ $event->from_date->format('d M Y, h:i A') }}
+                    <strong>Event Start:</strong> {{ $event->from_date->format('d M Y') }}@if($event->from_time), {{ \Carbon\Carbon::parse($event->from_time)->format('h:i A') }}@endif
                 </p>
             </div>
             
@@ -86,7 +122,7 @@
         @push('footer')
         <script>
             function updateStartCountdown() {
-                const startDate = new Date('{{ $event->from_date->toIso8601String() }}');
+                const startDate = new Date('{{ $eventStart->toIso8601String() }}');
                 const now = new Date();
                 const diff = startDate - now;
                 

@@ -326,8 +326,8 @@
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" id="downloadTokensBtn" class="hidden inline-flex items-center gap-1.5 px-4 py-2 bg-teal-50 border border-teal-200 text-teal-700 text-sm font-semibold rounded-lg hover:bg-teal-100 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                    Download All Tokens
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                    Print Token Cards
                 </button>
                 <button type="button" id="printBtn" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold rounded-lg hover:bg-amber-100 transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -675,32 +675,21 @@ $(function() {
 
     // ---- Download All Tokens ----
     $('#downloadTokensBtn').on('click', function() {
-        if (!currentReportData || currentReportData.length === 0) return;
+        var eventId = $('#event_id').val();
+        if (!eventId) {
+            alert('Please select an event first');
+            return;
+        }
         
-        var eventTitle = currentReportData[0].title || 'Event';
-        var csvContent = "Token,Name,Batch,Phone,Guests,Amount,Date\n";
+        var params = {
+            event_id: eventId,
+            batch: $('#batch').val(),
+            keyword: $('#keyword').val(),
+            from_date: $('#from_date').val(),
+            to_date: $('#to_date').val()
+        };
         
-        currentReportData.forEach(function(reg) {
-            var token = reg.token || '';
-            var name = (reg.FullName || '').replace(/,/g, ' ');
-            var batch = reg.Batch || '';
-            var phone = reg.PhoneNumber || '';
-            var guests = reg.guest_count || 0;
-            var amount = reg.total_amount || 0;
-            var date = reg.created_at ? reg.created_at.split('T')[0] : '';
-            
-            csvContent += token + ',' + name + ',' + batch + ',' + phone + ',' + guests + ',' + amount + ',' + date + "\n";
-        });
-        
-        var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        var link = document.createElement("a");
-        var url = URL.createObjectURL(blob);
-        link.setAttribute("href", url);
-        link.setAttribute("download", "tokens-" + eventTitle.replace(/[^a-z0-9]/gi, '-').toLowerCase() + ".csv");
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        window.open("{{ route('event.report.print-tokens') }}?" + $.param(params), '_blank');
     });
 
     // ---- Reset ----

@@ -72,6 +72,17 @@ class PublicController extends Controller
             $request->session()->forget('student_id');
             return redirect()->back()->with(['success' => 'please complete your membership registration']);
         }
+        
+        // Check if student is already registered for this event
+        $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
+        if ($existingReg) {
+            return redirect()->back()->with([
+                'error' => 'You have already registered for this event!',
+                'existing_token' => $existingReg->token,
+                'existing_registration' => $existingReg
+            ]);
+        }
+        
         session([
             'event_id' => $id,
             'student_id' => $student->id,
@@ -121,6 +132,12 @@ class PublicController extends Controller
         $student = students::whereStatus(true)->whereId($request->post('student_id'))->first();
         if (!$student) {
             return redirect()->back()->with(['success' => 'Student not found! please register as a student']);
+        }
+
+        // Check for duplicate registration BEFORE payment
+        $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
+        if ($existingReg) {
+            return redirect()->back()->with(['error' => 'You have already registered for this event! Token: ' . ($existingReg->token ?? 'N/A')]);
         }
 
         $info = array(
@@ -292,6 +309,20 @@ class PublicController extends Controller
                 // Single registration payment
                 $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
                 
+                // Check for duplicate registration AFTER payment (safety check)
+                $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
+                if ($existingReg) {
+                    // Already registered, just show success with existing token
+                    return view('success_page', [
+                        'type' => 'already_registered', 
+                        'event_title' => $event->title,
+                        'registration' => $existingReg,
+                        'student' => $student,
+                        'event' => $event,
+                        'message' => 'You were already registered for this event!'
+                    ]);
+                }
+                
                 // Get guest count from session
                 $guestCount = intval(session('guest_count', 0));
                 $totalAmount = floatval($info[0]->amount);
@@ -407,7 +438,7 @@ class PublicController extends Controller
             }
             $emailContent .= "\nPlease bring this token or show the QR code at the event venue.\n";
             $emailContent .= "You can verify your registration anytime at: {$verifyUrl}\n\n";
-            $emailContent .= "Best regards,\nEX-SGHS Alumni Association";
+            $emailContent .= "Best regards,\nEX-SGHS";
             
             \Mail::raw($emailContent, function($message) use ($student, $event) {
                 $message->to($student->Email, $student->FullName)
@@ -791,7 +822,7 @@ class PublicController extends Controller
             'student' => [
                 'name' => $student->FullName,
                 'phone' => $student->PhoneNumber,
-                'batch' => $student->SSCYear ?? 'N/A',
+                'batch' => $student->Batch ?? 'N/A',
             ],
             'registrations' => $registrations->map(function($reg) {
                 return [
@@ -802,7 +833,7 @@ class PublicController extends Controller
                     'event_place' => $reg->event->place ?? null,
                     'guest_count' => $reg->guest_count ?? 0,
                     'total_amount' => $reg->total_amount ?? 0,
-                    'payment_status' => $reg->payment_status ?? 'N/A',
+                    'payment_status' => ucfirst($reg->payment_status ?? 'N/A'),
                     'registered_at' => $reg->created_at->format('d M Y'),
                     'token_downloaded' => !empty($reg->token_downloaded_at),
                 ];
@@ -897,7 +928,7 @@ class PublicController extends Controller
     private function sendOtpEmail($email, $name, $otp)
     {
         try {
-            \Mail::raw("Dear {$name},\n\nYour verification code is: {$otp}\n\nThis code is valid for 5 minutes.\n\nBest regards,\nEX-SGHS Alumni Association", function($message) use ($email, $name) {
+            \Mail::raw("Dear {$name},\n\nYour verification code is: {$otp}\n\nThis code is valid for 5 minutes.\n\nBest regards,\nEX-SGHS", function($message) use ($email, $name) {
                 $message->to($email, $name)
                     ->subject('Verification Code - EX-SGHS');
             });

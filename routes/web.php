@@ -515,6 +515,7 @@ Route::get('/admin/events/report/fields/{eventId}', [EventController::class, 're
 Route::get('/admin/events/report/data', [EventController::class, 'reportData'])->name('event.report.data');
 Route::get('/admin/events/report/result', [EventController::class, 'result'])->name('event.report.result');
 Route::get('/admin/events/report/print', [EventController::class, 'print'])->name('event.report.print');
+Route::get('/admin/events/report/print-tokens', [EventController::class, 'printTokens'])->name('event.report.print-tokens');
 
 // Registration management (edit/delete from admin)
 Route::get('/admin/events/registration/{id}/edit', [EventController::class, 'editRegistration'])->name('event.registration.edit');

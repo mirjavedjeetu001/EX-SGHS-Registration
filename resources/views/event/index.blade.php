@@ -122,7 +122,7 @@
                     <div class="flex items-center gap-2 mb-3">
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100 rounded-full px-3 py-1">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                            {{ $event->to_date->format('d F, Y') }}
+                            {{ $event->from_date->format('d M, Y') }}@if($event->from_time), {{ \Carbon\Carbon::parse($event->from_time)->format('h:i A') }}@endif
                         </span>
                         @if ($event->is_active)
                             <span class="badge-green">Active</span>
@@ -134,8 +134,13 @@
                     {{-- Countdown Timer --}}
                     @php
                         $now = now();
-                        $eventStarted = $event->from_date <= $now;
-                        $eventPassed = $event->to_date < $now;
+                        // Combine date + time for accurate comparison
+                        $fromDateTime = $event->from_date->format('Y-m-d') . ' ' . ($event->from_time ?? '00:00:00');
+                        $toDateTime = $event->to_date->format('Y-m-d') . ' ' . ($event->to_time ?? '23:59:59');
+                        $eventStart = \Carbon\Carbon::parse($fromDateTime);
+                        $eventEnd = \Carbon\Carbon::parse($toDateTime);
+                        $eventStarted = $eventStart <= $now;
+                        $eventPassed = $eventEnd < $now;
                     @endphp
                     
                     @if (!$eventStarted)
@@ -143,14 +148,14 @@
                     <div class="flex items-center gap-2 text-sm text-blue-600 font-medium mb-3">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="text-xs">Starts in:</span>
-                        <span class="event-countdown-counter" data-date="{{ $event->from_date->format('Y/m/d H:i:s') }}"></span>
+                        <span class="event-countdown-counter" data-date="{{ $eventStart->format('Y/m/d H:i:s') }}"></span>
                     </div>
                     @elseif ($event->is_active && !$eventPassed)
                     {{-- Event is ongoing - show countdown to end --}}
                     <div class="flex items-center gap-2 text-sm text-orange-600 font-medium mb-3">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span class="text-xs">Registration ends in:</span>
-                        <span class="event-countdown-counter" data-date="{{ $event->to_date->format('Y/m/d H:i:s') }}"></span>
+                        <span class="event-countdown-counter" data-date="{{ $eventEnd->format('Y/m/d H:i:s') }}"></span>
                     </div>
                     @endif
 
@@ -174,7 +179,7 @@
                     @elseif (!$eventStarted)
                         <span class="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
                             <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            Registration opens soon
+                            Opens {{ $event->from_time ? \Carbon\Carbon::parse($event->from_time)->format('h:i A') : 'soon' }}
                         </span>
                     @endif
                 </div>

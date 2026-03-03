@@ -587,8 +587,12 @@ class StudentRegistrationController extends Controller
             }
         }
         
-        // Create payment log entry
-        PaymentLog::create($logData);
+        // Create payment log entry (wrapped in try-catch to not break payment flow if logging fails)
+        try {
+            PaymentLog::create($logData);
+        } catch (\Exception $e) {
+            \Log::warning('PaymentLog failed: ' . $e->getMessage());
+        }
         
         $donation = Donation::where('id', '=', (int)$data2[0]->customer_order_id)->first();
         if ($data2[0]->sp_massage == "Success") {
@@ -1182,6 +1186,12 @@ class StudentRegistrationController extends Controller
             ->orderBy('title')
             ->get();
 
-        return view('StudentRegistration.bulk_event_registration', compact('loginginfo', 'events'));
+        // Get batchmates - always show user's own batch members
+        $batchmates = students::where('Status', 1)
+            ->where('Batch', $loginginfo->Batch)
+            ->orderBy('FullName')
+            ->get(['id', 'FullName', 'Batch', 'UserId', 'PhoneNumber', 'FilePath']);
+
+        return view('StudentRegistration.bulk_event_registration', compact('loginginfo', 'events', 'batchmates'));
     }
 }

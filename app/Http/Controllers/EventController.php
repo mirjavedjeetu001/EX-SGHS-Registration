@@ -57,7 +57,9 @@ class EventController extends Controller
             'category' => 'required|numeric|in:1,2',
             'place' => 'required|string|min:2|max:200',
             'from_date' => 'required|date|min:2|max:50',
+            'from_time' => 'nullable|date_format:H:i',
             'to_date' => 'required|date|min:2|max:50|after_or_equal:from_date',
+            'to_time' => 'nullable|date_format:H:i',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|min:4|max:4024',
             'description' => 'required|string|min:10',
             'registration_fee' => 'nullable|numeric|min:0',
@@ -132,7 +134,9 @@ class EventController extends Controller
             'category' => 'required|numeric|in:1,2',
             'place' => 'required|string|min:2|max:200',
             'from_date' => 'required|date|min:2|max:50',
+            'from_time' => 'nullable|date_format:H:i',
             'to_date' => 'required|date|min:2|max:50|after_or_equal:from_date',
+            'to_time' => 'nullable|date_format:H:i',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|min:4|max:4024',
             'description' => 'required|string|min:10',
             'registration_fee' => 'nullable|numeric|min:0',
@@ -617,5 +621,58 @@ class EventController extends Controller
         });
 
         return response()->json(['success' => 'Registration deleted successfully.']);
+    }
+
+    /**
+     * Print tokens in card format (2 per row for A4)
+     */
+    public function printTokens(Request $request)
+    {
+        $request->validate([
+            'event_id' => 'required|numeric|min:1',
+            'batch' => 'nullable|numeric|digits:4',
+            'from_date' => 'nullable|date|size:10',
+            'to_date' => 'nullable|date|size:10',
+            'keyword' => 'nullable|string|min:2',
+        ]);
+
+        $event_id = $request->get('event_id');
+        $batch = $request->get('batch');
+        $start = $request->get('from_date');
+        $end = $request->get('to_date');
+        $query = $request->get('keyword');
+
+        $event = Event::findOrFail($event_id);
+
+        $registrations = DB::table('event_registrations as er')
+            ->select([
+                'er.id', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'er.created_at',
+                'e.title', 'e.place', 'e.from_date as event_date', 'e.registration_fee',
+                's.FullName', 's.Batch', 's.PhoneNumber'
+            ])
+            ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
+            ->leftJoin('students as s', 's.id', '=', 'er.student_id')
+            ->where('er.event_id', '=', $event_id)
+            ->when($query, function ($sql) use ($query) {
+                $sql->where(function ($q) use ($query) {
+                    $q->where('s.FullName', 'like', "%$query%")
+                        ->orWhere('s.Batch', '=', $query)
+                        ->orWhere('s.PhoneNumber', '=', $query);
+                });
+            })
+            ->when($batch, function ($sql) use ($batch) {
+                $sql->where('s.Batch', '=', $batch);
+            })
+            ->when($start && $end, function ($sql) use ($start, $end) {
+                if ($start < $end) {
+                    $sql->whereBetween(DB::raw('DATE(er.created_at)'), [$start, $end]);
+                } else {
+                    $sql->whereDate('er.created_at', '=', $start);
+                }
+            })
+            ->orderBy('er.id', 'asc')
+            ->get();
+
+        return view('Admin.event.report.print_tokens', compact('registrations', 'event'));
     }
 }

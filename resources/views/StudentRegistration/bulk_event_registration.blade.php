@@ -1,434 +1,426 @@
 @extends('Home.app')
 @section('title') Bulk Event Registration @endsection
 @section('content')
-@push('header')
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-<style>
-    .member-checkbox:checked ~ .member-card { @apply ring-2 ring-indigo-500 bg-indigo-50; }
-</style>
-@endpush
 
 @include('StudentRegistration._member_nav')
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     {{-- Header --}}
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-200">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    <div class="mb-6">
+        <h1 class="text-xl font-bold text-gray-900 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             </div>
-            Bulk Event Registration
+            Bulk Registration — Batch {{ $loginginfo->Batch }}
         </h1>
-        <p class="text-gray-500 mt-2">Register multiple {{ $loginginfo->br_status == 2 ? 'members' : 'batchmates' }} for an event at once</p>
+        <p class="text-gray-500 text-sm mt-1">Register your batchmates for events ({{ $batchmates->count() }} members)</p>
     </div>
 
     @if (Session::has('success'))
-    <div class="mb-6 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-2xl p-4 flex items-start gap-3">
-        <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-        </div>
-        <div>
-            <p class="font-semibold text-green-800">Success!</p>
-            <p class="text-sm text-green-700">{{ Session::get('success') }}</p>
-        </div>
+    <div class="mb-4 bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-2">
+        <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <span class="text-sm text-green-700">{{ Session::get('success') }}</span>
     </div>
     @endif
 
-    @if (Session::has('error'))
-    <div class="mb-6 bg-gradient-to-r from-red-50 to-rose-50 border border-red-200 rounded-2xl p-4 flex items-start gap-3">
-        <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </div>
-        <div>
-            <p class="font-semibold text-red-800">Error!</p>
-            <p class="text-sm text-red-700">{{ Session::get('error') }}</p>
-        </div>
+    @if($events->count() == 0)
+    <div class="bg-white rounded-xl shadow-sm border p-8 text-center">
+        <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <p class="text-gray-500">No active events available for bulk registration</p>
+        <a href="{{ route('events') }}" class="inline-block mt-4 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg">View All Events</a>
     </div>
+    @else
+
+    <form id="bulk-form" method="POST" action="">
+        @csrf
+        
+        {{-- Step 1: Select Event --}}
+        <div class="bg-white rounded-xl shadow-sm border mb-4">
+            <div class="px-4 py-3 border-b bg-indigo-50 rounded-t-xl">
+                <h2 class="font-semibold text-gray-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+                    Select Event
+                </h2>
+            </div>
+            <div class="p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    @foreach($events as $event)
+                    <label class="cursor-pointer">
+                        <input type="radio" name="event_id" value="{{ $event->id }}" 
+                               class="peer sr-only event-select"
+                               data-fee="{{ $event->registration_fee }}"
+                               data-payment="{{ $event->is_payment_required ? '1' : '0' }}"
+                               data-guest="{{ $event->guest_enabled ? '1' : '0' }}"
+                               data-guest-fee="{{ $event->guest_fee ?? 0 }}"
+                               required>
+                        <div class="p-3 rounded-lg border-2 border-gray-200 hover:border-indigo-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition-all">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-medium text-gray-900 text-sm">{{ $event->title }}</p>
+                                    <p class="text-xs text-gray-500">{{ \Carbon\Carbon::parse($event->from_date)->format('d M Y') }}</p>
+                                </div>
+                                @if($event->is_payment_required)
+                                <span class="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded">৳{{ $event->registration_fee }}</span>
+                                @else
+                                <span class="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-semibold rounded">Free</span>
+                                @endif
+                            </div>
+                        </div>
+                    </label>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Step 2: Select Members --}}
+        <div class="bg-white rounded-xl shadow-sm border mb-4">
+            <div class="px-4 py-3 border-b bg-green-50 rounded-t-xl flex items-center justify-between">
+                <h2 class="font-semibold text-gray-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-green-600 text-white text-xs flex items-center justify-center">2</span>
+                    Select Batchmates
+                    <span class="text-xs font-normal text-gray-500">({{ $batchmates->count() }} total)</span>
+                </h2>
+                <div class="flex gap-2">
+                    <button type="button" id="select-all" class="px-2 py-1 text-xs bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200">Select All</button>
+                    <button type="button" id="deselect-all" class="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded hover:bg-gray-200">Clear</button>
+                </div>
+            </div>
+            <div class="p-4">
+                {{-- Search --}}
+                <div class="mb-3">
+                    <input type="text" id="member-search" placeholder="Search by name or phone..." 
+                           class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400">
+                </div>
+                
+                {{-- Members Grid --}}
+                <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[400px] overflow-y-auto">
+                    @foreach($batchmates as $member)
+                    <div class="member-item" data-name="{{ strtolower($member->FullName) }}" data-phone="{{ $member->PhoneNumber }}" data-id="{{ $member->id }}">
+                        <label class="cursor-pointer block">
+                            <input type="checkbox" name="members[]" value="{{ $member->id }}" class="peer sr-only member-checkbox" data-member-id="{{ $member->id }}">
+                            <div class="p-2.5 rounded-lg border border-gray-200 hover:border-indigo-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition-all">
+                                <div class="flex items-center gap-2">
+                                    <img src="{{ $member->FilePath ? asset('Uploads/'.$member->FilePath) : asset('idcard/no-image.png') }}" 
+                                         class="w-8 h-8 rounded-full object-cover border" 
+                                         alt="" onerror="this.src='{{ asset('idcard/no-image.png') }}'">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-gray-900 truncate">{{ $member->FullName }}</p>
+                                        <p class="text-xs text-gray-500">{{ $member->UserId }} • {{ $member->PhoneNumber }}</p>
+                                    </div>
+                                    <div class="peer-checked:block hidden">
+                                        <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    </div>
+                                </div>
+                                {{-- Guest input (shown when member selected + guest enabled) --}}
+                                <div class="guest-input-wrapper hidden mt-2 pt-2 border-t border-indigo-200" data-for="{{ $member->id }}">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs text-gray-600">Guests:</span>
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" class="guest-minus w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-600" data-member="{{ $member->id }}">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                                            </button>
+                                            <input type="number" name="guests[{{ $member->id }}]" value="0" min="0" max="10" 
+                                                   class="guest-count w-12 h-7 text-center text-sm text-gray-900 font-bold border-2 border-indigo-300 rounded bg-white focus:ring-2 focus:ring-indigo-400" 
+                                                   data-member="{{ $member->id }}">
+                                            <button type="button" class="guest-plus w-6 h-6 rounded bg-indigo-100 hover:bg-indigo-200 flex items-center justify-center text-indigo-600" data-member="{{ $member->id }}">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Summary & Submit --}}
+        <div class="bg-white rounded-xl shadow-sm border p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <p class="text-sm text-gray-600">Selected: <span id="selected-count" class="font-bold text-indigo-600">0</span> members</p>
+                    <p class="text-sm text-gray-600">Total: <span id="total-amount" class="font-bold text-green-600">৳0</span></p>
+                </div>
+                <button type="submit" id="submit-btn" disabled
+                        class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed hover:from-indigo-700 hover:to-purple-700 transition-all">
+                    <span id="btn-text">Select Event & Members</span>
+                </button>
+            </div>
+        </div>
+    </form>
     @endif
-
-    {{-- Step 1: Select Event --}}
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-        <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-indigo-50 to-purple-50">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">1</div>
-                <h2 class="text-lg font-bold text-gray-900">Select Event</h2>
-            </div>
-        </div>
-        <div class="p-6">
-            @if($events->count() > 0)
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                @foreach($events as $event)
-                <label class="cursor-pointer">
-                    <input type="radio" name="selected_event" value="{{ $event->id }}" 
-                           class="peer sr-only event-radio"
-                           data-payment="{{ $event->is_payment_required ? '1' : '0' }}"
-                           data-fee="{{ $event->registration_fee }}"
-                           data-guest-enabled="{{ $event->guest_enabled ? '1' : '0' }}"
-                           data-guest-fee="{{ $event->guest_fee ?? 0 }}"
-                           data-guest-label="{{ $event->guest_label ?? 'Guest' }}"
-                           data-max-guests="{{ $event->max_guests ?? 10 }}"
-                           {{ isset($selectedEvent) && $selectedEvent->id == $event->id ? 'checked' : '' }}>
-                    <div class="p-4 rounded-xl border-2 border-gray-200 hover:border-indigo-300 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 transition-all">
-                        <h3 class="font-semibold text-gray-900 mb-1">{{ $event->title }}</h3>
-                        <p class="text-xs text-gray-500 mb-2">{{ \Carbon\Carbon::parse($event->from_date)->format('d M Y') }}</p>
-                        @if($event->is_payment_required)
-                        <span class="inline-flex items-center px-2 py-1 rounded-lg bg-purple-100 text-purple-700 text-xs font-semibold">৳{{ number_format($event->registration_fee) }}</span>
-                        @else
-                        <span class="inline-flex items-center px-2 py-1 rounded-lg bg-green-100 text-green-700 text-xs font-semibold">Free</span>
-                        @endif
-                    </div>
-                </label>
-                @endforeach
-            </div>
-            @else
-            <div class="text-center py-8">
-                <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                <p class="text-gray-500">No active events available for bulk registration</p>
-            </div>
-            @endif
-        </div>
-    </div>
-
-    {{-- Step 2: Select Members --}}
-    <div id="members-section" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6" style="display: none;">
-        <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-green-50 to-emerald-50">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm">2</div>
-                    <div>
-                        <h2 class="text-lg font-bold text-gray-900">Select Members</h2>
-                        <p class="text-sm text-gray-500" id="member-count-text">Loading members...</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="select-all-btn" class="px-3 py-1.5 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium hover:bg-indigo-200 transition-colors">
-                        Select All
-                    </button>
-                    <button type="button" id="deselect-all-btn" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">
-                        Deselect All
-                    </button>
-                </div>
-            </div>
-        </div>
-        <div class="p-6">
-            <div id="members-loading" class="text-center py-8">
-                <svg class="animate-spin w-8 h-8 text-indigo-500 mx-auto" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                <p class="text-gray-500 mt-2">Loading members...</p>
-            </div>
-            <div id="members-list" class="hidden">
-                <div class="mb-4">
-                    <input type="text" id="member-search" placeholder="Search by name or phone..." class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all">
-                </div>
-                <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[500px] overflow-y-auto"></div>
-                <div id="no-members" class="hidden text-center py-8">
-                    <svg class="w-16 h-16 text-green-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <p class="text-gray-500">All members are already registered for this event!</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Step 3: Payment Summary --}}
-    <div id="summary-section" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6" style="display: none;">
-        <div class="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-amber-50 to-orange-50">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold text-sm">3</div>
-                <h2 class="text-lg font-bold text-gray-900">Registration Summary</h2>
-            </div>
-        </div>
-        <div class="p-6">
-            <div class="space-y-4">
-                <div class="flex items-center justify-between py-3 border-b border-gray-100">
-                    <span class="text-gray-600">Selected Members</span>
-                    <span id="summary-count" class="text-xl font-bold text-gray-900">0</span>
-                </div>
-                <div id="summary-guests-row" class="flex items-center justify-between py-3 border-b border-gray-100 hidden">
-                    <span class="text-gray-600">Total Guests</span>
-                    <span id="summary-guests" class="text-xl font-bold text-gray-900">0</span>
-                </div>
-                <div id="summary-fee-row" class="flex items-center justify-between py-3 border-b border-gray-100">
-                    <span class="text-gray-600">Registration Fee (per member)</span>
-                    <span id="summary-fee" class="font-semibold text-gray-900">৳0</span>
-                </div>
-                <div id="summary-guest-fee-row" class="flex items-center justify-between py-3 border-b border-gray-100 hidden">
-                    <span class="text-gray-600">Guest Fee</span>
-                    <span id="summary-guest-fee" class="font-semibold text-gray-900">৳0</span>
-                </div>
-                <div class="flex items-center justify-between py-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl px-4 -mx-4">
-                    <span class="text-lg font-semibold text-gray-900">Total Amount</span>
-                    <span id="summary-total" class="text-2xl font-bold text-indigo-600">৳0</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Submit Button --}}
-    <div id="submit-section" class="text-center" style="display: none;">
-        <form id="bulk-registration-form" method="POST">
-            @csrf
-            <input type="hidden" name="event_id" id="form-event-id">
-            <input type="hidden" name="members" id="form-members">
-            <button type="submit" id="submit-btn" class="inline-flex items-center justify-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-700 text-white rounded-2xl font-bold text-base shadow-xl shadow-purple-200/50 hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <span id="submit-btn-text">Register Selected Members</span>
-            </button>
-        </form>
-    </div>
 </div>
 
 @push('footer')
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
-$(document).ready(function() {
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('bulk-form');
+    const eventRadios = document.querySelectorAll('.event-select');
+    const memberCheckboxes = document.querySelectorAll('.member-checkbox');
+    const selectAllBtn = document.getElementById('select-all');
+    const deselectAllBtn = document.getElementById('deselect-all');
+    const searchInput = document.getElementById('member-search');
+    const selectedCountEl = document.getElementById('selected-count');
+    const totalAmountEl = document.getElementById('total-amount');
+    const submitBtn = document.getElementById('submit-btn');
+    const btnText = document.getElementById('btn-text');
+    
     let selectedEvent = null;
-    let members = [];
-    let selectedMembers = {};
+    let currentTotal = 0;
+    
+    // Form submit handler - convert data to expected format
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        if (!form.action || form.action === window.location.href || form.action === '') {
+            alert('Please select an event first');
+            return false;
+        }
+        
+        // Collect selected members with their guest counts
+        const checkedBoxes = document.querySelectorAll('.member-checkbox:checked');
+        if (checkedBoxes.length === 0) {
+            alert('Please select at least one member');
+            return false;
+        }
+        
+        // Show loading state
+        submitBtn.disabled = true;
+        btnText.textContent = 'Processing...';
+        
+        // Build members array in expected format
+        const membersData = [];
+        checkedBoxes.forEach(cb => {
+            const memberId = cb.value;
+            const guestInput = document.querySelector(`.guest-count[data-member="${cb.dataset.memberId}"]`);
+            const guestCount = guestInput ? parseInt(guestInput.value) || 0 : 0;
+            membersData.push({
+                id: parseInt(memberId),
+                guest_count: guestCount
+            });
+        });
+        
+        // Create hidden form to submit data
+        const hiddenForm = document.createElement('form');
+        hiddenForm.method = 'POST';
+        hiddenForm.action = form.action;
+        hiddenForm.style.display = 'none';
+        
+        // Add CSRF token
+        const csrfInput = document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = '_token';
+        csrfInput.value = document.querySelector('input[name="_token"]').value;
+        hiddenForm.appendChild(csrfInput);
+        
+        // Add members array
+        membersData.forEach((member, index) => {
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = `members[${index}][id]`;
+            idInput.value = member.id;
+            hiddenForm.appendChild(idInput);
+            
+            const guestInput = document.createElement('input');
+            guestInput.type = 'hidden';
+            guestInput.name = `members[${index}][guest_count]`;
+            guestInput.value = member.guest_count;
+            hiddenForm.appendChild(guestInput);
+        });
+        
+        // Add total amount
+        const totalInput = document.createElement('input');
+        totalInput.type = 'hidden';
+        totalInput.name = 'total_amount';
+        totalInput.value = currentTotal;
+        hiddenForm.appendChild(totalInput);
+        
+        document.body.appendChild(hiddenForm);
+        hiddenForm.submit();
+        
+        return false;
+    });
+    
+    // Auto-select first event on page load
+    if (eventRadios.length > 0) {
+        const firstRadio = eventRadios[0];
+        firstRadio.checked = true;
+        selectedEvent = {
+            id: firstRadio.value,
+            fee: parseFloat(firstRadio.dataset.fee) || 0,
+            payment: firstRadio.dataset.payment === '1',
+            guestEnabled: firstRadio.dataset.guest === '1',
+            guestFee: parseFloat(firstRadio.dataset.guestFee) || 0
+        };
+        updateGuestVisibility();
+        updateSummary();
+    }
     
     // Event selection
-    $('.event-radio').on('change', function() {
-        selectedEvent = {
-            id: $(this).val(),
-            payment: $(this).data('payment') == 1,
-            fee: parseFloat($(this).data('fee')) || 0,
-            guestEnabled: $(this).data('guest-enabled') == 1,
-            guestFee: parseFloat($(this).data('guest-fee')) || 0,
-            guestLabel: $(this).data('guest-label'),
-            maxGuests: parseInt($(this).data('max-guests')) || 10
-        };
-        
-        loadMembers();
-    });
-    
-    function loadMembers() {
-        $('#members-section').show();
-        $('#members-loading').show();
-        $('#members-list').addClass('hidden');
-        selectedMembers = {};
-        
-        $.get(`/events/bulk/members/${selectedEvent.id}`, function(data) {
-            members = data.members || [];
-            renderMembers();
+    eventRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            selectedEvent = {
+                id: this.value,
+                fee: parseFloat(this.dataset.fee) || 0,
+                payment: this.dataset.payment === '1',
+                guestEnabled: this.dataset.guest === '1',
+                guestFee: parseFloat(this.dataset.guestFee) || 0
+            };
+            updateGuestVisibility();
             updateSummary();
-        }).fail(function() {
-            $('#members-loading').html('<p class="text-red-500">Failed to load members. Please try again.</p>');
         });
-    }
-    
-    function renderMembers(searchTerm = '') {
-        const $grid = $('#members-grid');
-        $grid.empty();
-        
-        const filtered = members.filter(m => {
-            if (!searchTerm) return true;
-            const term = searchTerm.toLowerCase();
-            return m.FullName.toLowerCase().includes(term) || 
-                   (m.PhoneNumber && m.PhoneNumber.includes(term));
-        });
-        
-        if (filtered.length === 0) {
-            $('#no-members').removeClass('hidden');
-            $('#members-grid').addClass('hidden');
-        } else {
-            $('#no-members').addClass('hidden');
-            $('#members-grid').removeClass('hidden');
-            
-            filtered.forEach(member => {
-                const isSelected = selectedMembers[member.id] !== undefined;
-                const guestCount = selectedMembers[member.id]?.guest_count || 0;
-                
-                const card = `
-                    <div class="member-item relative border-2 rounded-xl p-4 transition-all ${isSelected ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-indigo-300'}" data-id="${member.id}">
-                        <label class="flex items-start gap-3 cursor-pointer">
-                            <input type="checkbox" 
-                                   class="member-checkbox mt-1 w-5 h-5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" 
-                                   value="${member.id}"
-                                   ${isSelected ? 'checked' : ''}>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <img src="${member.FilePath ? '/Uploads/' + member.FilePath : '/idcard/no-image.png'}" 
-                                         class="w-10 h-10 rounded-full object-cover border-2 border-gray-100" 
-                                         alt=""
-                                         onerror="this.src='/idcard/no-image.png'">
-                                    <div class="min-w-0">
-                                        <p class="font-semibold text-gray-900 truncate">${member.FullName}</p>
-                                        <p class="text-xs text-gray-500">Batch ${member.Batch}</p>
-                                    </div>
-                                </div>
-                                <p class="text-xs text-gray-500">${member.PhoneNumber || 'N/A'}</p>
-                            </div>
-                        </label>
-                        ${selectedEvent.guestEnabled ? `
-                        <div class="guest-counter mt-3 pt-3 border-t border-gray-200 ${isSelected ? '' : 'hidden'}">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-600">${selectedEvent.guestLabel}</span>
-                                <div class="flex items-center gap-2">
-                                    <button type="button" class="guest-dec w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold">-</button>
-                                    <span class="guest-count w-8 text-center font-semibold text-gray-900">${guestCount}</span>
-                                    <button type="button" class="guest-inc w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center text-sm font-bold">+</button>
-                                </div>
-                            </div>
-                        </div>
-                        ` : ''}
-                    </div>
-                `;
-                $grid.append(card);
-            });
-        }
-        
-        $('#members-loading').hide();
-        $('#members-list').removeClass('hidden');
-        $('#member-count-text').text(`${filtered.length} member${filtered.length !== 1 ? 's' : ''} available for registration`);
-    }
-    
-    // Member search
-    $('#member-search').on('input', function() {
-        renderMembers($(this).val());
     });
     
-    // Member checkbox change
-    $(document).on('change', '.member-checkbox', function() {
-        const id = $(this).val();
-        const $card = $(this).closest('.member-item');
-        
-        if ($(this).is(':checked')) {
-            selectedMembers[id] = { id: id, guest_count: 0 };
-            $card.addClass('border-indigo-500 bg-indigo-50').removeClass('border-gray-200');
-            $card.find('.guest-counter').removeClass('hidden');
-        } else {
-            delete selectedMembers[id];
-            $card.removeClass('border-indigo-500 bg-indigo-50').addClass('border-gray-200');
-            $card.find('.guest-counter').addClass('hidden');
-            $card.find('.guest-count').text('0');
-        }
-        
+    // Member selection
+    memberCheckboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const memberId = this.dataset.memberId;
+            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
+            
+            if (this.checked && selectedEvent && selectedEvent.guestEnabled) {
+                guestWrapper.classList.remove('hidden');
+            } else {
+                guestWrapper.classList.add('hidden');
+                // Reset guest count when unchecked
+                const guestInput = guestWrapper.querySelector('.guest-count');
+                if (guestInput) guestInput.value = 0;
+            }
+            updateSummary();
+        });
+    });
+    
+    // Guest +/- buttons
+    document.querySelectorAll('.guest-plus').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const memberId = this.dataset.member;
+            const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
+            let val = parseInt(input.value) || 0;
+            if (val < 10) {
+                input.value = val + 1;
+                updateSummary();
+            }
+        });
+    });
+    
+    document.querySelectorAll('.guest-minus').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const memberId = this.dataset.member;
+            const input = document.querySelector(`.guest-count[data-member="${memberId}"]`);
+            let val = parseInt(input.value) || 0;
+            if (val > 0) {
+                input.value = val - 1;
+                updateSummary();
+            }
+        });
+    });
+    
+    // Guest count manual input
+    document.querySelectorAll('.guest-count').forEach(input => {
+        input.addEventListener('change', updateSummary);
+        input.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+    
+    // Select/Deselect all
+    selectAllBtn.addEventListener('click', function() {
+        document.querySelectorAll('.member-item:not([style*="display: none"]) .member-checkbox').forEach(cb => {
+            cb.checked = true;
+            const memberId = cb.dataset.memberId;
+            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
+            if (selectedEvent && selectedEvent.guestEnabled) {
+                guestWrapper.classList.remove('hidden');
+            }
+        });
         updateSummary();
     });
     
-    // Guest increment/decrement
-    $(document).on('click', '.guest-inc', function(e) {
-        e.preventDefault();
-        const $card = $(this).closest('.member-item');
-        const id = $card.data('id');
-        const $count = $card.find('.guest-count');
-        let count = parseInt($count.text()) || 0;
-        
-        if (count < selectedEvent.maxGuests) {
-            count++;
-            $count.text(count);
-            if (selectedMembers[id]) {
-                selectedMembers[id].guest_count = count;
-            }
-            updateSummary();
-        }
+    deselectAllBtn.addEventListener('click', function() {
+        memberCheckboxes.forEach(cb => {
+            cb.checked = false;
+            const memberId = cb.dataset.memberId;
+            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
+            guestWrapper.classList.add('hidden');
+            const guestInput = guestWrapper.querySelector('.guest-count');
+            if (guestInput) guestInput.value = 0;
+        });
+        updateSummary();
     });
     
-    $(document).on('click', '.guest-dec', function(e) {
-        e.preventDefault();
-        const $card = $(this).closest('.member-item');
-        const id = $card.data('id');
-        const $count = $card.find('.guest-count');
-        let count = parseInt($count.text()) || 0;
-        
-        if (count > 0) {
-            count--;
-            $count.text(count);
-            if (selectedMembers[id]) {
-                selectedMembers[id].guest_count = count;
-            }
-            updateSummary();
-        }
-    });
-    
-    // Select/Deselect All
-    $('#select-all-btn').on('click', function() {
-        $('.member-checkbox').each(function() {
-            if (!$(this).is(':checked')) {
-                $(this).prop('checked', true).trigger('change');
-            }
+    // Search
+    searchInput.addEventListener('input', function() {
+        const term = this.value.toLowerCase();
+        document.querySelectorAll('.member-item').forEach(item => {
+            const name = item.dataset.name;
+            const phone = item.dataset.phone || '';
+            const show = name.includes(term) || phone.includes(term);
+            item.style.display = show ? '' : 'none';
         });
     });
     
-    $('#deselect-all-btn').on('click', function() {
-        $('.member-checkbox').each(function() {
-            if ($(this).is(':checked')) {
-                $(this).prop('checked', false).trigger('change');
+    function updateGuestVisibility() {
+        const guestEnabled = selectedEvent && selectedEvent.guestEnabled;
+        document.querySelectorAll('.member-checkbox:checked').forEach(cb => {
+            const memberId = cb.dataset.memberId;
+            const guestWrapper = document.querySelector(`.guest-input-wrapper[data-for="${memberId}"]`);
+            if (guestEnabled) {
+                guestWrapper.classList.remove('hidden');
+            } else {
+                guestWrapper.classList.add('hidden');
             }
         });
-    });
-    
-    function updateSummary() {
-        const count = Object.keys(selectedMembers).length;
-        let totalGuests = 0;
-        
-        Object.values(selectedMembers).forEach(m => {
-            totalGuests += m.guest_count || 0;
-        });
-        
-        const memberFees = count * selectedEvent.fee;
-        const guestFees = totalGuests * selectedEvent.guestFee;
-        const total = memberFees + guestFees;
-        
-        $('#summary-count').text(count);
-        $('#summary-fee').text('৳' + selectedEvent.fee.toLocaleString());
-        $('#summary-total').text('৳' + total.toLocaleString());
-        
-        if (selectedEvent.guestEnabled) {
-            $('#summary-guests').text(totalGuests);
-            $('#summary-guest-fee').text('৳' + guestFees.toLocaleString());
-            $('#summary-guests-row, #summary-guest-fee-row').removeClass('hidden');
-        } else {
-            $('#summary-guests-row, #summary-guest-fee-row').addClass('hidden');
-        }
-        
-        if (selectedEvent.payment && total > 0) {
-            $('#summary-fee-row').removeClass('hidden');
-            $('#submit-btn-text').text(`Proceed to Payment (৳${total.toLocaleString()})`);
-        } else {
-            if (!selectedEvent.payment) {
-                $('#summary-fee-row').addClass('hidden');
-            }
-            $('#submit-btn-text').text(`Register ${count} Member${count !== 1 ? 's' : ''}`);
-        }
-        
-        if (count > 0) {
-            $('#summary-section, #submit-section').show();
-            $('#submit-btn').prop('disabled', false);
-        } else {
-            $('#summary-section, #submit-section').hide();
-        }
     }
     
-    // Form submission
-    $('#bulk-registration-form').on('submit', function(e) {
-        e.preventDefault();
+    function updateSummary() {
+        const checkedBoxes = document.querySelectorAll('.member-checkbox:checked');
+        const selectedCount = checkedBoxes.length;
+        selectedCountEl.textContent = selectedCount;
         
-        const count = Object.keys(selectedMembers).length;
-        if (count === 0) {
-            alert('Please select at least one member');
-            return;
-        }
+        const fee = selectedEvent ? selectedEvent.fee : 0;
+        const guestFee = selectedEvent ? selectedEvent.guestFee : 0;
         
-        $('#form-event-id').val(selectedEvent.id);
-        $('#form-members').val(JSON.stringify(Object.values(selectedMembers)));
-        
-        // Set form action based on payment status
         let totalGuests = 0;
-        Object.values(selectedMembers).forEach(m => totalGuests += m.guest_count || 0);
-        const total = (count * selectedEvent.fee) + (totalGuests * selectedEvent.guestFee);
-        
-        if (selectedEvent.payment && total > 0) {
-            this.action = `/events/bulk/payment/${selectedEvent.id}`;
-        } else {
-            this.action = `/events/bulk/free/${selectedEvent.id}`;
+        if (selectedEvent && selectedEvent.guestEnabled) {
+            checkedBoxes.forEach(cb => {
+                const memberId = cb.dataset.memberId;
+                const guestInput = document.querySelector(`.guest-count[data-member="${memberId}"]`);
+                if (guestInput) {
+                    totalGuests += parseInt(guestInput.value) || 0;
+                }
+            });
         }
         
-        this.submit();
-    });
-    
-    // Check if event is pre-selected (from URL or session)
-    const preselectedEvent = $('.event-radio:checked');
-    if (preselectedEvent.length) {
-        preselectedEvent.trigger('change');
+        const memberTotal = selectedCount * fee;
+        const guestTotal = totalGuests * guestFee;
+        const total = memberTotal + guestTotal;
+        currentTotal = total; // Store for form submission
+        
+        let totalText = '৳' + total.toLocaleString();
+        if (totalGuests > 0) {
+            totalText += ` (${selectedCount} members + ${totalGuests} guests)`;
+        }
+        totalAmountEl.innerHTML = totalText;
+        
+        const canSubmit = selectedEvent && selectedCount > 0;
+        submitBtn.disabled = !canSubmit;
+        
+        if (canSubmit) {
+            if (selectedEvent.payment && total > 0) {
+                btnText.textContent = `Pay ৳${total.toLocaleString()} & Register`;
+                form.action = `/events/bulk/payment/${selectedEvent.id}`;
+            } else {
+                btnText.textContent = `Register ${selectedCount} Members`;
+                form.action = `/events/bulk/free/${selectedEvent.id}`;
+            }
+        } else {
+            btnText.textContent = 'Select Event & Members';
+        }
     }
 });
 </script>

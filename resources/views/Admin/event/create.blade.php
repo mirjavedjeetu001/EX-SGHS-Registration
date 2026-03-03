@@ -310,22 +310,38 @@
                     <span class="ml-auto text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">Step 2</span>
                 </div>
                 <div class="glass-card-body">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                         <div class="form-field">
                             <label for="from_date">Start Date <span class="req">*</span></label>
                             <div class="relative">
-                                <input type="text" id="from_date" name="from_date" value="{{ old('from_date') }}" class="fi {{ $errors->has('from_date') ? 'has-error' : '' }}" placeholder="Select start date..." readonly data-track>
+                                <input type="text" id="from_date" name="from_date" value="{{ old('from_date') }}" class="fi {{ $errors->has('from_date') ? 'has-error' : '' }}" placeholder="Select date..." readonly data-track>
                                 <svg class="fi-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
                             @error('from_date')<p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>@enderror
                         </div>
                         <div class="form-field">
+                            <label for="from_time">Start Time</label>
+                            <div class="relative">
+                                <input type="time" id="from_time" name="from_time" value="{{ old('from_time') }}" class="fi {{ $errors->has('from_time') ? 'has-error' : '' }}" data-track>
+                                <svg class="fi-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            @error('from_time')<p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="form-field">
                             <label for="to_date">End Date <span class="req">*</span></label>
                             <div class="relative">
-                                <input type="text" id="to_date" name="to_date" value="{{ old('to_date') }}" class="fi {{ $errors->has('to_date') ? 'has-error' : '' }}" placeholder="Select end date..." readonly data-track>
+                                <input type="text" id="to_date" name="to_date" value="{{ old('to_date') }}" class="fi {{ $errors->has('to_date') ? 'has-error' : '' }}" placeholder="Select date..." readonly data-track>
                                 <svg class="fi-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
                             @error('to_date')<p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="form-field">
+                            <label for="to_time">End Time</label>
+                            <div class="relative">
+                                <input type="time" id="to_time" name="to_time" value="{{ old('to_time') }}" class="fi {{ $errors->has('to_time') ? 'has-error' : '' }}" data-track>
+                                <svg class="fi-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            @error('to_time')<p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>@enderror
                         </div>
                     </div>
                     <div id="durationInfo" class="hidden mt-5">

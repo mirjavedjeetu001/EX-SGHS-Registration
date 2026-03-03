@@ -10,7 +10,7 @@ class Event extends Model
     use HasFactory;
 
     protected $primaryKey = 'id';
-    protected $fillable = ['title', 'category', 'place', 'from_date', 'to_date', 'image', 'description', 'registration_fee', 'is_payment_required', 'guest_enabled', 'guest_fee', 'max_guests', 'guest_label', 'is_view_on_web', 'is_view_on_size', 'size_name', 'total_view', 'total_like', 'total_comment', 'sequence', 'remark', 'is_active', 'created_by', 'updated_by', 'approved_by', 'rejected_by', 'approved_at', 'rejected_at'];
+    protected $fillable = ['title', 'category', 'place', 'from_date', 'from_time', 'to_date', 'to_time', 'image', 'description', 'registration_fee', 'is_payment_required', 'guest_enabled', 'guest_fee', 'max_guests', 'guest_label', 'is_view_on_web', 'is_view_on_size', 'size_name', 'total_view', 'total_like', 'total_comment', 'sequence', 'remark', 'is_active', 'created_by', 'updated_by', 'approved_by', 'rejected_by', 'approved_at', 'rejected_at'];
 
     public function setSequenceAttribute($value)
     {

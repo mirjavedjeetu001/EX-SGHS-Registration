@@ -57,6 +57,9 @@
             @if(isset($type) && $type === 'paid')
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Payment Successful!</h1>
             <p class="text-teal-600 font-semibold">Your registration is confirmed</p>
+            @elseif(isset($type) && $type === 'already_registered')
+            <h1 class="text-3xl font-extrabold text-amber-600 mb-2">Already Registered!</h1>
+            <p class="text-amber-600 font-semibold">{{ $message ?? 'You already registered for this event' }}</p>
             @elseif(isset($type) && ($type === 'bulk_paid' || $type === 'bulk_free'))
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Bulk Registration Successful!</h1>
             <p class="text-teal-600 font-semibold">{{ $success_count }} members registered</p>
@@ -73,7 +76,7 @@
                 <div class="p-6 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div>
-                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS Alumni</p>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS</p>
                             <h2 class="text-xl font-bold">Bulk Registration</h2>
                         </div>
                         <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1">
@@ -172,7 +175,7 @@
                 <div class="p-6 pb-4 text-white">
                     <div class="flex items-center justify-between mb-4">
                         <div>
-                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS Alumni</p>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS</p>
                             <h2 class="text-xl font-bold">Event Token</h2>
                         </div>
                         <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1">
@@ -207,7 +210,7 @@
                         </div>
                         <div>
                             <p class="text-teal-200 text-xs uppercase tracking-wider">Batch</p>
-                            <p class="font-semibold">{{ $student->SSCYear ?? 'N/A' }}</p>
+                            <p class="font-semibold">{{ $student->Batch ?? 'N/A' }}</p>
                         </div>
                         @if($registration->guest_count > 0)
                         <div>
