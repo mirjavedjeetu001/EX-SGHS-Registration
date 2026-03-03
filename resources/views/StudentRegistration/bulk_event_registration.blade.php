@@ -206,7 +206,7 @@ $(document).ready(function() {
         selectedMembers = {};
         
         $.get(`/events/bulk/members/${selectedEvent.id}`, function(data) {
-            members = data;
+            members = data.members || [];
             renderMembers();
             updateSummary();
         }).fail(function() {

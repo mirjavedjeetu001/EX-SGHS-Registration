@@ -432,6 +432,12 @@ class PublicController extends Controller
         }
 
         $event = Event::findOrFail($id);
+        
+        // Only allow bulk registration for category 1 events (not ID Card)
+        if ($event->category != '1') {
+            return response()->json(['error' => 'Bulk registration is only available for Event type'], 403);
+        }
+        
         $keyword = $request->get('keyword');
         $batch = $request->get('batch');
 
@@ -477,6 +483,11 @@ class PublicController extends Controller
         }
 
         $event = Event::with('activeFields')->findOrFail($id);
+
+        // Only allow bulk registration for category 1 events (not ID Card)
+        if ($event->category != '1') {
+            return redirect()->back()->with(['success' => 'Bulk registration is only available for Event type']);
+        }
 
         // If payment is not required, redirect to free bulk registration
         if (!$event->is_payment_required) {
@@ -542,6 +553,11 @@ class PublicController extends Controller
         }
 
         $event = Event::with('activeFields')->findOrFail($id);
+
+        // Only allow bulk registration for category 1 events (not ID Card)
+        if ($event->category != '1') {
+            return redirect()->back()->with(['success' => 'Bulk registration is only available for Event type']);
+        }
 
         $request->validate([
             'members' => 'required|array|min:1',

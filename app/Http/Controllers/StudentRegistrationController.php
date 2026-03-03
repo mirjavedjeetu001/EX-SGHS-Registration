@@ -1174,9 +1174,10 @@ class StudentRegistrationController extends Controller
             return redirect(route('user_dashboard'))->with('error', 'You do not have permission to access bulk registration.');
         }
 
-        // Get active events
+        // Get active events - only category 1 (Event type, not ID Card)
         $events = Event::where('is_active', true)
             ->where('is_view_on_web', true)
+            ->where('category', '1')  // Only event category, not ID Card (category 2)
             ->whereDate('to_date', '>=', now())
             ->orderBy('title')
             ->get();
