@@ -347,6 +347,10 @@
                     <span class="text-slate-500">Total Guests:</span>
                     <span class="font-bold text-teal-600" id="totalGuestsSum">0</span>
                 </div>
+                <div class="flex items-center gap-2" id="totalDonationContainer" style="display:none;">
+                    <span class="text-slate-500">Total Donations:</span>
+                    <span class="font-bold text-emerald-600" id="totalDonationSum">৳0</span>
+                </div>
             </div>
         </div>
 
@@ -527,6 +531,8 @@ $(function() {
 
         var showGuestColumn = eventSettings && eventSettings.guest_enabled;
         var guestLabel = eventSettings ? eventSettings.guest_label : 'Guests';
+        var showDonationColumn = eventSettings && eventSettings.donation_enabled;
+        var donationTitle = eventSettings ? eventSettings.donation_title : 'Donation';
         var isEventCategory = eventSettings ? (eventSettings.category == 1) : false;
 
         $('#resultCount').text(total + ' registration' + (total !== 1 ? 's' : '') + ' found');
@@ -544,13 +550,14 @@ $(function() {
         thead += '<th>Phone</th>';
         if (eventId && isEventCategory) { thead += '<th>Token</th>'; }
         if (showGuestColumn) { thead += '<th>' + escHtml(guestLabel) + '</th>'; }
+        if (showDonationColumn) { thead += '<th>' + escHtml(donationTitle) + '</th>'; }
         thead += '<th>Amount</th>';
         fields.forEach(function(f) { thead += '<th>' + escHtml(f.label) + '</th>'; });
         thead += '<th>Reg. Date</th><th class="text-center">Actions</th></tr>';
         $('#resultThead').html(thead);
 
         if (data.length === 0) {
-            var cols = 8 + (!eventId ? 1 : 0) + (eventId && isEventCategory ? 1 : 0) + (showGuestColumn ? 1 : 0) + fields.length;
+            var cols = 8 + (!eventId ? 1 : 0) + (eventId && isEventCategory ? 1 : 0) + (showGuestColumn ? 1 : 0) + (showDonationColumn ? 1 : 0) + fields.length;
             $('#resultTbody').html(
                 '<tr><td colspan="' + cols + '" class="text-center py-12">' +
                 '<div class="flex flex-col items-center gap-2">' +
@@ -566,9 +573,11 @@ $(function() {
         // Calculate totals
         var totalAmount = 0;
         var totalGuests = 0;
+        var totalDonations = 0;
         data.forEach(function(reg) {
             totalAmount += parseFloat(reg.total_amount) || 0;
             totalGuests += parseInt(reg.guest_count) || 0;
+            totalDonations += parseFloat(reg.donation_amount) || 0;
         });
 
         // Show totals summary
@@ -579,6 +588,12 @@ $(function() {
             $('#totalGuestsSum').text(totalGuests);
         } else {
             $('#totalGuestsContainer').hide();
+        }
+        if (showDonationColumn && totalDonations > 0) {
+            $('#totalDonationContainer').show();
+            $('#totalDonationSum').text('৳' + totalDonations.toLocaleString());
+        } else {
+            $('#totalDonationContainer').hide();
         }
 
         var html = '';
@@ -607,6 +622,16 @@ $(function() {
                     html += '<td><span class="badge-sm badge-emerald">+' + gc + '</span></td>';
                 } else {
                     html += '<td><span class="text-slate-400">0</span></td>';
+                }
+            }
+            
+            // Donation column
+            if (showDonationColumn) {
+                var don = parseFloat(reg.donation_amount) || 0;
+                if (don > 0) {
+                    html += '<td class="text-teal-600 font-medium">৳' + don.toLocaleString() + '</td>';
+                } else {
+                    html += '<td><span class="text-slate-400">\u2014</span></td>';
                 }
             }
             

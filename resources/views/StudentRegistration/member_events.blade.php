@@ -192,6 +192,7 @@ $(function() {
         th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Phone</th>';
         if (eventId) {
             th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Guest</th>';
+            th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Donation</th>';
             th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Amount</th>';
             th += '<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-100">Payment</th>';
         }
@@ -203,7 +204,7 @@ $(function() {
         $('#thead').html(th);
 
         if (data.length === 0) {
-            var cols = 6 + (!eventId ? 1 : 0) + (eventId ? 4 : 0) + fields.length;
+            var cols = 6 + (!eventId ? 1 : 0) + (eventId ? 5 : 0) + fields.length;
             $('#tbody').html('<tr><td colspan="' + cols + '" class="text-center py-12 text-gray-400 text-sm">No registrations found</td></tr>');
             return;
         }
@@ -220,7 +221,13 @@ $(function() {
             html += '<td class="px-4 py-3 text-sm text-gray-600 border-b border-gray-50">' + esc(r.PhoneNumber) + '</td>';
             if (eventId) {
                 html += '<td class="px-4 py-3 text-sm text-gray-700 font-medium border-b border-gray-50">' + (r.guest_count || 0) + '</td>';
-                html += '<td class="px-4 py-3 text-sm text-gray-700 border-b border-gray-50">৳' + (r.total_amount || 0) + '</td>';
+                var donation = parseFloat(r.donation_amount) || 0;
+                if (donation > 0) {
+                    html += '<td class="px-4 py-3 text-sm text-teal-600 font-medium border-b border-gray-50">৳' + donation.toLocaleString() + '</td>';
+                } else {
+                    html += '<td class="px-4 py-3 text-sm text-gray-400 border-b border-gray-50">\u2014</td>';
+                }
+                html += '<td class="px-4 py-3 text-sm text-gray-700 border-b border-gray-50">৳' + (parseFloat(r.total_amount) || 0).toLocaleString() + '</td>';
                 var payStatus = r.payment_status || 'pending';
                 var payClass = payStatus === 'paid' ? 'bg-green-50 text-green-600' : (payStatus === 'free' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600');
                 html += '<td class="px-4 py-3 border-b border-gray-50"><span class="inline-flex px-2 py-0.5 text-xs font-bold rounded-full ' + payClass + '">' + esc(payStatus.charAt(0).toUpperCase() + payStatus.slice(1)) + '</span></td>';

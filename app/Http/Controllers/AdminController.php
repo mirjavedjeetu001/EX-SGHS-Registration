@@ -269,9 +269,24 @@ class AdminController extends Controller
     
     //Donation report view
     function donation_report(){
+        // Regular donations
         $total_donation = Donation::where('payment_status', '=', 1)->sum('donation_amount');
         $all_donation = Donation::where('payment_status', '=', 1)->paginate(50);
-        return view('Admin.donation.donation_report', compact('all_donation','total_donation'));
+        
+        // Event donations
+        $event_donations = \DB::table('event_registrations as er')
+            ->select(['er.id', 'er.donation_amount', 'er.created_at', 'e.title as event_title', 's.FullName', 's.Batch', 's.PhoneNumber'])
+            ->join('events as e', 'e.id', '=', 'er.event_id')
+            ->join('students as s', 's.id', '=', 'er.student_id')
+            ->where('er.donation_amount', '>', 0)
+            ->orderBy('er.created_at', 'desc')
+            ->paginate(50, ['*'], 'event_donation_page');
+        
+        $total_event_donation = \DB::table('event_registrations')
+            ->where('donation_amount', '>', 0)
+            ->sum('donation_amount');
+        
+        return view('Admin.donation.donation_report', compact('all_donation', 'total_donation', 'event_donations', 'total_event_donation'));
     }
 
     // =====================

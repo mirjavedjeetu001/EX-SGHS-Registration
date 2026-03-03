@@ -46,8 +46,16 @@
                 <th>ID</th>
                 @if(!$event_id)
                     <th>Event</th>
+                @else
+                    <th>Token</th>
                 @endif
                 <th>Phone</th>
+                @if($event_id)
+                    <th>Guest</th>
+                    <th>Donation</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                @endif
                 @foreach($eventFields as $field)
                     <th>{{ $field->label }}</th>
                 @endforeach
@@ -63,8 +71,16 @@
                     <td>{{ $r->UserId }}</td>
                     @if(!$event_id)
                         <td>{{ $r->title }}</td>
+                    @else
+                        <td style="font-family:monospace;font-weight:bold;color:#059669;">{{ $r->token ?? '—' }}</td>
                     @endif
                     <td>{{ $r->PhoneNumber }}</td>
+                    @if($event_id)
+                        <td>{{ $r->guest_count ?? 0 }}</td>
+                        <td>{{ $r->donation_amount > 0 ? '৳' . number_format($r->donation_amount) : '—' }}</td>
+                        <td>৳{{ number_format($r->total_amount ?? 0) }}</td>
+                        <td>{{ ucfirst($r->payment_status ?? 'pending') }}</td>
+                    @endif
                     @foreach($eventFields as $field)
                         @php
                             $val = isset($r->field_values[$field->id]) ? $r->field_values[$field->id] : '';

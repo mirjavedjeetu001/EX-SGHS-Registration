@@ -279,8 +279,35 @@
                         @endif
                         @endforeach
 
+                        {{-- Event Registrations --}}
+                        @if(isset($event_registrations))
+                        @foreach($event_registrations as $event_reg)
+                        <div class="px-6 py-4 flex items-center gap-4 group hover:bg-gray-50/50 transition-colors duration-200">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-100 transition-colors duration-200">
+                                <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900">{{ $event_reg->event->title ?? 'Event Registration' }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">
+                                    {{ date('d M Y', strtotime($event_reg->created_at)) }}
+                                    @if($event_reg->donation_amount > 0)
+                                        <span class="text-emerald-500">• Donation: ৳{{ number_format($event_reg->donation_amount) }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-extrabold {{ $event_reg->payment_status === 'paid' ? 'bg-green-50 text-green-700 border border-green-100' : ($event_reg->payment_status === 'free' ? 'bg-blue-50 text-blue-700 border border-blue-100' : 'bg-amber-50 text-amber-700 border border-amber-100') }} shadow-sm">
+                                @if($event_reg->payment_status === 'free')
+                                    Free
+                                @else
+                                    ৳{{ number_format($event_reg->total_amount ?? 0) }}
+                                @endif
+                            </span>
+                        </div>
+                        @endforeach
+                        @endif
+
                         {{-- Empty State --}}
-                        @if(!$loggeduserinfo->Amount && !$loggeduserinfo->AmountExt && $donation_info->where('phone', $loggeduserinfo->PhoneNumber)->count() == 0)
+                        @if(!$loggeduserinfo->Amount && !$loggeduserinfo->AmountExt && $donation_info->where('phone', $loggeduserinfo->PhoneNumber)->count() == 0 && (!isset($event_registrations) || $event_registrations->count() == 0))
                         <div class="px-6 py-10 text-center">
                             <svg class="w-12 h-12 mx-auto text-gray-200 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                             <p class="text-sm text-gray-400">No payments yet</p>

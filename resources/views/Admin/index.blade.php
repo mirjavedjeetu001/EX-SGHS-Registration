@@ -1,5 +1,5 @@
 @extends('Admin.master')
-@section('title')Dashboard@endsection
+@section('title', 'Dashboard')
 
 @section('content')
 <div class="space-y-8">

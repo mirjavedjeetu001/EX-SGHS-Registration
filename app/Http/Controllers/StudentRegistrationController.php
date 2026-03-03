@@ -864,6 +864,13 @@ class StudentRegistrationController extends Controller
         }
         $donation_info = Donation::where('payment_status', '=', 1)->where('phone', $loggeduserinfo->PhoneNumber)->get();
         
+        // Fetch event registrations with payments
+        $event_registrations = EventRegistration::with('event')
+            ->where('student_id', $loggeduserinfo->id)
+            ->where('payment_status', '!=', 'pending')
+            ->orderBy('created_at', 'asc')
+            ->get();
+        
         // Find user's generated ID card
         // Only pre-2025 registrations have ID cards generated
         $idCardPath = null;
@@ -890,7 +897,7 @@ class StudentRegistrationController extends Controller
         }
         // For 2025+ registrations, $idCardPath remains null (pending)
         
-        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'donation_info', 'idCardPath'));
+        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'donation_info', 'idCardPath', 'event_registrations'));
     }
 
     //user session destroy
@@ -1056,7 +1063,7 @@ class StudentRegistrationController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'er.donation_amount', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($keyword, function ($sql) use ($keyword) {
@@ -1125,7 +1132,7 @@ class StudentRegistrationController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.created_at', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'er.donation_amount', 'e.title', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($keyword, function ($sql) use ($keyword) {

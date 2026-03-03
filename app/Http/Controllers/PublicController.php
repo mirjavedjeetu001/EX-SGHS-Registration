@@ -53,7 +53,7 @@ class PublicController extends Controller
     {
         // Handle reset query parameter to clear session and search for another member
         if ($request->has('reset')) {
-            $request->session()->forget(['student_id', 'custom_fields', 'guest_count', 'UserId', 'FilePath', 'FullName', 'PhoneNumber', 'Email', 'Batch']);
+            $request->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount', 'UserId', 'FilePath', 'FullName', 'PhoneNumber', 'Email', 'Batch']);
             return redirect()->route('event.register', $id);
         }
 
@@ -117,6 +117,7 @@ class PublicController extends Controller
             'student_id' => 'nullable|numeric',
             'registration_fee' => 'required|numeric|min:0',
             'guest_count' => 'nullable|integer|min:0',
+            'donation_amount' => 'nullable|numeric|min:0',
             'remark' => 'nullable|string|min:0',
         ]);
 
@@ -128,6 +129,10 @@ class PublicController extends Controller
         // Store guest count in session
         $guestCount = intval($request->input('guest_count', 0));
         session(['guest_count' => $guestCount]);
+        
+        // Store donation amount in session
+        $donationAmount = floatval($request->input('donation_amount', 0));
+        session(['donation_amount' => $donationAmount]);
 
         $student = students::whereStatus(true)->whereId($request->post('student_id'))->first();
         if (!$student) {
@@ -183,14 +188,24 @@ class PublicController extends Controller
             return redirect()->back()->with(['success' => 'You have already registered for this event!']);
         }
 
-        // Get guest count
+        // Get guest count and donation amount
         $guestCount = intval($request->input('guest_count', 0));
+        $donationAmount = floatval($request->input('donation_amount', 0));
+        
+        // For free events with donation, redirect to payment
+        if ($donationAmount > 0) {
+            session(['custom_fields' => $request->input('custom_fields', [])]);
+            session(['guest_count' => $guestCount]);
+            session(['donation_amount' => $donationAmount]);
+            return $this->payment($request, $id);
+        }
         
         $registration = EventRegistration::create([
             'event_id' => $event->id,
             'student_id' => $student->id,
             'remark' => $request->post('remark'),
             'guest_count' => $guestCount,
+            'donation_amount' => 0,
             'total_amount' => 0, // Free event
             'payment_status' => 'free',
         ]);
@@ -212,7 +227,7 @@ class PublicController extends Controller
             }
         }
 
-        request()->session()->forget(['student_id', 'custom_fields', 'guest_count']);
+        request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount']);
         $this->send_sms($student, $event, $registration);
         return view('success_page', [
             'type' => 'free', 
@@ -309,29 +324,56 @@ class PublicController extends Controller
                 // Single registration payment
                 $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
                 
+                // Get guest count and donation amount from session
+                $guestCount = intval(session('guest_count', 0));
+                $donationAmount = floatval(session('donation_amount', 0));
+                $totalAmount = floatval($info[0]->amount);
+                
                 // Check for duplicate registration AFTER payment (safety check)
                 $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
                 if ($existingReg) {
-                    // Already registered, just show success with existing token
+                    // Update existing registration with payment details
+                    $existingReg->update([
+                        'guest_count' => $guestCount ?: $existingReg->guest_count,
+                        'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
+                        'total_amount' => $totalAmount,
+                        'payment_status' => 'paid',
+                        'remark' => $info[0]->value4 ?? $existingReg->remark,
+                    ]);
+                    
+                    // Create payment record if not exists
+                    $existingPayment = EventPayment::where('event_id', $event->id)
+                        ->where('student_id', $student->id)
+                        ->where('order_id', $info[0]->order_id)
+                        ->first();
+                    if (!$existingPayment) {
+                        EventPayment::create([
+                            'event_id' => $event->id,
+                            'student_id' => $student->id,
+                            'order_id' => $info[0]->order_id,
+                            'amount' => $info[0]->amount,
+                            'payment_status' => 'paid'
+                        ]);
+                    }
+                    
+                    request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount']);
+                    $this->send_sms($student, $event, $existingReg);
+                    
                     return view('success_page', [
-                        'type' => 'already_registered', 
+                        'type' => 'paid', 
                         'event_title' => $event->title,
                         'registration' => $existingReg,
                         'student' => $student,
                         'event' => $event,
-                        'message' => 'You were already registered for this event!'
                     ]);
                 }
-                
-                // Get guest count from session
-                $guestCount = intval(session('guest_count', 0));
-                $totalAmount = floatval($info[0]->amount);
                 
                 $registration = EventRegistration::create([
                     'event_id' => $event->id,
                     'student_id' => $student->id,
                     'remark' => $info[0]->value4,
                     'guest_count' => $guestCount,
+                    'donation_amount' => $donationAmount,
                     'total_amount' => $totalAmount,
                     'payment_status' => 'paid',
                 ]);
@@ -357,7 +399,7 @@ class PublicController extends Controller
                     'amount' => $info[0]->amount,
                     'payment_status' => 'paid'
                 ]);
-                request()->session()->forget(['student_id', 'custom_fields', 'guest_count']);
+                request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount']);
                 $this->send_sms($student, $event, $registration);
                 return view('success_page', [
                     'type' => 'paid', 
@@ -435,6 +477,10 @@ class PublicController extends Controller
             }
             if ($registration->total_amount > 0) {
                 $emailContent .= "- Amount Paid: BDT " . number_format($registration->total_amount, 0) . "\n";
+            }
+            if ($registration->donation_amount > 0) {
+                $donationTitle = $event->donation_title ?? 'Donation';
+                $emailContent .= "- {$donationTitle}: BDT " . number_format($registration->donation_amount, 0) . "\n";
             }
             $emailContent .= "\nPlease bring this token or show the QR code at the event venue.\n";
             $emailContent .= "You can verify your registration anytime at: {$verifyUrl}\n\n";

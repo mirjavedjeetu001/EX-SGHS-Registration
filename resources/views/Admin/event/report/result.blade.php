@@ -103,6 +103,9 @@
                     @foreach($eventFields as $field)
                         <th>{{ $field->label }}</th>
                     @endforeach
+                    <th>Guests</th>
+                    <th>Donation</th>
+                    <th>Total</th>
                     <th>Reg. Date</th>
                 </tr>
             </thead>
@@ -135,11 +138,14 @@
                             @endif
                         </td>
                     @endforeach
+                    <td class="text-xs text-slate-600">{{ $reg->guest_count ?? 0 }}</td>
+                    <td class="text-xs text-emerald-600 font-medium">{{ $reg->donation_amount ? '৳' . number_format($reg->donation_amount) : '—' }}</td>
+                    <td class="text-xs text-slate-700 font-semibold">৳{{ number_format($reg->total_amount ?? 0) }}</td>
                     <td class="text-xs text-slate-500 whitespace-nowrap">{{ date('M d, Y h:ia', strtotime($reg->created_at)) }}</td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="{{ 6 + ($event_id ? 0 : 1) + $eventFields->count() }}" class="text-center py-12">
+                    <td colspan="{{ 9 + ($event_id ? 0 : 1) + $eventFields->count() }}" class="text-center py-12">
                         <div class="flex flex-col items-center gap-2">
                             <svg class="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <p class="text-slate-400 font-medium">No registrations found</p>

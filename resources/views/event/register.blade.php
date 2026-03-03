@@ -352,6 +352,47 @@
                         </div>
                         @endif
 
+                        {{-- DONATION SECTION - Optional --}}
+                        @if($event->donation_enabled)
+                        <div class="donation-container bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-2xl p-5 sm:p-6"
+                             data-base-fee="{{ $event->registration_fee ?? 0 }}"
+                             data-guest-fee-per="{{ $event->guest_fee ?? 0 }}">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-200">
+                                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-emerald-800">{{ $event->donation_title ?? 'Support Our Cause' }}</h4>
+                                    <p class="text-xs text-emerald-600">Optional contribution (enter any amount)</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                <div class="flex-1">
+                                    <div class="relative">
+                                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-emerald-400">৳</span>
+                                        <input type="number" 
+                                               class="w-full pl-12 pr-4 py-4 text-2xl font-bold text-emerald-800 bg-white border-2 border-emerald-200 rounded-xl focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 transition-all placeholder-emerald-300" 
+                                               id="donation_amount" 
+                                               name="donation_amount"
+                                               value="{{ old('donation_amount', 0) }}"
+                                               min="0" 
+                                               step="1"
+                                               placeholder="0">
+                                    </div>
+                                    <p class="text-xs text-emerald-600 mt-2 font-medium">Your generous donation helps support our community programs.</p>
+                                </div>
+                            </div>
+
+                            @if($event->is_payment_required || $event->guest_enabled)
+                            <div class="mt-5 pt-5 border-t-2 border-emerald-200 flex items-center justify-between bg-white/50 rounded-xl px-5 py-3">
+                                <span class="text-sm font-semibold text-emerald-700">Grand Total (with donation)</span>
+                                <span class="text-2xl font-bold text-emerald-900">৳<span id="grand-total-display">{{ number_format($event->registration_fee ?? 0) }}</span></span>
+                            </div>
+                            @endif
+                        </div>
+                        @endif
+
                         {{-- Dynamic Custom Fields --}}
                         @if($event->activeFields && $event->activeFields->count() > 0)
                         <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-5 sm:p-6">
@@ -504,36 +545,68 @@
 <script>
 $(document).ready(function() {
     const container = $('.guest-counter-container');
+    const donationContainer = $('.donation-container');
+    const donationInput = $('#donation_amount');
+    const grandTotalDisplay = $('#grand-total-display');
+    
+    // Get base fee from either container
+    let baseFee = 0;
+    let feePerGuest = 0;
+    let maxGuests = 10;
     
     if (container.length) {
-        const feeInput = $('#registration_fee');
-        const guestInput = $('#guest_count');
-        const guestFeeDisplay = $('#guest-fee-display');
-        const totalFeeDisplay = $('#total-fee-display');
-        const baseFee = parseFloat(container.data('base-fee')) || 0;
-        const feePerGuest = parseFloat(container.data('fee-per-guest')) || 0;
-        const maxGuests = parseInt(container.data('max-guests')) || 10;
+        baseFee = parseFloat(container.data('base-fee')) || 0;
+        feePerGuest = parseFloat(container.data('fee-per-guest')) || 0;
+        maxGuests = parseInt(container.data('max-guests')) || 10;
+    } else if (donationContainer.length) {
+        baseFee = parseFloat(donationContainer.data('base-fee')) || 0;
+        feePerGuest = parseFloat(donationContainer.data('guest-fee-per')) || 0;
+    }
+    
+    const guestInput = $('#guest_count');
+    const guestFeeDisplay = $('#guest-fee-display');
+    const totalFeeDisplay = $('#total-fee-display');
+    const feeInput = $('#registration_fee');
+    
+    function updateFees() {
+        const guestCount = guestInput.length ? (parseInt(guestInput.val()) || 0) : 0;
+        const guestFee = guestCount * feePerGuest;
+        const subtotal = baseFee + guestFee;
+        const donationAmount = donationInput.length ? (parseFloat(donationInput.val()) || 0) : 0;
+        const grandTotal = subtotal + donationAmount;
         
-        function updateFees() {
-            const guestCount = parseInt(guestInput.val()) || 0;
-            const guestFee = guestCount * feePerGuest;
-            const totalFee = baseFee + guestFee;
-            
+        // Update guest fee display
+        if (guestFeeDisplay.length) {
             guestFeeDisplay.text(guestFee.toLocaleString());
-            totalFeeDisplay.text(totalFee.toLocaleString());
-            
-            if (feeInput.length) {
-                feeInput.val(totalFee);
-            }
-            
-            // Update remark for payment gateway
-            if (guestCount > 0) {
-                $('#remarkid').val('Extra Guests: ' + guestCount);
-            } else {
-                $('#remarkid').val('');
-            }
         }
         
+        // Update subtotal (registration + guest fee)
+        if (totalFeeDisplay.length) {
+            totalFeeDisplay.text(subtotal.toLocaleString());
+        }
+        
+        // Update grand total (including donation)
+        if (grandTotalDisplay.length) {
+            grandTotalDisplay.text(grandTotal.toLocaleString());
+        }
+        
+        // Update hidden fee input for payment
+        if (feeInput.length) {
+            feeInput.val(grandTotal);
+        }
+        
+        // Update remark for payment gateway
+        let remarks = [];
+        if (guestCount > 0) {
+            remarks.push('Extra Guests: ' + guestCount);
+        }
+        if (donationAmount > 0) {
+            remarks.push('Donation: ৳' + donationAmount);
+        }
+        $('#remarkid').val(remarks.join(', '));
+    }
+    
+    if (container.length) {
         // Guest increment
         container.on('click', '.guest-inc', function(e) {
             e.preventDefault();
@@ -553,10 +626,22 @@ $(document).ready(function() {
                 updateFees();
             }
         });
-        
-        // Initialize
-        updateFees();
     }
+    
+    // Donation input change handler
+    if (donationInput.length) {
+        donationInput.on('input change', function() {
+            // Ensure non-negative value
+            let val = parseFloat($(this).val()) || 0;
+            if (val < 0) {
+                $(this).val(0);
+            }
+            updateFees();
+        });
+    }
+    
+    // Initialize
+    updateFees();
 });
 </script>
 @endpush

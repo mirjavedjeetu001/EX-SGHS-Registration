@@ -129,6 +129,7 @@
     .toggle-switch-v2[data-state="on"].toggle-amber { background: #d97706; }
     .toggle-switch-v2[data-state="on"].toggle-pink { background: #db2777; }
     .toggle-switch-v2[data-state="on"].toggle-teal { background: #0d9488; }
+    .toggle-switch-v2[data-state="on"].toggle-emerald { background: #10b981; }
 
     /* Upload */
     .upload-zone {
@@ -466,6 +467,51 @@
                 </div>
             </div>
 
+            {{-- DONATION SETTINGS --}}
+            <div class="glass-card animate-card delay-4">
+                <div class="glass-card-header">
+                    <div class="step-badge bg-gradient-to-br from-emerald-500 to-green-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-900 text-base">Donation Settings</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Allow optional donations during registration</p>
+                    </div>
+                </div>
+                <div class="glass-card-body">
+                    <div class="flex items-center justify-between mb-4 p-4 bg-gradient-to-r from-emerald-50 to-green-50 rounded-xl border border-emerald-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Enable Donation Option</p>
+                                <p class="text-xs text-gray-500">Let members contribute an optional donation</p>
+                            </div>
+                        </div>
+                        <button type="button" class="toggle-switch-v2 toggle-emerald" data-state="{{ old('donation_enabled', 0) ? 'on' : 'off' }}" data-field="donation_enabled" role="switch"><span class="toggle-dot"></span></button>
+                        <input type="hidden" name="donation_enabled" id="donation_enabled" value="{{ old('donation_enabled', 0) }}">
+                    </div>
+                    
+                    <div id="donationSettingsPanel" class="{{ old('donation_enabled', 0) ? '' : 'hidden' }}">
+                        <div class="form-field">
+                            <label for="donation_title">Donation Section Title</label>
+                            <div class="relative">
+                                <input type="text" id="donation_title" name="donation_title" value="{{ old('donation_title', 'Support Our Cause') }}" class="fi {{ $errors->has('donation_title') ? 'has-error' : '' }}" placeholder="Support Our Cause" maxlength="200">
+                                <svg class="fi-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                            </div>
+                            @error('donation_title')<p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                            <p class="text-xs text-emerald-700 flex items-start gap-2">
+                                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span><strong>How it works:</strong> Members can enter any amount they wish to donate. Donation is optional and adds to the total payment amount.</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {{-- 5. CUSTOM FIELDS --}}
             <div class="glass-card animate-card delay-5">
                 <div class="glass-card-header">
@@ -670,6 +716,14 @@ $(document).ready(function() {
                 $('#guestSettingsPanel').removeClass('hidden').hide().slideDown(200);
             } else {
                 $('#guestSettingsPanel').slideUp(200, function() { $(this).addClass('hidden'); });
+            }
+        }
+        // Toggle donation settings panel
+        if ($(this).data('field') === 'donation_enabled') {
+            if (s === 'on') {
+                $('#donationSettingsPanel').removeClass('hidden').hide().slideDown(200);
+            } else {
+                $('#donationSettingsPanel').slideUp(200, function() { $(this).addClass('hidden'); });
             }
         }
     });

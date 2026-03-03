@@ -68,6 +68,8 @@ class EventController extends Controller
             'guest_fee' => 'nullable|numeric|min:0',
             'max_guests' => 'nullable|integer|min:1|max:50',
             'guest_label' => 'nullable|string|max:100',
+            'donation_enabled' => 'nullable|numeric|in:0,1',
+            'donation_title' => 'nullable|string|max:200',
             'is_view_on_web' => 'nullable|numeric|in:0,1',
             'sequence' => 'nullable|numeric|min:0',
             'is_active' => 'required|numeric|in:0,1'
@@ -145,6 +147,8 @@ class EventController extends Controller
             'guest_fee' => 'nullable|numeric|min:0',
             'max_guests' => 'nullable|integer|min:1|max:50',
             'guest_label' => 'nullable|string|max:100',
+            'donation_enabled' => 'nullable|numeric|in:0,1',
+            'donation_title' => 'nullable|string|max:200',
             'is_view_on_web' => 'nullable|numeric|in:0,1',
             'sequence' => 'nullable|numeric|min:0',
             'is_active' => 'required|numeric|in:0,1',
@@ -323,7 +327,7 @@ class EventController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.remark', 'er.guest_count', 'er.donation_amount', 'er.total_amount', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -409,12 +413,14 @@ class EventController extends Controller
             $eventSettings = [
                 'guest_enabled' => $event ? (bool)$event->guest_enabled : false,
                 'guest_label' => $event ? ($event->guest_label ?? 'Guests') : 'Guests',
+                'donation_enabled' => $event ? (bool)$event->donation_enabled : false,
+                'donation_title' => $event ? ($event->donation_title ?? 'Donation') : 'Donation',
                 'category' => $event ? $event->category : 1,
             ];
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.remark', 'er.created_at', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.remark', 'er.created_at', 'er.token', 'er.guest_count', 'er.donation_amount', 'er.total_amount', 'er.payment_status', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.donation_enabled', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -509,7 +515,7 @@ class EventController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.remark', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.remark', 'er.token', 'er.guest_count', 'er.donation_amount', 'er.total_amount', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.guest_label', 'e.donation_enabled', 'e.donation_title', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -566,8 +572,9 @@ class EventController extends Controller
 
         // Get event title for print header
         $eventTitle = $event_id ? Event::find($event_id)?->title : null;
+        $event = $event_id ? Event::find($event_id) : null;
 
-        return view('Admin.event.report.print', compact('registrations', 'eventFields', 'event_id', 'eventTitle'));
+        return view('Admin.event.report.print', compact('registrations', 'eventFields', 'event_id', 'eventTitle', 'event'));
     }
 
     /**

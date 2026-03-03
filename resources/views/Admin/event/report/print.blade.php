@@ -51,17 +51,27 @@
         <thead>
             <tr>
                 <th width="4%">#</th>
-                <th width="18%">Name</th>
-                <th width="7%">Batch</th>
-                <th width="9%">Member ID</th>
+                <th width="14%">Name</th>
+                <th width="6%">Batch</th>
+                <th width="8%">Member ID</th>
                 @if(!$event_id)
-                    <th width="15%">Event Name</th>
+                    <th width="12%">Event Name</th>
                 @endif
-                <th width="10%">Phone</th>
+                <th width="9%">Phone</th>
+                @if($event && $event->category == 1)
+                    <th width="7%">Token</th>
+                @endif
+                @if($event && $event->guest_enabled)
+                    <th width="5%">{{ $event->guest_label ?? 'Guests' }}</th>
+                @endif
                 @foreach($eventFields as $field)
                     <th>{{ $field->label }}</th>
                 @endforeach
-                <th width="10%">Reg. Date</th>
+                @if($event && $event->donation_enabled)
+                    <th width="7%">{{ $event->donation_title ?? 'Donation' }}</th>
+                @endif
+                <th width="7%">Amount</th>
+                <th width="9%">Reg. Date</th>
             </tr>
         </thead>
         <tbody>
@@ -75,6 +85,12 @@
                     <td style="text-align:left">{{ $reg->title }}</td>
                 @endif
                 <td>{{ $reg->PhoneNumber }}</td>
+                @if($event && $event->category == 1)
+                    <td style="font-family:monospace;font-weight:bold;">{{ $reg->token ?? '—' }}</td>
+                @endif
+                @if($event && $event->guest_enabled)
+                    <td>{{ $reg->guest_count > 0 ? '+' . $reg->guest_count : '0' }}</td>
+                @endif
                 @foreach($eventFields as $field)
                     <td>
                         @php
@@ -87,13 +103,30 @@
                         @endif
                     </td>
                 @endforeach
+                @if($event && $event->donation_enabled)
+                    <td>{{ $reg->donation_amount > 0 ? '৳' . number_format($reg->donation_amount) : '—' }}</td>
+                @endif
+                <td>{{ $reg->total_amount > 0 ? '৳' . number_format($reg->total_amount) : 'Free' }}</td>
                 <td>{{ date('M d, Y', strtotime($reg->created_at)) }}</td>
             </tr>
             @empty
             <tr>
-                <td colspan="{{ 6 + ($event_id ? 0 : 1) + $eventFields->count() }}" style="text-align:center; padding: 12px; color:#888;">No data found.</td>
+                <td colspan="{{ 7 + ($event_id ? 0 : 1) + ($event && $event->category == 1 ? 1 : 0) + ($event && $event->guest_enabled ? 1 : 0) + ($event && $event->donation_enabled ? 1 : 0) + $eventFields->count() }}" style="text-align:center; padding: 12px; color:#888;">No data found.</td>
             </tr>
             @endforelse
+            @if($registrations->count() > 0)
+            <tr class="total-row">
+                <td colspan="{{ 5 + ($event_id ? 0 : 1) + ($event && $event->category == 1 ? 1 : 0) + $eventFields->count() }}" style="text-align:right;"><strong>Totals:</strong></td>
+                @if($event && $event->guest_enabled)
+                    <td><strong>{{ $registrations->sum('guest_count') }}</strong></td>
+                @endif
+                @if($event && $event->donation_enabled)
+                    <td><strong>৳{{ number_format($registrations->sum('donation_amount')) }}</strong></td>
+                @endif
+                <td><strong>৳{{ number_format($registrations->sum('total_amount')) }}</strong></td>
+                <td></td>
+            </tr>
+            @endif
         </tbody>
     </table>
 
