@@ -637,10 +637,11 @@ $(function() {
             
             // Amount column
             var amt = parseFloat(reg.total_amount) || 0;
-            if (amt > 0) {
-                html += '<td class="font-semibold text-emerald-600">৳' + amt.toLocaleString() + '</td>';
-            } else {
+            var payStatus = reg.payment_status || '';
+            if (payStatus === 'free') {
                 html += '<td class="text-slate-400">Free</td>';
+            } else {
+                html += '<td class="font-semibold text-emerald-600">৳' + amt.toLocaleString() + '</td>';
             }
             
             fields.forEach(function(f) {

@@ -106,7 +106,13 @@
                 @if($event && $event->donation_enabled)
                     <td>{{ $reg->donation_amount > 0 ? '৳' . number_format($reg->donation_amount) : '—' }}</td>
                 @endif
-                <td>{{ $reg->total_amount > 0 ? '৳' . number_format($reg->total_amount) : 'Free' }}</td>
+                <td>
+                    @if(($reg->payment_status ?? '') === 'free')
+                        Free
+                    @else
+                        ৳{{ number_format($reg->total_amount ?? 0) }}
+                    @endif
+                </td>
                 <td>{{ date('M d, Y', strtotime($reg->created_at)) }}</td>
             </tr>
             @empty

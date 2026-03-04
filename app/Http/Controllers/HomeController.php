@@ -1,5 +1,5 @@
 <?php
-// OPcache refresh: 20260301224800
+// OPcache refresh: 20260304150000
 
 namespace App\Http\Controllers;
 
@@ -82,11 +82,24 @@ class HomeController extends Controller
                 ->groupBy('s.Batch')
                 ->orderBy('s.Batch')
                 ->get();
+            
+            // Get total guest count for this event
+            $guestCount = DB::table('event_registrations')
+                ->where('event_id', $ae->id)
+                ->sum('guest_count') ?: 0;
+            
+            // Get total donation amount for this event
+            $donationAmount = DB::table('event_registrations')
+                ->where('event_id', $ae->id)
+                ->sum('donation_amount') ?: 0;
+            
             // Include event even with 0 registrations
             $eventChartData[] = [
                 'id' => $ae->id,
                 'title' => $ae->title,
                 'total' => (int) $batchData->sum('total'),
+                'guest_count' => (int) $guestCount,
+                'donation_amount' => (float) $donationAmount,
                 'batches' => $batchData->count() > 0 
                     ? $batchData->map(function ($b) {
                         return ['Batch' => $b->Batch, 'total' => (int) $b->total];
@@ -103,6 +116,22 @@ class HomeController extends Controller
             'gateway_charge' => Setting::get('gateway_charge', 2.5),
         ];
         
-        return view('Home.Index', compact('result', 'event', 'events', 'totalMembers', 'totalEvents', 'totalDonations', 'advertisements', 'eventChartData', 'siteSettings', 'activeViewEvents'));
+        // Check if user is logged in and get their event registrations
+        $loggedInUser = null;
+        $userEventRegistrations = collect();
+        
+        if (session()->has('Userlog')) {
+            $loggedInUser = \App\Models\students::find(session('Userlog'));
+            if ($loggedInUser) {
+                // Get all event registrations for this user for active events
+                $activeEventIds = $activeViewEvents->pluck('id')->toArray();
+                $userEventRegistrations = \App\Models\EventRegistration::where('student_id', $loggedInUser->id)
+                    ->whereIn('event_id', $activeEventIds)
+                    ->get()
+                    ->keyBy('event_id');
+            }
+        }
+        
+        return view('Home.Index', compact('result', 'event', 'events', 'totalMembers', 'totalEvents', 'totalDonations', 'advertisements', 'eventChartData', 'siteSettings', 'activeViewEvents', 'loggedInUser', 'userEventRegistrations'));
     }
 }

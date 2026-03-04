@@ -1,4 +1,4 @@
-{{-- Updated: 2026-03-01 v2.2 - Migration trigger --}}
+{{-- Updated: 2026-03-04 v2.3 - Added guest count & donation stats --}}
 @php
 try {
     \DB::statement("ALTER TABLE events ADD COLUMN category TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Event, 2=General' AFTER title");
@@ -258,8 +258,141 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
 </section>
 @endif
 
+{{-- ===== ACTIVE EVENT REGISTRATION CHART ===== --}}
+@if(isset($eventChartData) && count($eventChartData) > 0)
+<section class="py-16 sm:py-20 bg-gradient-to-b from-slate-50 to-emerald-50/30" x-data="eventRegChart()" x-init="init()">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {{-- Section heading --}}
+        <div class="text-center mb-8 animate-fade-in">
+            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Live Events
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Event Registration Statistics</h2>
+            <p class="text-gray-500 text-sm mt-1.5">Batch-wise registration count for active events</p>
+        </div>
+
+        {{-- Event Selector Tabs - Always show for visual consistency --}}
+        @if(count($eventChartData) >= 1)
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+            @foreach($eventChartData as $idx => $ecd)
+            <button @click="selectEvent({{ $idx }})" :class="selectedEvent === {{ $idx }} ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-300/50 ring-2 ring-emerald-400/30' : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-700 border-2 border-gray-200 hover:border-emerald-400 hover:text-emerald-700 hover:from-emerald-50 hover:to-teal-50'" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200">
+                <span class="relative flex h-2 w-2" x-show="selectedEvent === {{ $idx }}">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                </span>
+                {{ Str::limit($ecd['title'], 30) }}
+                <span :class="selectedEvent === {{ $idx }} ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'" class="text-xs font-bold px-2.5 py-0.5 rounded-full transition-colors">{{ $ecd['total'] }}</span>
+            </button>
+            @endforeach
+        </div>
+        @endif
+
+        {{-- Quick Stats for selected event --}}
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="currentTotal">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Total Registered</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-purple-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="guestCount">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Guest Count</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-pink-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="'৳' + donationAmount.toLocaleString()">৳0</p>
+                        <p class="text-xs text-gray-500 font-medium">Donation</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-teal-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="currentBatches">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Batches Joined</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-cyan-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="topBatch">—</p>
+                        <p class="text-xs text-gray-500 font-medium">Top Batch</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-amber-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="avgPerBatch">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Avg / Batch</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Chart card --}}
+        <div class="bg-white rounded-2xl shadow-lg shadow-gray-200/50 overflow-hidden border border-gray-100 animate-slide-up">
+            <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-emerald-50/30">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900" x-text="currentTitle">Event Registrations</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">Batch-wise breakdown</p>
+                    </div>
+                    <div class="inline-flex bg-gray-100 rounded-lg p-0.5 text-xs">
+                        <button @click="setChartType('column')" :class="chartType==='column' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Bar</button>
+                        <button @click="setChartType('line')" :class="chartType==='line' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Line</button>
+                        <button @click="setChartType('pie')" :class="chartType==='pie' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Pie</button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 sm:p-5">
+                <div id="eventChartContainer" style="height: 360px; width: 100%;"></div>
+            </div>
+
+            {{-- Batch grid --}}
+            <div class="bg-gray-50/80 border-t border-gray-100 p-4 sm:p-5" x-show="currentData.length > 0">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Registered Batches</h3>
+                    <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full" x-text="currentBatches + ' batches'"></span>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2" id="eventBatchGrid"></div>
+            </div>
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- ===== BATCHWISE CHART SECTION ===== --}}
-<section class="py-16 sm:py-20 bg-gradient-to-b from-slate-50 to-white" x-data="batchChart()" x-init="init()">
+<section class="py-16 sm:py-20 bg-gradient-to-b from-white to-slate-50" x-data="batchChart()" x-init="init()">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {{-- Section heading --}}
@@ -383,117 +516,6 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
 
 {{-- ===== MEMBERSHIP FEE SECTION ===== --}}
 
-{{-- ===== ACTIVE EVENT REGISTRATION CHART ===== --}}
-@if(isset($eventChartData) && count($eventChartData) > 0)
-<section class="py-16 sm:py-20 bg-gradient-to-b from-white to-emerald-50/30" x-data="eventRegChart()" x-init="init()">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        {{-- Section heading --}}
-        <div class="text-center mb-8 animate-fade-in">
-            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider mb-3 shadow-sm">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                Live Events
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Event Registration Statistics</h2>
-            <p class="text-gray-500 text-sm mt-1.5">Batch-wise registration count for active events</p>
-        </div>
-
-        {{-- Event Selector Tabs - Always show for visual consistency --}}
-        @if(count($eventChartData) >= 1)
-        <div class="flex flex-wrap justify-center gap-2 mb-6">
-            @foreach($eventChartData as $idx => $ecd)
-            <button @click="selectEvent({{ $idx }})" :class="selectedEvent === {{ $idx }} ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-300/50 ring-2 ring-emerald-400/30' : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-700 border-2 border-gray-200 hover:border-emerald-400 hover:text-emerald-700 hover:from-emerald-50 hover:to-teal-50'" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200">
-                <span class="relative flex h-2 w-2" x-show="selectedEvent === {{ $idx }}">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                </span>
-                {{ Str::limit($ecd['title'], 30) }}
-                <span :class="selectedEvent === {{ $idx }} ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-700 border border-emerald-200'" class="text-xs font-bold px-2.5 py-0.5 rounded-full transition-colors">{{ $ecd['total'] }}</span>
-            </button>
-            @endforeach
-        </div>
-        @endif
-
-        {{-- Quick Stats for selected event --}}
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-100 transition-all">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xl font-bold text-gray-900" x-text="currentTotal">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Total Registered</p>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-teal-100 transition-all">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xl font-bold text-gray-900" x-text="currentBatches">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Batches Joined</p>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-cyan-100 transition-all">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-600 flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xl font-bold text-gray-900" x-text="topBatch">—</p>
-                        <p class="text-xs text-gray-500 font-medium">Top Batch</p>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-amber-100 transition-all">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-sm">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xl font-bold text-gray-900" x-text="avgPerBatch">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Avg / Batch</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Chart card --}}
-        <div class="bg-white rounded-2xl shadow-lg shadow-gray-200/50 overflow-hidden border border-gray-100 animate-slide-up">
-            <div class="px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-emerald-50/30">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900" x-text="currentTitle">Event Registrations</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Batch-wise breakdown</p>
-                    </div>
-                    <div class="inline-flex bg-gray-100 rounded-lg p-0.5 text-xs">
-                        <button @click="setChartType('column')" :class="chartType==='column' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Bar</button>
-                        <button @click="setChartType('line')" :class="chartType==='line' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Line</button>
-                        <button @click="setChartType('pie')" :class="chartType==='pie' ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'" class="px-3 py-1.5 font-semibold rounded-md transition-all">Pie</button>
-                    </div>
-                </div>
-            </div>
-            <div class="p-4 sm:p-5">
-                <div id="eventChartContainer" style="height: 360px; width: 100%;"></div>
-            </div>
-
-            {{-- Batch grid --}}
-            <div class="bg-gray-50/80 border-t border-gray-100 p-4 sm:p-5" x-show="currentData.length > 0">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Registered Batches</h3>
-                    <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full" x-text="currentBatches + ' batches'"></span>
-                </div>
-                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2" id="eventBatchGrid"></div>
-            </div>
-        </div>
-    </div>
-</section>
-@endif
-
 {{-- ===== VERIFY REGISTRATION SECTION ===== --}}
 @if(isset($activeViewEvents) && $activeViewEvents->where('category', 1)->count() > 0)
 <section class="py-12 sm:py-16 bg-gradient-to-b from-emerald-50/30 to-white">
@@ -507,6 +529,146 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
             <p class="text-gray-500 text-sm mt-1.5">Check your registration status, view token & download receipt</p>
         </div>
 
+        {{-- If user is logged in --}}
+        @if(isset($loggedInUser) && $loggedInUser)
+            @php 
+                $hasAnyRegistration = isset($userEventRegistrations) && $userEventRegistrations->count() > 0;
+            @endphp
+            
+            @if($hasAnyRegistration)
+            {{-- User is logged in AND has registrations --}}
+            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl shadow-lg border-2 border-emerald-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row items-start gap-6">
+                        {{-- User Info --}}
+                        <div class="flex-shrink-0 flex items-center gap-4">
+                            @if($loggedInUser->FilePath)
+                            <img src="{{ asset('Uploads/' . $loggedInUser->FilePath) }}" alt="{{ $loggedInUser->FullName }}" class="w-16 h-16 rounded-xl object-cover border-2 border-white shadow-md">
+                            @else
+                            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            </div>
+                            @endif
+                            <div>
+                                <p class="font-bold text-gray-900">{{ $loggedInUser->FullName }}</p>
+                                <p class="text-xs text-gray-500">Batch {{ $loggedInUser->Batch }} • {{ $loggedInUser->UserId }}</p>
+                            </div>
+                        </div>
+
+                        {{-- Registrations List --}}
+                        <div class="flex-1 w-full">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold text-emerald-800 flex items-center gap-2">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    Your Event Registrations
+                                </h3>
+                                <a href="{{ route('verify.registration') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-gray-50 hover:border-gray-300 hover:text-gray-800 transition-all">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                    Verify Other
+                                </a>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                @foreach($activeViewEvents->where('category', 1) as $eventItem)
+                                @php $registration = $userEventRegistrations->get($eventItem->id); @endphp
+                                <div class="bg-white/80 rounded-xl p-4 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="flex-1">
+                                        <p class="font-semibold text-gray-800">{{ $eventItem->title }}</p>
+                                        @if($registration)
+                                        <div class="flex flex-wrap items-center gap-3 mt-2">
+                                            <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold">
+                                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                                Registered
+                                            </span>
+                                            <span class="text-lg font-mono font-bold text-indigo-600 tracking-wide">{{ $registration->token }}</span>
+                                            @if($registration->guest_count > 0)
+                                            <span class="text-xs text-gray-500">+{{ $registration->guest_count }} guests</span>
+                                            @endif
+                                        </div>
+                                        @else
+                                        <span class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-semibold mt-2">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                            Not Registered
+                                        </span>
+                                        @endif
+                                    </div>
+                                    <div class="flex gap-2">
+                                        @if($registration)
+                                        <a href="{{ route('verify.registration') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition-all">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                            View Token
+                                        </a>
+                                        @if($eventItem->guest_enabled || $eventItem->donation_enabled)
+                                        <a href="{{ route('event.register', [$eventItem->id]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg text-xs transition-all">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                                            Add Guest/Donate
+                                        </a>
+                                        @endif
+                                        @else
+                                        <a href="{{ route('event.register', [$eventItem->id]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs transition-all">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                                            Join Now
+                                        </a>
+                                        @endif
+                                    </div>
+                                </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @else
+            {{-- User is logged in but has NO registrations --}}
+            <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl shadow-lg border-2 border-amber-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        {{-- User Info --}}
+                        <div class="flex-shrink-0 flex items-center gap-4">
+                            @if($loggedInUser->FilePath)
+                            <img src="{{ asset('Uploads/' . $loggedInUser->FilePath) }}" alt="{{ $loggedInUser->FullName }}" class="w-16 h-16 rounded-xl object-cover border-2 border-white shadow-md">
+                            @else
+                            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-lg">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            </div>
+                            @endif
+                            <div>
+                                <p class="font-bold text-gray-900">{{ $loggedInUser->FullName }}</p>
+                                <p class="text-xs text-gray-500">Batch {{ $loggedInUser->Batch }} • {{ $loggedInUser->UserId }}</p>
+                            </div>
+                        </div>
+
+                        {{-- Message --}}
+                        <div class="flex-1 text-center sm:text-left">
+                            <h3 class="text-lg font-bold text-amber-800 mb-2 flex items-center gap-2 justify-center sm:justify-start">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                You're Not Registered Yet!
+                            </h3>
+                            <p class="text-amber-700 text-sm mb-4">Register now to join the following active events:</p>
+                            
+                            <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
+                                @foreach($activeViewEvents->where('category', 1) as $eventItem)
+                                <a href="{{ route('event.register', [$eventItem->id]) }}" class="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                                    {{ $eventItem->title }}
+                                </a>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        {{-- Verify Other Button --}}
+                        <div class="flex-shrink-0">
+                            <a href="{{ route('verify.registration') }}" class="inline-flex items-center justify-center gap-2 bg-white border-2 border-amber-300 hover:bg-amber-50 text-amber-700 font-semibold py-3 px-6 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 text-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                Verify Other
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
+        @else
+        {{-- Not logged in - show original verify section --}}
         <div class="bg-white rounded-2xl shadow-lg shadow-gray-200/50 border border-gray-100 overflow-hidden">
             <div class="p-6 sm:p-8">
                 <div class="flex flex-col sm:flex-row items-center gap-6">
@@ -562,6 +724,7 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                 </div>
             </div>
         </div>
+        @endif
     </div>
 </section>
 @endif
@@ -785,6 +948,8 @@ function eventRegChart() {
         currentTitle: eventsData.length > 0 ? eventsData[0].title : '',
         currentTotal: eventsData.length > 0 ? eventsData[0].total : 0,
         currentBatches: eventsData.length > 0 ? eventsData[0].batches.length : 0,
+        guestCount: eventsData.length > 0 ? (eventsData[0].guest_count || 0) : 0,
+        donationAmount: eventsData.length > 0 ? (eventsData[0].donation_amount || 0) : 0,
         topBatch: '—',
         avgPerBatch: 0,
         currentData: [],
@@ -799,6 +964,8 @@ function eventRegChart() {
             this.currentTitle = ev.title;
             this.currentTotal = ev.total;
             this.currentBatches = ev.batches.length;
+            this.guestCount = ev.guest_count || 0;
+            this.donationAmount = ev.donation_amount || 0;
             this.currentData = ev.batches.map(function(b) { return { label: String(b.Batch), y: Number(b.total) }; });
             // top batch
             var top = ev.batches.reduce(function(a, b) { return Number(a.total) > Number(b.total) ? a : b; }, {total:0, Batch:'—'});

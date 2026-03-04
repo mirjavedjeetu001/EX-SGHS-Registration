@@ -40,7 +40,24 @@ class PublicController extends Controller
         //  dd($data);
         $events = Event::orderByDesc('sequence')->where('is_active', 1)->paginate(5)->onEachSide(1);
         $activeViewEvents = Event::where('is_active', true)->where('is_view_on_web', true)->get();
-        return view('event.index', compact('events', 'activeViewEvents'));
+        
+        // Check if user is logged in and get their event registrations
+        $loggedInUser = null;
+        $userEventRegistrations = collect();
+        
+        if (session()->has('Userlog')) {
+            $loggedInUser = students::find(session('Userlog'));
+            if ($loggedInUser) {
+                // Get all event registrations for this user for active events
+                $activeEventIds = $activeViewEvents->pluck('id')->toArray();
+                $userEventRegistrations = EventRegistration::where('student_id', $loggedInUser->id)
+                    ->whereIn('event_id', $activeEventIds)
+                    ->get()
+                    ->keyBy('event_id');
+            }
+        }
+        
+        return view('event.index', compact('events', 'activeViewEvents', 'loggedInUser', 'userEventRegistrations'));
     }
 
     public function event($id)
@@ -53,12 +70,64 @@ class PublicController extends Controller
     {
         // Handle reset query parameter to clear session and search for another member
         if ($request->has('reset')) {
-            $request->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount', 'UserId', 'FilePath', 'FullName', 'PhoneNumber', 'Email', 'Batch']);
+            $request->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount', 'UserId', 'FilePath', 'FullName', 'PhoneNumber', 'Email', 'Batch', 'existing_registration_id']);
+            // Set flag to show search form instead of auto-filling logged-in user
+            $request->session()->put('searching_another_member', true);
             return redirect()->route('event.register', $id);
         }
 
         $event = Event::with('activeFields')->findOrFail($id);
-        return view('event.register', compact('event'));
+        
+        // If user is logged in via session('Userlog'), auto-populate their data
+        // But skip if user clicked "Register Another" (searching_another_member flag)
+        $loggedInUser = null;
+        $existingReg = null;
+        $isAddingMore = false;
+        $searchingAnother = session('searching_another_member', false);
+        
+        if (session()->has('Userlog') && !$searchingAnother) {
+            $loggedInUser = students::whereStatus(true)->find(session('Userlog'));
+            if ($loggedInUser) {
+                // Always populate session with logged-in user's data
+                session([
+                    'event_id' => $id,
+                    'student_id' => $loggedInUser->id,
+                    'UserId' => $loggedInUser->UserId,
+                    'FilePath' => $loggedInUser->FilePath,
+                    'FullName' => $loggedInUser->FullName,
+                    'PhoneNumber' => $loggedInUser->PhoneNumber,
+                    'Email' => $loggedInUser->Email,
+                    'Batch' => $loggedInUser->Batch
+                ]);
+                
+                // Check if already registered for this event
+                $existingReg = EventRegistration::where('event_id', $id)
+                    ->where('student_id', $loggedInUser->id)
+                    ->first();
+                
+                if ($existingReg) {
+                    session(['existing_registration_id' => $existingReg->id]);
+                    $isAddingMore = ($event->guest_enabled || $event->donation_enabled);
+                }
+                
+                return view('event.register', compact('event', 'existingReg', 'isAddingMore', 'loggedInUser'));
+            }
+        }
+        
+        // Check if returning from payment with existing registration (for non-logged-in users)
+        $existingRegId = session('existing_registration_id');
+        $studentId = session('student_id');
+        
+        if ($existingRegId && $studentId) {
+            $existingReg = EventRegistration::find($existingRegId);
+            if ($existingReg && $existingReg->student_id == $studentId && $existingReg->event_id == $id) {
+                $isAddingMore = ($event->guest_enabled || $event->donation_enabled);
+            } else {
+                $existingReg = null;
+            }
+        }
+        
+        return view('event.register', compact('event', 'existingReg', 'isAddingMore', 'loggedInUser', 'searchingAnother'));
     }
 
     public function search(Request $request, $id)
@@ -73,15 +142,11 @@ class PublicController extends Controller
             return redirect()->back()->with(['success' => 'please complete your membership registration']);
         }
         
+        // Clear the searching_another_member flag since member is found
+        $request->session()->forget('searching_another_member');
+        
         // Check if student is already registered for this event
         $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
-        if ($existingReg) {
-            return redirect()->back()->with([
-                'error' => 'You have already registered for this event!',
-                'existing_token' => $existingReg->token,
-                'existing_registration' => $existingReg
-            ]);
-        }
         
         session([
             'event_id' => $id,
@@ -93,6 +158,17 @@ class PublicController extends Controller
             'Email' => $student->Email,
             'Batch' => $student->Batch
         ]);
+        
+        // If already registered, allow adding guests/donation
+        if ($existingReg) {
+            session(['existing_registration_id' => $existingReg->id]);
+            return redirect()->back()->with([
+                'already_registered' => true,
+                'existing_token' => $existingReg->token,
+                'existing_registration' => $existingReg,
+                'can_add_more' => ($event->guest_enabled || $event->donation_enabled)
+            ]);
+        }
 
         // Store custom field values in session
         if ($request->has('custom_fields')) {
@@ -139,10 +215,51 @@ class PublicController extends Controller
             return redirect()->back()->with(['success' => 'Student not found! please register as a student']);
         }
 
-        // Check for duplicate registration BEFORE payment
+        // Check for existing registration - allow updating if adding guests/donation
         $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
         if ($existingReg) {
-            return redirect()->back()->with(['error' => 'You have already registered for this event! Token: ' . ($existingReg->token ?? 'N/A')]);
+            // Check if this is an "add more" request
+            $isAddMore = session('existing_registration_id') == $existingReg->id;
+            if (!$isAddMore) {
+                return redirect()->back()->with(['error' => 'You have already registered for this event! Token: ' . ($existingReg->token ?? 'N/A')]);
+            }
+            
+            // Calculate additional amount only
+            $additionalGuests = max(0, $guestCount - $existingReg->guest_count);
+            $additionalDonation = max(0, $donationAmount - $existingReg->donation_amount);
+            $additionalAmount = ($additionalGuests * ($event->guest_fee ?? 0)) + $additionalDonation;
+            
+            if ($additionalAmount <= 0) {
+                return redirect()->back()->with(['error' => 'No additional amount to pay. Please add more guests or donation.']);
+            }
+            
+            // Store that this is an update
+            session(['is_update_registration' => true]);
+            session(['new_guest_count' => $guestCount]);
+            session(['new_donation_amount' => $donationAmount]);
+            
+            $info = array(
+                'currency' => "BDT",
+                'amount' => $additionalAmount,
+                'order_id' => $student->UserId,
+                'discsount_amount' => 0,
+                'disc_percent' => 0,
+                'client_ip' => "reg.ex-students-sghs.org",
+                'customer_name' => $student->FullName,
+                'customer_phone' => $student->PhoneNumber,
+                'customer_email' => $student->Email,
+                'customer_address' => "Dhaka",
+                'customer_city' => "Dhaka",
+                'customer_state' => "Dhaka",
+                'customer_postcode' => "1212",
+                'customer_country' => "BD",
+                'value1' => 'update',
+                'value2' => 'Event',
+                'value3' => $id,
+                'value4' => $request->post('remark'),
+            );
+            $shurjopay_service = new ShurjopayController();
+            return $shurjopay_service->checkout($info);
         }
 
         $info = array(
@@ -324,49 +441,56 @@ class PublicController extends Controller
                 // Single registration payment
                 $student = students::where('UserId', '=', $info[0]->customer_order_id)->first();
                 
-                // Get guest count and donation amount from session
-                $guestCount = intval(session('guest_count', 0));
-                $donationAmount = floatval(session('donation_amount', 0));
-                $totalAmount = floatval($info[0]->amount);
+                // Check if this is an update to existing registration
+                $isUpdate = $info[0]->value1 === 'update' || session('is_update_registration');
                 
-                // Check for duplicate registration AFTER payment (safety check)
+                // Get guest count and donation amount from session
+                $newGuestCount = intval(session('new_guest_count', session('guest_count', 0)));
+                $newDonationAmount = floatval(session('new_donation_amount', session('donation_amount', 0)));
+                $paymentAmount = floatval($info[0]->amount);
+                
+                // Check for existing registration
                 $existingReg = EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
                 if ($existingReg) {
-                    // Update existing registration with payment details
+                    // This is an update - add to existing totals
+                    $newTotalAmount = $existingReg->total_amount + $paymentAmount;
+                    
                     $existingReg->update([
-                        'guest_count' => $guestCount ?: $existingReg->guest_count,
-                        'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
-                        'total_amount' => $totalAmount,
+                        'guest_count' => $newGuestCount ?: $existingReg->guest_count,
+                        'donation_amount' => $newDonationAmount ?: $existingReg->donation_amount,
+                        'total_amount' => $newTotalAmount,
                         'payment_status' => 'paid',
                         'remark' => $info[0]->value4 ?? $existingReg->remark,
                     ]);
                     
-                    // Create payment record if not exists
-                    $existingPayment = EventPayment::where('event_id', $event->id)
-                        ->where('student_id', $student->id)
-                        ->where('order_id', $info[0]->order_id)
-                        ->first();
-                    if (!$existingPayment) {
-                        EventPayment::create([
-                            'event_id' => $event->id,
-                            'student_id' => $student->id,
-                            'order_id' => $info[0]->order_id,
-                            'amount' => $info[0]->amount,
-                            'payment_status' => 'paid'
-                        ]);
-                    }
+                    // Create payment record
+                    EventPayment::create([
+                        'event_id' => $event->id,
+                        'student_id' => $student->id,
+                        'order_id' => $info[0]->order_id,
+                        'amount' => $paymentAmount,
+                        'payment_status' => 'paid'
+                    ]);
                     
-                    request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount']);
+                    request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount', 'existing_registration_id', 'is_update_registration', 'new_guest_count', 'new_donation_amount']);
+                    
+                    // Send updated SMS
                     $this->send_sms($student, $event, $existingReg);
                     
                     return view('success_page', [
-                        'type' => 'paid', 
+                        'type' => $isUpdate ? 'updated' : 'paid', 
                         'event_title' => $event->title,
                         'registration' => $existingReg,
                         'student' => $student,
                         'event' => $event,
+                        'additional_amount' => $paymentAmount,
                     ]);
                 }
+                
+                // New registration
+                $guestCount = intval(session('guest_count', 0));
+                $donationAmount = floatval(session('donation_amount', 0));
+                $totalAmount = $paymentAmount;
                 
                 $registration = EventRegistration::create([
                     'event_id' => $event->id,

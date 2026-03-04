@@ -642,12 +642,39 @@ class StudentRegistrationController extends Controller
                 $event = Event::whereIsViewOnWeb(true)->findOrFail($data2[0]->value3);
                 $student = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
 
-                EventRegistration::create([
-                    'event_id' => $event->id,
-                    'student_id' => $student->id,
-                    'size' => $data2[0]->value1,
-                    'remark' => $data2[0]->value4,
-                ]);
+                // Get guest count and donation from session
+                $guestCount = intval(session('guest_count', 0));
+                $donationAmount = floatval(session('donation_amount', 0));
+                $totalAmount = floatval($data2[0]->amount);
+
+                // Check for existing registration
+                $existingReg = EventRegistration::where('event_id', $event->id)
+                    ->where('student_id', $student->id)
+                    ->first();
+                
+                if ($existingReg) {
+                    // Update existing registration with payment
+                    $existingReg->update([
+                        'payment_status' => 'paid',
+                        'total_amount' => $totalAmount,
+                        'guest_count' => $guestCount ?: $existingReg->guest_count,
+                        'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
+                        'size' => $data2[0]->value1 ?: $existingReg->size,
+                        'remark' => $data2[0]->value4 ?: $existingReg->remark,
+                    ]);
+                    $registration = $existingReg;
+                } else {
+                    $registration = EventRegistration::create([
+                        'event_id' => $event->id,
+                        'student_id' => $student->id,
+                        'size' => $data2[0]->value1,
+                        'remark' => $data2[0]->value4,
+                        'payment_status' => 'paid',
+                        'total_amount' => $totalAmount,
+                        'guest_count' => $guestCount,
+                        'donation_amount' => $donationAmount,
+                    ]);
+                }
 
                 EventPayment::create([
                     'event_id' => $event->id,
@@ -656,8 +683,8 @@ class StudentRegistrationController extends Controller
                     'amount' => $data2[0]->amount,
                     'payment_status' => 'paid'
                 ]);
-                request()->session()->forget('student_id');
-                $this->send_sms($student, $event);
+                request()->session()->forget(['student_id', 'guest_count', 'donation_amount']);
+                $this->send_sms($student, $event, $registration);
             } else {
                 $donation->payment_status = 1;
                 $donation->update();
@@ -717,12 +744,18 @@ class StudentRegistrationController extends Controller
     }
 
 
-    private function send_sms($student, $event)
+    private function send_sms($student, $event, $registration = null)
     {
         $url = "http://bulksmsbd.net/api/smsapi";
         $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
         $senderid = "8809617612499";
-        $message = "Dear, " . $student->FullName . "\nYou are Successfully Registered to " . $event->title . "\n\n-EXSGHS";
+        
+        // Build message with token if registration available
+        if ($registration && $registration->token) {
+            $message = "Success! " . $event->title . "\nToken: " . $registration->token . "\n-EXSGHS";
+        } else {
+            $message = "Dear, " . $student->FullName . "\nYou are Successfully Registered to " . $event->title . "\n\n-EXSGHS";
+        }
 
         $data_sms = [
             "api_key" => $api_key,

@@ -227,8 +227,12 @@ $(function() {
                 } else {
                     html += '<td class="px-4 py-3 text-sm text-gray-400 border-b border-gray-50">\u2014</td>';
                 }
-                html += '<td class="px-4 py-3 text-sm text-gray-700 border-b border-gray-50">৳' + (parseFloat(r.total_amount) || 0).toLocaleString() + '</td>';
                 var payStatus = r.payment_status || 'pending';
+                if (payStatus === 'free') {
+                    html += '<td class="px-4 py-3 text-sm text-gray-400 border-b border-gray-50">Free</td>';
+                } else {
+                    html += '<td class="px-4 py-3 text-sm text-gray-700 border-b border-gray-50">৳' + (parseFloat(r.total_amount) || 0).toLocaleString() + '</td>';
+                }
                 var payClass = payStatus === 'paid' ? 'bg-green-50 text-green-600' : (payStatus === 'free' ? 'bg-blue-50 text-blue-600' : 'bg-amber-50 text-amber-600');
                 html += '<td class="px-4 py-3 border-b border-gray-50"><span class="inline-flex px-2 py-0.5 text-xs font-bold rounded-full ' + payClass + '">' + esc(payStatus.charAt(0).toUpperCase() + payStatus.slice(1)) + '</span></td>';
             }

@@ -30,8 +30,55 @@
             </div>
         @endif
 
-        {{-- Already Registered Error --}}
-        @if (Session::has('error'))
+        {{-- Already Registered - Can Add More --}}
+        @php
+            // Check both session flash data and controller-passed variables
+            $alreadyRegistered = Session::has('already_registered') || (isset($existingReg) && $existingReg);
+            $existingToken = Session::get('existing_token') ?? ($existingReg->token ?? null);
+            $existingRegistration = Session::get('existing_registration') ?? ($existingReg ?? null);
+            $canAddMore = Session::get('can_add_more') ?? ($isAddingMore ?? false);
+        @endphp
+        @if ($alreadyRegistered)
+            <div class="mb-6 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-bold text-emerald-800 text-lg">Already Registered!</p>
+                        <p class="text-emerald-700 mt-1">You have already registered for this event.</p>
+                        @if($existingToken)
+                            <div class="mt-4 bg-white/80 rounded-xl p-4 border border-emerald-200">
+                                <p class="text-sm text-gray-600 mb-2">Your registration token:</p>
+                                <p class="text-3xl font-extrabold text-indigo-600 tracking-wider font-mono">{{ $existingToken }}</p>
+                            </div>
+                        @endif
+                        @if($canAddMore)
+                            <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                                <p class="text-sm text-amber-800 font-semibold">
+                                    <svg class="w-5 h-5 inline mr-1 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    Want to add more guests or make a donation?
+                                </p>
+                                <p class="text-xs text-amber-700 mt-1">Scroll down to add additional guests or donation. You will only pay for the additional amount.</p>
+                            </div>
+                        @endif
+                        <div class="mt-4 flex flex-wrap gap-3">
+                            <a href="{{ route('verify.registration') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                View & Download Token
+                            </a>
+                            <a href="{{ route('events') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                                Back to Events
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        {{-- Already Registered Error (when no add more option) --}}
+        @if (Session::has('error') && !Session::has('already_registered'))
             <div class="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-5 shadow-lg">
                 <div class="flex items-start gap-4">
                     <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
@@ -173,11 +220,20 @@
                         <span class="text-white font-bold">1</span>
                     </div>
                     <div>
+                        @if(session('Userlog') && session('student_id') && !session('searching_another_member'))
+                        <h2 class="text-lg font-bold text-gray-900">Your Member Account</h2>
+                        <p class="text-sm text-gray-500">Logged in - auto-filled from your account</p>
+                        @elseif(session('searching_another_member'))
+                        <h2 class="text-lg font-bold text-gray-900">Register Another Member</h2>
+                        <p class="text-sm text-gray-500">Search by mobile number to register someone else</p>
+                        @else
                         <h2 class="text-lg font-bold text-gray-900">Find Your Member Account</h2>
                         <p class="text-sm text-gray-500">Enter your registered mobile number</p>
+                        @endif
                     </div>
                 </div>
 
+                @if(!session('student_id') || session('searching_another_member'))
                 <form action="{{ route('event.register', [$event->id]) }}" method="POST">
                     @csrf
                     <div class="flex flex-col sm:flex-row gap-3">
@@ -203,10 +259,11 @@
                         </p>
                     @enderror
                 </form>
+                @endif
             </div>
 
             {{-- Member Found Card --}}
-            @if (session('student_id') && session('student_id') > 0)
+            @if (session('student_id') && session('student_id') > 0 && !session('searching_another_member'))
             <div class="mx-6 sm:mx-8 my-6 bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-5 sm:p-6">
                 <div class="flex items-center justify-between gap-3 mb-4">
                     <div class="flex items-center gap-3">
@@ -214,13 +271,18 @@
                             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </div>
                         <div>
+                            @if(session('Userlog'))
+                            <h3 class="font-bold text-green-800">Logged In!</h3>
+                            <p class="text-sm text-green-600">Your details are auto-filled</p>
+                            @else
                             <h3 class="font-bold text-green-800">Member Found!</h3>
                             <p class="text-sm text-green-600">Please verify your details below</p>
+                            @endif
                         </div>
                     </div>
                     <a href="{{ route('event.register', [$event->id, 'reset' => 1]) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-600 text-xs font-medium rounded-lg hover:bg-gray-50 hover:border-gray-300 hover:text-gray-800 transition-all">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                        Search Another
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        Register Another
                     </a>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-4">
@@ -252,6 +314,11 @@
             @endif
 
             {{-- Step 2: Registration Details --}}
+            @php
+                // Use variables defined at top of view (from controller or session flash)
+                $existingReg = $existingRegistration ?? null;
+                $isAddingMore = $canAddMore ?? false;
+            @endphp
             <div class="p-6 sm:p-8 bg-gradient-to-b from-gray-50/50 to-white">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg shadow-purple-200">
@@ -259,13 +326,21 @@
                     </div>
                     <div>
                         <h2 class="text-lg font-bold text-gray-900">
-                            @if($event->is_payment_required)
+                            @if($isAddingMore)
+                                Add Guests or Donation
+                            @elseif($event->is_payment_required)
                                 Registration Details & Payment
                             @else
                                 Complete Registration
                             @endif
                         </h2>
-                        <p class="text-sm text-gray-500">Fill in the details below</p>
+                        <p class="text-sm text-gray-500">
+                            @if($isAddingMore)
+                                Add more guests or make a donation. You will only pay the additional amount.
+                            @else
+                                Fill in the details below
+                            @endif
+                        </p>
                     </div>
                 </div>
 
@@ -273,8 +348,36 @@
                     @csrf
                     <div class="space-y-6">
 
+                        {{-- Existing Registration Info (for add more) --}}
+                        @if($isAddingMore && $existingReg)
+                        <div class="bg-gradient-to-r from-slate-50 to-gray-50 border-2 border-slate-200 rounded-2xl p-5">
+                            <h4 class="font-bold text-slate-700 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Your Current Registration
+                            </h4>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                                <div class="bg-white rounded-lg p-3 border border-slate-100">
+                                    <p class="text-xs text-slate-400 mb-1">Guests</p>
+                                    <p class="font-bold text-slate-700">{{ $existingReg->guest_count ?? 0 }}</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-slate-100">
+                                    <p class="text-xs text-slate-400 mb-1">Donation</p>
+                                    <p class="font-bold text-slate-700">৳{{ number_format($existingReg->donation_amount ?? 0) }}</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-slate-100">
+                                    <p class="text-xs text-slate-400 mb-1">Total Paid</p>
+                                    <p class="font-bold text-emerald-600">৳{{ number_format($existingReg->total_amount ?? 0) }}</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-slate-100">
+                                    <p class="text-xs text-slate-400 mb-1">Status</p>
+                                    <p class="font-bold text-emerald-600">{{ ucfirst($existingReg->payment_status ?? 'paid') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
                         {{-- Fee Display --}}
-                        @if($event->is_payment_required)
+                        @if($event->is_payment_required && !$isAddingMore)
                         <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-100 rounded-2xl p-5">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-3">
@@ -288,8 +391,9 @@
                                 </div>
                                 <input type="hidden" id="registration_fee" name="registration_fee" value="{{ $event->registration_fee }}">
                             </div>
+                            </div>
                         </div>
-                        @else
+                        @elseif(!$event->is_payment_required && !$isAddingMore)
                         <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-200 rounded-2xl p-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-green-200">
@@ -302,19 +406,34 @@
                             </div>
                         </div>
                         @endif
+                        {{-- Hidden input for add-more mode --}}
+                        @if($isAddingMore)
+                        <input type="hidden" id="registration_fee" name="registration_fee" value="0">
+                        @endif
 
                         {{-- GUEST COUNTER - Event Level Setting --}}
                         @if($event->guest_enabled)
                         <div class="guest-counter-container bg-gradient-to-r from-teal-50 to-cyan-50 border-2 border-teal-200 rounded-2xl p-5 sm:p-6"
                              data-fee-per-guest="{{ $event->guest_fee ?? 0 }}"
                              data-max-guests="{{ $event->max_guests ?? 10 }}"
-                             data-base-fee="{{ $event->registration_fee ?? 0 }}">
+                             data-base-fee="{{ $isAddingMore ? 0 : ($event->registration_fee ?? 0) }}"
+                             data-existing-guests="{{ $existingReg->guest_count ?? 0 }}"
+                             data-existing-donation="{{ $existingReg->donation_amount ?? 0 }}"
+                             data-is-adding-more="{{ $isAddingMore ? 'true' : 'false' }}">
+                            @if($isAddingMore)
+                            <div class="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
+                                <p class="text-xs text-amber-800 font-semibold">
+                                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    You currently have {{ $existingReg->guest_count ?? 0 }} guest(s). Add more below if needed. You will only pay for additional guests.
+                                </p>
+                            </div>
+                            @endif
                             <div class="flex items-center gap-3 mb-4">
                                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-teal-200">
                                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                 </div>
                                 <div>
-                                    <h4 class="font-bold text-teal-800">{{ $event->guest_label ?? 'Extra Guests' }}</h4>
+                                    <h4 class="font-bold text-teal-800">{{ $isAddingMore ? 'Total Guests (including existing)' : ($event->guest_label ?? 'Extra Guests') }}</h4>
                                     <p class="text-xs text-teal-600">৳{{ number_format($event->guest_fee ?? 0) }} per guest</p>
                                 </div>
                             </div>
@@ -329,25 +448,25 @@
                                                class="w-24 h-16 text-center text-3xl font-bold text-teal-800 bg-white border-2 border-teal-200 rounded-xl focus:border-teal-400 focus:ring-4 focus:ring-teal-100" 
                                                id="guest_count" 
                                                name="guest_count"
-                                               value="{{ old('guest_count', 0) }}"
-                                               min="0" 
+                                               value="{{ old('guest_count', $existingReg->guest_count ?? 0) }}"
+                                               min="{{ $existingReg->guest_count ?? 0 }}" 
                                                max="{{ $event->max_guests ?? 10 }}" 
                                                readonly>
-                                        <p class="text-xs text-teal-600 mt-1 font-medium">persons</p>
+                                        <p class="text-xs text-teal-600 mt-1 font-medium">{{ $isAddingMore ? 'total persons' : 'persons' }}</p>
                                     </div>
                                     <button type="button" class="guest-inc w-14 h-14 rounded-xl bg-white border-2 border-teal-300 hover:bg-teal-100 hover:border-teal-400 text-teal-700 font-bold text-2xl flex items-center justify-center transition-all shadow-md active:scale-95">
                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
                                     </button>
                                 </div>
                                 <div class="text-center sm:text-right bg-white/60 rounded-xl px-5 py-3">
-                                    <p class="text-xs text-teal-600 font-medium mb-1">Guest Fee</p>
+                                    <p class="text-xs text-teal-600 font-medium mb-1">{{ $isAddingMore ? 'Additional Guest Fee' : 'Guest Fee' }}</p>
                                     <p class="text-2xl font-bold text-teal-800">৳<span id="guest-fee-display">0</span></p>
                                 </div>
                             </div>
 
                             <div class="mt-5 pt-5 border-t-2 border-teal-200 flex items-center justify-between bg-white/50 rounded-xl px-5 py-3">
-                                <span class="text-sm font-semibold text-teal-700">Total Registration Fee</span>
-                                <span class="text-2xl font-bold text-teal-900">৳<span id="total-fee-display">{{ number_format($event->registration_fee ?? 0) }}</span></span>
+                                <span class="text-sm font-semibold text-teal-700">{{ $isAddingMore ? 'Additional Amount to Pay' : 'Total Registration Fee' }}</span>
+                                <span class="text-2xl font-bold text-teal-900">৳<span id="total-fee-display">{{ $isAddingMore ? 0 : number_format($event->registration_fee ?? 0) }}</span></span>
                             </div>
                         </div>
                         @endif
@@ -367,6 +486,15 @@
                                 </div>
                             </div>
 
+                            @if($isAddingMore && ($existingReg->donation_amount ?? 0) > 0)
+                            <div class="mb-4 p-3 bg-emerald-100 border border-emerald-300 rounded-lg">
+                                <p class="text-xs text-emerald-800 font-semibold">
+                                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    You have already donated ৳{{ number_format($existingReg->donation_amount ?? 0) }}. Enter a higher amount below to increase your donation.
+                                </p>
+                            </div>
+                            @endif
+
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div class="flex-1">
                                     <div class="relative">
@@ -375,8 +503,8 @@
                                                class="w-full pl-12 pr-4 py-4 text-2xl font-bold text-emerald-800 bg-white border-2 border-emerald-200 rounded-xl focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 transition-all placeholder-emerald-300" 
                                                id="donation_amount" 
                                                name="donation_amount"
-                                               value="{{ old('donation_amount', 0) }}"
-                                               min="0" 
+                                               value="{{ old('donation_amount', $isAddingMore ? ($existingReg->donation_amount ?? 0) : 0) }}"
+                                               min="{{ $isAddingMore ? ($existingReg->donation_amount ?? 0) : 0 }}" 
                                                step="1"
                                                placeholder="0">
                                     </div>
@@ -553,11 +681,18 @@ $(document).ready(function() {
     let baseFee = 0;
     let feePerGuest = 0;
     let maxGuests = 10;
+    let existingGuests = 0;
+    let existingDonation = 0;
+    let isAddingMore = false;
     
     if (container.length) {
         baseFee = parseFloat(container.data('base-fee')) || 0;
         feePerGuest = parseFloat(container.data('fee-per-guest')) || 0;
         maxGuests = parseInt(container.data('max-guests')) || 10;
+        existingGuests = parseInt(container.data('existing-guests')) || 0;
+        existingDonation = parseFloat(container.data('existing-donation')) || 0;
+        // jQuery .data() auto-converts "true"/"false" to boolean, so check both
+        isAddingMore = container.data('is-adding-more') === true || container.data('is-adding-more') === 'true';
     } else if (donationContainer.length) {
         baseFee = parseFloat(donationContainer.data('base-fee')) || 0;
         feePerGuest = parseFloat(donationContainer.data('guest-fee-per')) || 0;
@@ -570,12 +705,19 @@ $(document).ready(function() {
     
     function updateFees() {
         const guestCount = guestInput.length ? (parseInt(guestInput.val()) || 0) : 0;
-        const guestFee = guestCount * feePerGuest;
-        const subtotal = baseFee + guestFee;
-        const donationAmount = donationInput.length ? (parseFloat(donationInput.val()) || 0) : 0;
-        const grandTotal = subtotal + donationAmount;
         
-        // Update guest fee display
+        // For "add more" mode, calculate only additional guests
+        const additionalGuests = isAddingMore ? Math.max(0, guestCount - existingGuests) : guestCount;
+        const guestFee = additionalGuests * feePerGuest;
+        
+        const donationAmount = donationInput.length ? (parseFloat(donationInput.val()) || 0) : 0;
+        // For "add more" mode, calculate only additional donation
+        const additionalDonation = isAddingMore ? Math.max(0, donationAmount - existingDonation) : donationAmount;
+        
+        const subtotal = baseFee + guestFee;
+        const grandTotal = subtotal + additionalDonation;
+        
+        // Update guest fee display (show only additional)
         if (guestFeeDisplay.length) {
             guestFeeDisplay.text(guestFee.toLocaleString());
         }
@@ -590,7 +732,7 @@ $(document).ready(function() {
             grandTotalDisplay.text(grandTotal.toLocaleString());
         }
         
-        // Update hidden fee input for payment
+        // Update hidden fee input for payment (only additional amount)
         if (feeInput.length) {
             feeInput.val(grandTotal);
         }
@@ -602,6 +744,9 @@ $(document).ready(function() {
         }
         if (donationAmount > 0) {
             remarks.push('Donation: ৳' + donationAmount);
+        }
+        if (isAddingMore) {
+            remarks.push('(Update to existing registration)');
         }
         $('#remarkid').val(remarks.join(', '));
     }
@@ -621,7 +766,9 @@ $(document).ready(function() {
         container.on('click', '.guest-dec', function(e) {
             e.preventDefault();
             let val = parseInt(guestInput.val()) || 0;
-            if (val > 0) {
+            // Don't allow going below existing guests in add more mode
+            let minVal = isAddingMore ? existingGuests : 0;
+            if (val > minVal) {
                 guestInput.val(val - 1);
                 updateFees();
             }
@@ -631,10 +778,11 @@ $(document).ready(function() {
     // Donation input change handler
     if (donationInput.length) {
         donationInput.on('input change', function() {
-            // Ensure non-negative value
             let val = parseFloat($(this).val()) || 0;
-            if (val < 0) {
-                $(this).val(0);
+            // For add-more mode, don't allow going below existing donation
+            let minDonation = isAddingMore ? existingDonation : 0;
+            if (val < minDonation) {
+                $(this).val(minDonation);
             }
             updateFees();
         });

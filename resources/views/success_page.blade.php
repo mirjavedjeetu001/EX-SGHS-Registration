@@ -57,6 +57,12 @@
             @if(isset($type) && $type === 'paid')
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Payment Successful!</h1>
             <p class="text-teal-600 font-semibold">Your registration is confirmed</p>
+            @elseif(isset($type) && $type === 'updated')
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Registration Updated!</h1>
+            <p class="text-teal-600 font-semibold">Additional guests/donation added successfully</p>
+            @if(isset($additional_amount))
+            <p class="text-emerald-600 font-medium mt-2">Additional amount paid: ৳{{ number_format($additional_amount) }}</p>
+            @endif
             @elseif(isset($type) && $type === 'already_registered')
             <h1 class="text-3xl font-extrabold text-amber-600 mb-2">Already Registered!</h1>
             <p class="text-amber-600 font-semibold">{{ $message ?? 'You already registered for this event' }}</p>
