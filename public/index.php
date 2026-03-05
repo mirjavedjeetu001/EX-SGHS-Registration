@@ -1,5 +1,5 @@
 <?php
-// Force OPcache reset - timestamp: 2026-03-01-v3
+// Force OPcache reset - timestamp: 2026-03-05-features-v2
 if (function_exists('opcache_reset')) {
     @opcache_reset();
 }

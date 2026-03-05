@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Models\Donation;
 use App\Models\Advertisement;
 use App\Models\IdCard;
+use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Setting;
 use App\Models\PaymentLog;
 use Illuminate\Support\Facades\File;
@@ -42,7 +44,50 @@ class AdminController extends Controller
             ->limit(10)
             ->get();
         
-        return view('Admin.index', compact('total_registration', 'todayRegCount', 'todayRegistrations', 'recentRegistrations'));
+        // Active events (visible on web)
+        $activeEvents = Event::where('is_view_on_web', true)
+            ->orderBy('created_at', 'DESC')
+            ->get();
+        
+        // Get active event IDs
+        $activeEventIds = $activeEvents->pluck('id')->toArray();
+        
+        // Today's event registrations count
+        $todayEventRegCount = EventRegistration::whereIn('event_id', $activeEventIds)
+            ->where('payment_status', 1)
+            ->whereDate('created_at', Carbon::today())
+            ->count();
+        
+        // Today's event registrations with student and event data
+        $todayEventRegistrations = EventRegistration::whereIn('event_id', $activeEventIds)
+            ->where('payment_status', 1)
+            ->whereDate('created_at', Carbon::today())
+            ->with(['student', 'event'])
+            ->orderBy('created_at', 'DESC')
+            ->get();
+        
+        // Recent event registrations (last 7)
+        $recentEventRegistrations = EventRegistration::whereIn('event_id', $activeEventIds)
+            ->where('payment_status', 1)
+            ->with(['student', 'event'])
+            ->orderBy('created_at', 'DESC')
+            ->limit(7)
+            ->get();
+        
+        // Today's donations
+        $todayDonations = Donation::where('payment_status', 1)
+            ->whereDate('created_at', Carbon::today())
+            ->orderBy('created_at', 'DESC')
+            ->get();
+        
+        $todayDonationsCount = $todayDonations->count();
+        $todayDonationsAmount = $todayDonations->sum('donation_amount');
+        
+        return view('Admin.index', compact(
+            'total_registration', 'todayRegCount', 'todayRegistrations', 'recentRegistrations', 'activeEvents',
+            'todayEventRegCount', 'todayEventRegistrations', 'recentEventRegistrations',
+            'todayDonations', 'todayDonationsCount', 'todayDonationsAmount'
+        ));
     }
     
     //Registration report
@@ -271,7 +316,7 @@ class AdminController extends Controller
     function donation_report(){
         // Regular donations
         $total_donation = Donation::where('payment_status', '=', 1)->sum('donation_amount');
-        $all_donation = Donation::where('payment_status', '=', 1)->paginate(50);
+        $all_donation = Donation::where('payment_status', '=', 1)->orderBy('created_at', 'DESC')->paginate(50);
         
         // Event donations
         $event_donations = \DB::table('event_registrations as er')
@@ -572,6 +617,11 @@ class AdminController extends Controller
         // Send SMS based on provider
         $result = $this->sendSms($phone, $message, $smsProvider, $smsApiKey, $smsSenderId);
         
+        // Mark SMS sent time if successful
+        if ($result['success']) {
+            students::where('PhoneNumber', $phone)->where('status', 0)->update(['sms_sent_at' => now()]);
+        }
+        
         return response()->json($result);
     }
     
@@ -609,6 +659,9 @@ class AdminController extends Controller
             $result = $this->sendSms($student->PhoneNumber, $message, $smsProvider, $smsApiKey, $smsSenderId);
             if ($result['success']) {
                 $sent++;
+                // Mark SMS sent time
+                $student->sms_sent_at = now();
+                $student->save();
             } else {
                 $failed++;
             }
@@ -877,5 +930,188 @@ class AdminController extends Controller
         };
         
         return response()->stream($callback, 200, $headers);
+    }
+    
+    /**
+     * Admin Add Donation Form
+     */
+    public function admin_add_donation()
+    {
+        $batches = students::where('status', 1)
+            ->select('Batch')
+            ->distinct()
+            ->orderBy('Batch', 'ASC')
+            ->pluck('Batch');
+        
+        return view('Admin.donation.admin_add_donation', compact('batches'));
+    }
+    
+    /**
+     * Get members by batch (AJAX)
+     */
+    public function admin_get_members_by_batch(Request $request)
+    {
+        $batch = $request->get('batch');
+        
+        $members = students::where('status', 1)
+            ->where('Batch', $batch)
+            ->orderBy('FullName', 'ASC')
+            ->get(['id', 'FullName', 'PhoneNumber', 'Email']);
+        
+        return response()->json(['members' => $members]);
+    }
+    
+    /**
+     * Submit Admin Donation
+     */
+    public function admin_donation_submit(Request $request)
+    {
+        $request->validate([
+            'type' => 'required|in:Donation,Sponsorship',
+            'batch' => 'required',
+            'purpose' => 'required|string|max:255',
+            'amount' => 'required|numeric|min:1',
+        ]);
+        
+        $selectedMembers = $request->members;
+        $sendSms = $request->has('send_sms');
+        $sendEmail = $request->has('send_email');
+        
+        // If no specific members selected, get all from batch
+        if (empty($selectedMembers) || (count($selectedMembers) == 1 && $selectedMembers[0] == '')) {
+            $members = students::where('status', 1)
+                ->where('Batch', $request->batch)
+                ->get();
+        } else {
+            $members = students::whereIn('id', $selectedMembers)->get();
+        }
+        
+        if ($members->isEmpty()) {
+            return back()->with('error', 'No members found for the selected batch.');
+        }
+        
+        $successCount = 0;
+        $smsCount = 0;
+        $emailCount = 0;
+        
+        foreach ($members as $member) {
+            // Create donation record
+            $donation = Donation::create([
+                'batch' => $member->Batch,
+                'name' => $member->FullName,
+                'phone' => $member->PhoneNumber,
+                'email' => $member->Email,
+                'category' => $request->type,
+                'purpose' => $request->purpose,
+                'donation_amount' => $request->amount,
+                'remarks' => $request->remarks . ' [Added by Admin]',
+                'payment_status' => 1, // Mark as paid
+            ]);
+            
+            $successCount++;
+            
+            // Send SMS notification
+            if ($sendSms && $member->PhoneNumber) {
+                try {
+                    $this->sendDonationSms($member, $request->type, $request->amount, $request->purpose);
+                    $smsCount++;
+                } catch (\Exception $e) {
+                    // Continue even if SMS fails
+                }
+            }
+            
+            // Send Email notification
+            if ($sendEmail && $member->Email) {
+                try {
+                    $this->sendDonationEmail($member, $request->type, $request->amount, $request->purpose);
+                    $emailCount++;
+                } catch (\Exception $e) {
+                    // Continue even if email fails
+                }
+            }
+        }
+        
+        $message = "Successfully added {$request->type} record for {$successCount} member(s).";
+        if ($smsCount > 0) $message .= " SMS sent to {$smsCount}.";
+        if ($emailCount > 0) $message .= " Email sent to {$emailCount}.";
+        
+        return redirect()->route('donation_report')->with('success', $message);
+    }
+    
+    /**
+     * Send SMS for donation
+     */
+    private function sendDonationSms($member, $type, $amount, $purpose)
+    {
+        $url = "http://bulksmsbd.net/api/smsapi";
+        $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+        $senderid = "8809601004500";
+        
+        $message = "Dear {$member->FullName},\nA {$type} of BDT {$amount} has been recorded for you.\nPurpose: {$purpose}\n\nThank you for your support!\n-EX-SGHS";
+        
+        $data_sms = [
+            "api_key" => $api_key,
+            "senderid" => $senderid,
+            "number" => $member->PhoneNumber,
+            "message" => $message,
+            "type" => "text"
+        ];
+        
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_POST, 1);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        $response = curl_exec($ch);
+        curl_close($ch);
+        
+        return $response;
+    }
+    
+    /**
+     * Send Email for donation
+     */
+    private function sendDonationEmail($member, $type, $amount, $purpose)
+    {
+        $subject = "{$type} Record - EX-SGHS";
+        $body = "
+        <html>
+        <body style='font-family: Arial, sans-serif; line-height: 1.6;'>
+            <div style='max-width: 600px; margin: 0 auto; padding: 20px;'>
+                <div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 10px 10px 0 0;'>
+                    <h2 style='color: white; margin: 0;'>EX-SGHS {$type}</h2>
+                </div>
+                <div style='background: #f9f9f9; padding: 20px; border-radius: 0 0 10px 10px; border: 1px solid #eee;'>
+                    <p>Dear <strong>{$member->FullName}</strong>,</p>
+                    <p>A {$type} record has been created for you with the following details:</p>
+                    <table style='width: 100%; border-collapse: collapse; margin: 15px 0;'>
+                        <tr>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'><strong>Type:</strong></td>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'>{$type}</td>
+                        </tr>
+                        <tr>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'><strong>Amount:</strong></td>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'>৳{$amount}</td>
+                        </tr>
+                        <tr>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'><strong>Purpose:</strong></td>
+                            <td style='padding: 10px; border-bottom: 1px solid #eee;'>{$purpose}</td>
+                        </tr>
+                    </table>
+                    <p>Thank you for your generous support to EX-SGHS!</p>
+                    <p style='color: #666; font-size: 12px; margin-top: 20px;'>
+                        This record was added by the EX-SGHS administration.
+                    </p>
+                </div>
+            </div>
+        </body>
+        </html>";
+        
+        $headers = "MIME-Version: 1.0\r\n";
+        $headers .= "Content-type: text/html; charset=UTF-8\r\n";
+        $headers .= "From: EX-SGHS <noreply@ex-students-sghs.org>\r\n";
+        
+        mail($member->Email, $subject, $body, $headers);
     }
 }

@@ -3,18 +3,28 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Registration Successful — EX-SGHS</title>
+    <title>{{ isset($type) && $type === 'donation' ? 'Donation Successful' : 'Registration Successful' }} — EX-SGHS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; }
         .ticket-bg {
-            background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%) !important;
         }
-        .ticket-pattern {
+        .ticket-pattern::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
             background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.1) 1px, transparent 0);
             background-size: 20px 20px;
+            pointer-events: none;
+        }
+        .ticket-pattern {
+            position: relative;
         }
         .dashed-line {
             border-top: 2px dashed rgba(255,255,255,0.4);
@@ -54,7 +64,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
                 </svg>
             </div>
-            @if(isset($type) && $type === 'paid')
+            @if(isset($type) && $type === 'donation')
+            <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Donation Successful!</h1>
+            <p class="text-teal-600 font-semibold">Thank you for your generous contribution</p>
+            @elseif(isset($type) && $type === 'paid')
             <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Payment Successful!</h1>
             <p class="text-teal-600 font-semibold">Your registration is confirmed</p>
             @elseif(isset($type) && $type === 'updated')
@@ -290,6 +303,87 @@
                 </div>
             </div>
         </div>
+        @elseif(isset($type) && $type === 'donation' && isset($donation))
+        {{-- Donation Success Card --}}
+        <div class="fade-in-up delay-1">
+            <div class="ticket-bg ticket-pattern rounded-3xl shadow-2xl shadow-teal-300/30 overflow-hidden">
+                <div class="p-6 text-white">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider font-medium">EX-SGHS</p>
+                            <h2 class="text-xl font-bold">Donation Receipt</h2>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-1">
+                            <span class="text-sm font-semibold">PAID</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-4">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold">{{ $donation->category ?? 'Donation' }}</h3>
+                                <p class="text-teal-200 text-sm">{{ $donation->purpose ?? 'General Contribution' }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Donor Info --}}
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Donor Name</p>
+                            <p class="font-semibold">{{ $donation->name }}</p>
+                        </div>
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Batch</p>
+                            <p class="font-semibold">{{ $donation->batch ?? 'N/A' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Phone</p>
+                            <p class="font-semibold">{{ $donation->phone }}</p>
+                        </div>
+                        <div>
+                            <p class="text-teal-200 text-xs uppercase tracking-wider">Amount</p>
+                            <p class="font-bold text-2xl">৳{{ number_format($donation->donation_amount, 0) }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Dashed Separator with Holes --}}
+                <div class="relative">
+                    <div class="dashed-line mx-6"></div>
+                    <div class="absolute -left-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                    <div class="absolute -right-3 top-1/2 -translate-y-1/2 ticket-hole"></div>
+                </div>
+
+                {{-- Bottom Section --}}
+                <div class="p-6 pt-4 bg-white/5 text-white text-center">
+                    <p class="text-teal-200 text-sm">Thank you for your generous contribution!</p>
+                    <p class="text-xs text-teal-300 mt-1">Receipt sent to your email</p>
+                </div>
+            </div>
+        </div>
+
+        {{-- Actions --}}
+        <div class="mt-6 flex flex-col gap-3 fade-in-up delay-2">
+            <a href="{{ url('/donate') }}" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold px-6 py-4 rounded-xl shadow-lg shadow-teal-200 transition-all duration-300">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                </svg>
+                Donate Again
+            </a>
+            <a href="{{ url('/') }}" class="w-full flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-4 rounded-xl border-2 border-gray-200 transition-all duration-300">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                Back to Home
+            </a>
+        </div>
+
         @else
         {{-- Simple Success for General/Non-Event Category --}}
         <div class="bg-white rounded-2xl shadow-xl p-8 text-center fade-in-up delay-1">

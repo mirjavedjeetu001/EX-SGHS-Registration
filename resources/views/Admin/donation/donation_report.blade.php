@@ -1,9 +1,13 @@
 @extends('Admin.master')
-@section('title')Donation Report@endsection
+@section('title')Donation & Sponsorship Report@endsection
 
 @section('content')
-<div class="page-header">
-    <h1 class="page-title">Donation Report</h1>
+<div class="page-header flex justify-between items-center flex-wrap gap-4">
+    <h1 class="page-title">Donation & Sponsorship Report</h1>
+    <a href="{{ route('admin_add_donation') }}" class="btn btn-primary">
+        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+        Add Donation
+    </a>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -29,12 +33,16 @@
 
 {{-- Event Donations Section --}}
 @if(isset($event_donations) && $event_donations->total() > 0)
-<div class="card mb-6">
-    <div class="card-header">
+<div class="card mb-6" id="eventDonationsCard">
+    <div class="card-header flex justify-between items-center">
         <h2 class="text-lg font-semibold text-gray-800 flex items-center gap-2">
             <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
             Event Donations ({{ $event_donations->total() }})
         </h2>
+        <button onclick="printEventDonations()" class="btn btn-sm bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print
+        </button>
     </div>
     <div class="card-body overflow-x-auto p-0">
         <table class="table-auto w-full">
@@ -71,9 +79,13 @@
 </div>
 @endif
 
-<div class="card">
-    <div class="card-header">
+<div class="card" id="regularDonationsCard">
+    <div class="card-header flex justify-between items-center">
         <h2 class="text-lg font-semibold text-gray-800">Regular Donations ({{ $all_donation->total() }})</h2>
+        <button onclick="printRegularDonations()" class="btn btn-sm bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print
+        </button>
     </div>
     <div class="card-body overflow-x-auto p-0">
         <table id="dataTable" class="table-auto w-full">
@@ -84,8 +96,9 @@
                     <th>Name</th>
                     <th>Phone</th>
                     <th>Email</th>
-                    <th>Category</th>
-                    <th>Donation Amount</th>
+                    <th>Type</th>
+                    <th>Purpose</th>
+                    <th>Amount</th>
                     <th>Remarks</th>
                 </tr>
             </thead>
@@ -99,6 +112,7 @@
                     <td>{{ $donations->phone }}</td>
                     <td>{{ $donations->email }}</td>
                     <td><span class="badge-purple">{{ $donations->category }}</span></td>
+                    <td>{{ $donations->purpose }}</td>
                     <td class="font-semibold text-green-700">৳{{ number_format($donations->donation_amount) }}</td>
                     <td>{{ $donations->remarks }}</td>
                 </tr>
@@ -110,4 +124,78 @@
         </div>
     </div>
 </div>
+
+@push('footer')
+<script>
+function printEventDonations() {
+    const printContent = document.getElementById('eventDonationsCard');
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Event Donations Report - EX-SGHS</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                h2 { color: #2563eb; margin-bottom: 20px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+                th { background: #f3f4f6; font-weight: 600; }
+                .header { text-align: center; margin-bottom: 30px; }
+                .header h1 { margin: 0; color: #1f2937; }
+                .header p { color: #6b7280; margin: 5px 0; }
+                .total { margin-top: 20px; font-size: 18px; font-weight: bold; }
+                @media print { .no-print { display: none; } }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>EX-SGHS</h1>
+                <p>Event Donations Report</p>
+                <p>Generated: ${new Date().toLocaleDateString()}</p>
+            </div>
+            ${printContent.querySelector('table').outerHTML}
+            <p class="total">Total Event Donations: ৳{{ number_format($total_event_donation ?? 0) }}</p>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+function printRegularDonations() {
+    const printContent = document.getElementById('regularDonationsCard');
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Donation & Sponsorship Report - EX-SGHS</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                h2 { color: #2563eb; margin-bottom: 20px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background: #f3f4f6; font-weight: 600; }
+                .header { text-align: center; margin-bottom: 30px; }
+                .header h1 { margin: 0; color: #1f2937; }
+                .header p { color: #6b7280; margin: 5px 0; }
+                .total { margin-top: 20px; font-size: 18px; font-weight: bold; }
+                @media print { .no-print { display: none; } }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>EX-SGHS</h1>
+                <p>Donation & Sponsorship Report</p>
+                <p>Generated: ${new Date().toLocaleDateString()}</p>
+            </div>
+            ${printContent.querySelector('table').outerHTML}
+            <p class="total">Total Regular Donations: ৳{{ number_format($total_donation) }}</p>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+}
+</script>
+@endpush
 @endsection

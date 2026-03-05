@@ -481,8 +481,22 @@ class StudentRegistrationController extends Controller
             'Email' => 'required|email',
             // 'PresentAddress' => 'required',
             'Category' => 'required',
-            'Amount' => 'required',
+            'Purpose' => 'required',
+            'Amount' => 'required|numeric|min:10',
+        ], [
+            'Amount.min' => 'Minimum donation amount is ৳10 (shurjoPay requirement)',
+            'Purpose.required' => 'Please enter the purpose of your donation/sponsorship',
         ]);
+        
+        // Additional check for minimum payment (shurjoPay requires min 10 BDT)
+        if ($request->Amount < 10) {
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Minimum Amount Required',
+                'error_message' => 'shurjoPay requires a minimum payment of ৳10. Please enter an amount of ৳10 or more.',
+                'min_amount' => 10,
+                'entered_amount' => $request->Amount,
+            ]);
+        }
         // $Lphone = Donation::where('phone', '=', $request->PhoneNumber)->first();
         // if($Lphone != null){
         //     if($Lphone->payment_status == 0){
@@ -497,6 +511,7 @@ class StudentRegistrationController extends Controller
         $donation->email = $request->Email;
         // $donation->present_address = $request->PresentAddress;
         $donation->category = $request->Category;
+        $donation->purpose = $request->Purpose;
         $donation->donation_amount = $request->Amount;
         $donation->remarks = $request->remarks;
         $donation->payment_status = 0;
@@ -693,7 +708,10 @@ class StudentRegistrationController extends Controller
                 $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
                 $senderid = "8809617612499";
                 $number = $donation->phone;
-                $message = "Dear, " . $donation->name . "\nYou have provided জরুরী বন্যা তহবিল BDT. " . $donation->donation_amount . "TK to EX-SGHS. Thank you.\nEX SGHS";
+                
+                // Use actual category from donation
+                $categoryText = $donation->category ?? 'Donation';
+                $message = "Dear " . $donation->name . ",\nYour {$categoryText} of BDT " . $donation->donation_amount . " has been received. Thank you for supporting EX-SGHS!\n-EX SGHS";
 
                 $data_sms = [
                     "api_key" => $api_key,
@@ -722,7 +740,7 @@ class StudentRegistrationController extends Controller
                     });
                 }
             }
-            return view('success_page', ['type' => 'paid']);
+            return view('success_page', ['type' => 'donation', 'donation' => $donation]);
         } elseif ($data2[0]->value2 != "Membership") {
             $donation->delete();
             return redirect(route('donation_form'))->with('fail', 'Payment Not Done Yeat! Please register again');
@@ -880,6 +898,7 @@ class StudentRegistrationController extends Controller
         } else {
             if ($request->password == $userinfo->password) {
                 $request->session()->put('Userlog', $userinfo->id);
+                $request->session()->put('UserlogName', $userinfo->FullName);
                 return redirect(route('user_dashboard'));
             } else {
                 return back()->with('fail', 'Incorrect password');
@@ -893,44 +912,96 @@ class StudentRegistrationController extends Controller
         $loggeduserinfo = students::where('id', '=', session('Userlog'))->first();
         if (!$loggeduserinfo) {
             session()->forget('Userlog');
+            session()->forget('UserlogName');
             return redirect(route('member_login'))->with('fail', 'Session expired. Please login again.');
         }
-        $donation_info = Donation::where('payment_status', '=', 1)->where('phone', $loggeduserinfo->PhoneNumber)->get();
+        
+        // Get ALL donations for this user (by phone)
+        $donation_info = Donation::where('payment_status', '=', 1)
+            ->where('phone', $loggeduserinfo->PhoneNumber)
+            ->get();
         
         // Fetch event registrations with payments
         $event_registrations = EventRegistration::with('event')
             ->where('student_id', $loggeduserinfo->id)
             ->where('payment_status', '!=', 'pending')
-            ->orderBy('created_at', 'asc')
             ->get();
         
-        // Find user's generated ID card
-        // Only pre-2025 registrations have ID cards generated
-        $idCardPath = null;
-        $cutoffDate = '2025-01-01';
-        $registrationDate = date('Y-m-d', strtotime($loggeduserinfo->created_at));
+        // Create combined payment history - all sorted by date (newest first)
+        $payment_history = collect();
         
-        if ($registrationDate < $cutoffDate) {
-            // Pre-2025 registration - search for ID card file
-            $idCardDir = public_path('idcard');
-            if (File::isDirectory($idCardDir)) {
-                $folders = File::directories($idCardDir);
-                foreach ($folders as $folder) {
-                    $folderName = basename($folder);
-                    // Check if folder matches user's batch
-                    if (preg_match('/^' . $loggeduserinfo->Batch . '_\d+$/', $folderName)) {
-                        $cardPath = $folder . '/' . $loggeduserinfo->UserId . '.jpg';
-                        if (File::exists($cardPath)) {
-                            $idCardPath = 'idcard/' . $folderName . '/' . $loggeduserinfo->UserId . '.jpg';
-                            break;
-                        }
+        // Add Registration Fee
+        if ($loggeduserinfo->Amount > 0) {
+            $payment_history->push([
+                'type' => 'registration',
+                'title' => 'Registration Fee',
+                'amount' => $loggeduserinfo->Amount,
+                'date' => $loggeduserinfo->created_at,
+                'icon' => 'registration',
+                'status' => 'paid'
+            ]);
+        }
+        
+        // Add Registration Donation (AmountExt)
+        if ($loggeduserinfo->AmountExt > 0) {
+            $payment_history->push([
+                'type' => 'registration_donation',
+                'title' => 'Registration Donation',
+                'amount' => $loggeduserinfo->AmountExt,
+                'date' => $loggeduserinfo->created_at,
+                'icon' => 'donation',
+                'status' => 'paid'
+            ]);
+        }
+        
+        // Add all donations
+        foreach ($donation_info as $donation) {
+            $payment_history->push([
+                'type' => 'donation',
+                'title' => $donation->category,
+                'amount' => $donation->donation_amount,
+                'date' => $donation->created_at,
+                'icon' => 'donation',
+                'status' => 'paid',
+                'purpose' => $donation->purpose
+            ]);
+        }
+        
+        // Add event registrations
+        foreach ($event_registrations as $event_reg) {
+            $payment_history->push([
+                'type' => 'event',
+                'title' => $event_reg->event->title ?? 'Event Registration',
+                'amount' => $event_reg->total_amount ?? 0,
+                'date' => $event_reg->created_at,
+                'icon' => 'event',
+                'status' => $event_reg->payment_status,
+                'donation_amount' => $event_reg->donation_amount ?? 0
+            ]);
+        }
+        
+        // Sort by date - newest first
+        $payment_history = $payment_history->sortByDesc('date')->values();
+        
+        // Find user's generated ID card - check for any batch's ID card folder
+        $idCardPath = null;
+        $idCardDir = public_path('idcard');
+        if (File::isDirectory($idCardDir)) {
+            $folders = File::directories($idCardDir);
+            foreach ($folders as $folder) {
+                $folderName = basename($folder);
+                // Check if folder matches user's batch
+                if (preg_match('/^' . $loggeduserinfo->Batch . '_\d+$/', $folderName)) {
+                    $cardPath = $folder . '/' . $loggeduserinfo->UserId . '.jpg';
+                    if (File::exists($cardPath)) {
+                        $idCardPath = 'idcard/' . $folderName . '/' . $loggeduserinfo->UserId . '.jpg';
+                        break;
                     }
                 }
             }
         }
-        // For 2025+ registrations, $idCardPath remains null (pending)
         
-        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'donation_info', 'idCardPath', 'event_registrations'));
+        return view('StudentRegistration.user_dashboard', compact('loggeduserinfo', 'payment_history', 'idCardPath'));
     }
 
     //user session destroy
@@ -1031,6 +1102,17 @@ class StudentRegistrationController extends Controller
     public function donation_form()
     {
         return view('StudentRegistration.sghs_donation');
+    }
+    
+    // Payment Error Page
+    public function payment_error_page(Request $request)
+    {
+        $error_title = $request->get('error_title', 'Payment Error');
+        $error_message = $request->get('error_message', 'An error occurred during payment processing.');
+        $min_amount = $request->get('min_amount');
+        $entered_amount = $request->get('entered_amount');
+        
+        return view('StudentRegistration.payment_error', compact('error_title', 'error_message', 'min_amount', 'entered_amount'));
     }
     //Donation form submit
 

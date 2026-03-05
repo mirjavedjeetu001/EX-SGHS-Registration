@@ -1,5 +1,5 @@
 @extends('Home.app')
-@section('title') EX-SGHS Donation @endsection
+@section('title') Donation & Sponsorship @endsection
 
 @push('header')
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
@@ -41,8 +41,8 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                 </svg>
             </div>
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">ডোনেশন ফর্ম</h1>
-            <p class="text-gray-500">EX-SGHS CSR Program — Support Our Community</p>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Donation & Sponsorship</h1>
+            <p class="text-gray-500">EX-SGHS — Support Our School & Community</p>
         </div>
         
         {{-- Main Card --}}
@@ -87,7 +87,7 @@
                 </div>
                 @endif
 
-                <form id="my_form" enctype="multipart/form-data" action="{{ route('donation_submit') }}" method="post" x-data="{ amount: '' }">
+                <form id="my_form" enctype="multipart/form-data" action="{{ route('donation_submit') }}" method="post" x-data="{ amount: '', donationType: '' }">
                     @csrf
                     <div class="space-y-5">
                         {{-- Batch --}}
@@ -139,15 +139,62 @@
                             </div>
                         </div>
                         
-                        {{-- Category --}}
+                        {{-- Type Selection: Donation or Sponsorship --}}
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-2">Donation Category <span class="text-red-500">*</span></label>
-                            <select name="Category" id="Category" 
-                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all appearance-none cursor-pointer"
-                                    required>
-                                <option value="">Select Category</option>
-                                <option value="ইফতার মাহফিল ডোনেশন">ইফতার মাহফিল ডোনেশন</option>
-                            </select>
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Type <span class="text-red-500">*</span></label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="relative flex cursor-pointer rounded-xl border-2 bg-white p-4 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all duration-200"
+                                       :class="donationType === 'Donation' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-gray-200'">
+                                    <input type="radio" name="Category" value="Donation" x-model="donationType" class="sr-only" required>
+                                    <div class="flex flex-col items-center gap-2 w-full text-center">
+                                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-200/50">
+                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">Donation</p>
+                                            <p class="text-xs text-gray-500">Support welfare</p>
+                                        </div>
+                                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
+                                             :class="donationType === 'Donation' ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300'">
+                                            <svg x-show="donationType === 'Donation'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </label>
+                                
+                                <label class="relative flex cursor-pointer rounded-xl border-2 bg-white p-4 hover:border-amber-400 hover:bg-amber-50/30 transition-all duration-200"
+                                       :class="donationType === 'Sponsorship' ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-500/20' : 'border-gray-200'">
+                                    <input type="radio" name="Category" value="Sponsorship" x-model="donationType" class="sr-only">
+                                    <div class="flex flex-col items-center gap-2 w-full text-center">
+                                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-200/50">
+                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-900">Sponsorship</p>
+                                            <p class="text-xs text-gray-500">Sponsor events</p>
+                                        </div>
+                                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
+                                             :class="donationType === 'Sponsorship' ? 'border-amber-500 bg-amber-500' : 'border-gray-300'">
+                                            <svg x-show="donationType === 'Sponsorship'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        {{-- Purpose --}}
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Purpose <span class="text-red-500">*</span></label>
+                            <input type="text" name="Purpose" id="Purpose" value="{{ old('Purpose') }}"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                                   placeholder="Enter purpose (e.g., School Development, Student Support)" required>
                         </div>
                         
                         {{-- Amount --}}

@@ -14,6 +14,18 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 // Cache clear route - remove after use
+Route::get('/run-migration-donation-purpose-2026', function() {
+    try {
+        DB::statement("ALTER TABLE donations ADD COLUMN purpose VARCHAR(255) NULL AFTER category");
+        return 'purpose column added to donations table successfully!';
+    } catch (\Exception $e) {
+        if (str_contains($e->getMessage(), 'Duplicate')) {
+            return 'purpose column already exists.';
+        }
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
 Route::get('/run-migration-token-download-2026', function() {
     try {
         DB::statement("ALTER TABLE event_registrations ADD COLUMN token_downloaded_at TIMESTAMP NULL AFTER token");
@@ -365,6 +377,11 @@ Route::get('/user/delete/{id}', [AdminController::class, 'user_delete'])->name('
 //Donation report view
 Route::get('/donation-report', [AdminController::class, 'donation_report'])->name('donation_report');
 
+// Admin Donation Add Feature
+Route::get('/admin/donation/add', [AdminController::class, 'admin_add_donation'])->name('admin_add_donation');
+Route::get('/admin/donation/get-members', [AdminController::class, 'admin_get_members_by_batch'])->name('admin_get_members_by_batch');
+Route::post('/admin/donation/submit', [AdminController::class, 'admin_donation_submit'])->name('admin_donation_submit');
+
 // Advertisement Management Routes
 Route::get('/admin/advertisements', [AdminController::class, 'advertisement_list'])->name('advertisement_list');
 Route::get('/admin/advertisement/create', [AdminController::class, 'advertisement_create'])->name('advertisement_create');
@@ -426,6 +443,11 @@ Route::group(['middleware' => ['AuthCheck']], function () {
     Route::post('/member-status/update', [ManageController::class, 'member_status_update'])->name('member_status_update');
     //Donation report view for admin
     Route::get('/admin/donation-report', [ManageController::class, 'amdin_donation_report'])->name('amdin_donation_report');
+    
+    // Member Admin Add Donation
+    Route::get('/admin/donation/add-member', [ManageController::class, 'member_admin_add_donation'])->name('member_admin_add_donation');
+    Route::get('/admin/donation/get-members-member', [ManageController::class, 'member_admin_get_members'])->name('member_admin_get_members');
+    Route::post('/admin/donation/submit-member', [ManageController::class, 'member_admin_donation_submit'])->name('member_admin_donation_submit');
 
     //SGHS Donation
     Route::get('/sghs-donation', [StudentRegistrationController::class, 'sghs_donation'])->name('sghs_donation');
@@ -451,6 +473,8 @@ Route::get('/batchwise-chart', [PublicController::class, 'batchwise_chart'])->na
 Route::get('/donation-form', [StudentRegistrationController::class, 'donation_form'])->name('donation_form');
 //Donation form submit
 Route::post('/donation-form-submit', [StudentRegistrationController::class, 'donation_submit'])->name('donation_submit');
+//Payment Error Page
+Route::get('/payment-error', [StudentRegistrationController::class, 'payment_error_page'])->name('payment_error_page');
 //Verify Donation Payment
 Route::get('/verify-donation', [StudentRegistrationController::class, 'verifyDonation'])->name('verifyDonation');
 //Donation success page view

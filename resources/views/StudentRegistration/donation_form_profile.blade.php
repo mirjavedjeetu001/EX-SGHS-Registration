@@ -76,7 +76,7 @@
                 </div>
                 @endif
 
-                <form id="my_form" enctype="multipart/form-data" action="{{ route('donation_submit') }}" method="post" x-data="{ amount: '', category: '' }">
+                <form id="my_form" enctype="multipart/form-data" action="{{ route('donation_submit') }}" method="post" x-data="{ amount: '', donationType: '' }">
                     @csrf
                     <input type="hidden" name="Batch"       value="{{ $loginginfo->Batch }}">
                     <input type="hidden" name="FullName"    value="{{ $loginginfo->FullName }}">
@@ -84,76 +84,63 @@
                     <input type="hidden" name="Email"       value="{{ $loginginfo->Email }}">
 
                     <div class="space-y-6">
-                        {{-- Category Selection --}}
+                        {{-- Type Selection: Donation or Sponsorship --}}
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-3">Select Donation Category <span class="text-red-500">*</span></label>
-                            <div class="grid grid-cols-1 gap-3">
-                                <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all duration-200"
-                                       :class="category === 'EX-SGHS Charity' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20' : ''">
-                                    <input type="radio" name="Category" value="EX-SGHS Charity" x-model="category" class="sr-only" required>
+                            <label class="block text-sm font-semibold text-gray-700 mb-3">Select Type <span class="text-red-500">*</span></label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="relative flex cursor-pointer rounded-xl border-2 border-gray-200 bg-white p-4 hover:border-emerald-400 hover:bg-emerald-50/30 transition-all duration-200"
+                                       :class="donationType === 'Donation' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20' : ''">
+                                    <input type="radio" name="Category" value="Donation" x-model="donationType" class="sr-only" required>
                                     <div class="flex items-center gap-4 w-full">
-                                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-200">
-                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-200">
+                                            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                                             </svg>
                                         </div>
                                         <div class="flex-1">
-                                            <p class="font-semibold text-gray-900">EX-SGHS Charity</p>
+                                            <p class="font-bold text-gray-900 text-lg">Donation</p>
                                             <p class="text-xs text-gray-500">Support welfare activities</p>
                                         </div>
-                                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                             :class="category === 'EX-SGHS Charity' ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300'">
-                                            <svg x-show="category === 'EX-SGHS Charity'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center"
+                                             :class="donationType === 'Donation' ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300'">
+                                            <svg x-show="donationType === 'Donation'" class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                             </svg>
                                         </div>
                                     </div>
                                 </label>
                                 
-                                <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 hover:border-amber-400 hover:bg-amber-50/30 transition-all duration-200"
-                                       :class="category === 'Diamond Jubilee Program' ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-500/20' : ''">
-                                    <input type="radio" name="Category" value="Diamond Jubilee Program" x-model="category" class="sr-only">
+                                <label class="relative flex cursor-pointer rounded-xl border-2 border-gray-200 bg-white p-4 hover:border-amber-400 hover:bg-amber-50/30 transition-all duration-200"
+                                       :class="donationType === 'Sponsorship' ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-500/20' : ''">
+                                    <input type="radio" name="Category" value="Sponsorship" x-model="donationType" class="sr-only">
                                     <div class="flex items-center gap-4 w-full">
-                                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-200">
-                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-200">
+                                            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
                                             </svg>
                                         </div>
                                         <div class="flex-1">
-                                            <p class="font-semibold text-gray-900">Diamond Jubilee Program</p>
-                                            <p class="text-xs text-gray-500">75th year celebration</p>
+                                            <p class="font-bold text-gray-900 text-lg">Sponsorship</p>
+                                            <p class="text-xs text-gray-500">Sponsor events & programs</p>
                                         </div>
-                                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                             :class="category === 'Diamond Jubilee Program' ? 'border-amber-500 bg-amber-500' : 'border-gray-300'">
-                                            <svg x-show="category === 'Diamond Jubilee Program'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                </label>
-                                
-                                <label class="relative flex cursor-pointer rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-400 hover:bg-blue-50/30 transition-all duration-200"
-                                       :class="category === 'Others' ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500/20' : ''">
-                                    <input type="radio" name="Category" value="Others" x-model="category" class="sr-only">
-                                    <div class="flex items-center gap-4 w-full">
-                                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-200">
-                                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                                            </svg>
-                                        </div>
-                                        <div class="flex-1">
-                                            <p class="font-semibold text-gray-900">Others</p>
-                                            <p class="text-xs text-gray-500">General contribution</p>
-                                        </div>
-                                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                                             :class="category === 'Others' ? 'border-blue-500 bg-blue-500' : 'border-gray-300'">
-                                            <svg x-show="category === 'Others'" class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center"
+                                             :class="donationType === 'Sponsorship' ? 'border-amber-500 bg-amber-500' : 'border-gray-300'">
+                                            <svg x-show="donationType === 'Sponsorship'" class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                             </svg>
                                         </div>
                                     </div>
                                 </label>
                             </div>
+                        </div>
+                        
+                        {{-- Purpose Field --}}
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Purpose <span class="text-red-500">*</span></label>
+                            <input type="text" name="Purpose" id="Purpose" value="{{ old('Purpose') }}"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                                   placeholder="e.g., School Development, Student Support, Event Sponsorship" required>
+                            <p class="text-xs text-gray-400 mt-1.5">Describe the purpose of your contribution</p>
                         </div>
                         
                         {{-- Amount Input --}}

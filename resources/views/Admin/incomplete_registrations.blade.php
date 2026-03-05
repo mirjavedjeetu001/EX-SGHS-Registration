@@ -486,6 +486,12 @@
                             </svg>
                             SMS
                         </button>
+                        @if($member->sms_sent_at)
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700" title="SMS sent {{ \Carbon\Carbon::parse($member->sms_sent_at)->diffForHumans() }}">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                            Sent
+                        </span>
+                        @endif
                         @endif
                         <a href="{{ route('admin.delete_incomplete', $member->id) }}" 
                            onclick="return confirm('Are you sure you want to delete this incomplete registration?')"
@@ -561,6 +567,12 @@
                 </svg>
                 Send SMS
             </button>
+            @if($member->sms_sent_at)
+            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                SMS Sent
+            </span>
+            @endif
             @endif
             <a href="{{ route('admin.delete_incomplete', $member->id) }}" 
                onclick="return confirm('Are you sure you want to delete this incomplete registration?')"
