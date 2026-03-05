@@ -46,6 +46,11 @@ class StudentRegistrationController extends Controller
 
     public function data_entry()
     {
+        // If user is already logged in, redirect to dashboard
+        if (session()->has('Userlog')) {
+            return redirect()->route('user_dashboard')->with('info', 'You are already a registered member.');
+        }
+        
         // Check if registration is enabled
         $registrationEnabled = Setting::get('registration_enabled', true);
         if (!$registrationEnabled) {

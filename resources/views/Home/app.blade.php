@@ -59,7 +59,7 @@
             <div class="flex items-center justify-between h-16">
 
                 {{-- Logo — dark pill --}}
-                <a href="{{ session()->has('Userlog') ? route('user_dashboard') : url('/') }}" class="flex items-center gap-3 flex-shrink-0 group">
+                <a href="{{ url('/') }}" class="flex items-center gap-3 flex-shrink-0 group">
                     <span class="inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary-900 shadow-md shadow-primary-900/30 group-hover:shadow-lg group-hover:shadow-primary-900/40 transition-all duration-300">
                         <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                              alt="EX-SGHS" class="h-8 w-8 object-contain">
@@ -72,15 +72,14 @@
 
                 {{-- Desktop Navigation — animated underline links --}}
                 <div class="hidden lg:flex items-center gap-0.5">
+                    <a href="{{ url('/') }}"
+                       class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->is('/') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        Home
+                    </a>
                     @if(session()->has('Userlog'))
                     <a href="{{ route('user_dashboard') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('user_dashboard') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         Dashboard
-                    </a>
-                    @else
-                    <a href="{{ url('/') }}"
-                       class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->is('/') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
-                        Home
                     </a>
                     @endif
                     <a href="{{ route('events') }}"
@@ -111,7 +110,12 @@
 
                 {{-- Right Actions --}}
                 <div class="flex items-center gap-2.5">
-                    {{-- Register CTA — gradient + pulse --}}
+                    @php
+                        $navLoggedUser = session()->has('Userlog') ? \App\Models\students::find(session('Userlog')) : null;
+                    @endphp
+                    
+                    {{-- Register CTA — only for non-logged in users --}}
+                    @if(!session()->has('Userlog'))
                     <a href="{{ route('data_entry') }}"
                        class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white rounded-xl
                               bg-gradient-to-r from-primary-600 to-primary-500
@@ -121,15 +125,22 @@
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                         Register
                     </a>
+                    @endif
 
                     {{-- Login / Profile --}}
                     @if(session()->has('Userlog'))
                         <div x-data="{ open: false }" class="relative">
                             <button @click="open = !open" @keydown.escape="open = false"
-                                    class="flex items-center gap-1.5 btn-primary btn-sm">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                <span class="max-w-[100px] truncate">{{ session('UserlogName', 'Profile') }}</span>
-                                <svg class="w-3 h-3 transition-transform duration-200" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                                    class="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-700 hover:to-primary-600 rounded-full shadow-md shadow-primary-500/30 hover:shadow-lg transition-all duration-200">
+                                @if($navLoggedUser && $navLoggedUser->FilePath)
+                                    <img src="{{ asset('Uploads/' . $navLoggedUser->FilePath) }}" alt="Profile" class="w-7 h-7 rounded-full object-cover border-2 border-white/30">
+                                @else
+                                    <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center border-2 border-white/30">
+                                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                    </div>
+                                @endif
+                                <span class="text-white text-sm font-semibold hidden sm:inline">{{ session('UserlogName', 'Profile') }}</span>
+                                <svg class="w-3 h-3 text-white/80 transition-transform duration-200" :class="open && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
                             <div x-cloak x-show="open" @click.outside="open = false"
                                  x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95 -translate-y-1" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -183,15 +194,14 @@
                  x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
                  class="absolute right-0 top-0 h-[calc(100vh-64px)] w-72 bg-white/95 backdrop-blur-xl shadow-2xl border-l border-gray-200/50">
                 <div class="p-5 space-y-1 overflow-y-auto h-full">
-                    @if(session()->has('Userlog'))
-                    <a href="{{ route('user_dashboard') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                        Dashboard
-                    </a>
-                    @else
                     <a href="{{ url('/') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                         Home
+                    </a>
+                    @if(session()->has('Userlog'))
+                    <a href="{{ route('user_dashboard') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+                        Dashboard
                     </a>
                     @endif
                     <a href="{{ route('events') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
@@ -220,14 +230,40 @@
                     </a>
 
                     <div class="border-t border-gray-200/60 pt-4 mt-4 space-y-2">
-                        <a href="{{ route('data_entry') }}"
-                           class="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-sm font-bold text-white rounded-xl
-                                  bg-gradient-to-r from-primary-600 to-primary-500 shadow-md shadow-primary-500/25
-                                  hover:shadow-lg transition-all duration-200">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                            Join / Register
-                        </a>
-                        @if(!session()->has('Userlog'))
+                        @if(session()->has('Userlog'))
+                            {{-- Logged in user profile card in mobile menu --}}
+                            <div class="flex items-center gap-3 p-3 bg-gradient-to-r from-primary-50 to-blue-50 rounded-xl mb-3">
+                                @if($navLoggedUser && $navLoggedUser->FilePath)
+                                    <img src="{{ asset('Uploads/' . $navLoggedUser->FilePath) }}" alt="Profile" class="w-12 h-12 rounded-full object-cover border-2 border-primary-200 shadow-md">
+                                @else
+                                    <div class="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center border-2 border-primary-200">
+                                        <svg class="w-6 h-6 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                    </div>
+                                @endif
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-semibold text-gray-800 truncate">{{ session('UserlogName', 'Member') }}</p>
+                                    <p class="text-xs text-gray-500">Batch {{ $navLoggedUser->Batch ?? '' }}</p>
+                                </div>
+                            </div>
+                            <a href="{{ route('user_dashboard') }}"
+                               class="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-sm font-bold text-white rounded-xl
+                                      bg-gradient-to-r from-primary-600 to-primary-500 shadow-md shadow-primary-500/25
+                                      hover:shadow-lg transition-all duration-200">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                                My Dashboard
+                            </a>
+                            <a href="{{ route('user_logout') }}" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-all duration-200">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                Sign Out
+                            </a>
+                        @else
+                            <a href="{{ route('data_entry') }}"
+                               class="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-sm font-bold text-white rounded-xl
+                                      bg-gradient-to-r from-primary-600 to-primary-500 shadow-md shadow-primary-500/25
+                                      hover:shadow-lg transition-all duration-200">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                                Join / Register
+                            </a>
                             <a href="{{ route('member_login') }}" class="btn-primary btn-sm w-full justify-center">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                                 Login
@@ -298,6 +334,9 @@
                     </h4>
                     <ul class="space-y-3">
                         <li><a href="{{ url('/') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Home</a></li>
+                        @if(session()->has('Userlog'))
+                        <li><a href="{{ route('user_dashboard') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Dashboard</a></li>
+                        @endif
                         <li><a href="{{ route('events') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Events</a></li>
                         <li><a href="{{ route('public_br') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> BR List</a></li>
                         <li><a href="{{ route('public_teacher') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Teachers</a></li>
@@ -305,18 +344,31 @@
                         <li><a href="{{ route('donation_form') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Donate</a></li>
                     </ul>
 
-                    {{-- Newsletter-style CTA --}}
+                    {{-- Newsletter-style CTA / Profile CTA --}}
                     <div class="mt-8 p-4 rounded-2xl bg-white/[0.07] border border-white/10 backdrop-blur-sm">
-                        <p class="text-xs font-semibold text-white mb-2">Join our Ex-Students' Network</p>
-                        <p class="text-[11px] text-primary-300 mb-3">Register to connect with fellow ex-students.</p>
-                        <a href="{{ route('data_entry') }}"
-                           class="inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-xl
-                                  bg-gradient-to-r from-primary-500 to-primary-400
-                                  shadow-lg shadow-primary-600/30 hover:shadow-xl hover:shadow-primary-600/40
-                                  hover:-translate-y-0.5 transition-all duration-200">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                            Membership Registration
-                        </a>
+                        @if(session()->has('Userlog'))
+                            <p class="text-xs font-semibold text-white mb-2">Welcome Back!</p>
+                            <p class="text-[11px] text-primary-300 mb-3">Access your dashboard and connect with batchmates.</p>
+                            <a href="{{ route('user_dashboard') }}"
+                               class="inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-xl
+                                      bg-gradient-to-r from-primary-500 to-primary-400
+                                      shadow-lg shadow-primary-600/30 hover:shadow-xl hover:shadow-primary-600/40
+                                      hover:-translate-y-0.5 transition-all duration-200">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                                My Dashboard
+                            </a>
+                        @else
+                            <p class="text-xs font-semibold text-white mb-2">Join our Ex-Students' Network</p>
+                            <p class="text-[11px] text-primary-300 mb-3">Register to connect with fellow ex-students.</p>
+                            <a href="{{ route('data_entry') }}"
+                               class="inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 text-xs font-bold text-white rounded-xl
+                                      bg-gradient-to-r from-primary-500 to-primary-400
+                                      shadow-lg shadow-primary-600/30 hover:shadow-xl hover:shadow-primary-600/40
+                                      hover:-translate-y-0.5 transition-all duration-200">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                                Membership Registration
+                            </a>
+                        @endif
                     </div>
                 </div>
 

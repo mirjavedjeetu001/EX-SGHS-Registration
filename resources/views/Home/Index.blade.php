@@ -117,10 +117,17 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
 
                 {{-- CTA Buttons --}}
                 <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-2.5 justify-center lg:justify-start">
+                    @if(session()->has('Userlog'))
+                    <a href="{{ route('user_dashboard') }}" class="group inline-flex items-center justify-center gap-1.5 bg-white text-indigo-700 font-semibold py-2 px-3.5 rounded-xl shadow-md shadow-white/20 hover:shadow-lg hover:shadow-white/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-xs sm:text-sm">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                        <span class="whitespace-nowrap">Dashboard</span>
+                    </a>
+                    @else
                     <a href="{{ route('data_entry') }}" class="group inline-flex items-center justify-center gap-1.5 bg-white text-indigo-700 font-semibold py-2 px-3.5 rounded-xl shadow-md shadow-white/20 hover:shadow-lg hover:shadow-white/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-xs sm:text-sm">
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                         <span class="whitespace-nowrap">Register</span>
                     </a>
+                    @endif
                     <a href="{{ route('events') }}" class="inline-flex items-center justify-center gap-1.5 bg-white/10 border border-white/25 hover:bg-white/15 hover:border-white/40 backdrop-blur-sm text-white font-medium py-2 px-3.5 rounded-xl transition-all duration-200 text-xs sm:text-sm">
                         <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         <span class="whitespace-nowrap">Events</span>
@@ -831,7 +838,9 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                                 <svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                                 Fees are non-refundable and non-transferable
                             </p>
-                            @if($siteSettings['registration_enabled'] ?? true)
+                            @if(session()->has('Userlog'))
+                            <a href="{{ route('user_dashboard') }}" class="btn-primary btn-sm">Dashboard →</a>
+                            @elseif($siteSettings['registration_enabled'] ?? true)
                             <a href="{{ route('data_entry') }}" class="btn-primary btn-sm">Register Now →</a>
                             @else
                             <span class="btn-secondary btn-sm cursor-not-allowed opacity-75">Registration Closed</span>
@@ -921,11 +930,19 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
+            @if(session()->has('Userlog'))
+            <a href="{{ route('user_dashboard') }}" class="group inline-flex items-center justify-center gap-2.5 bg-white text-blue-900 hover:bg-blue-50 font-bold py-4 px-9 rounded-2xl shadow-xl shadow-black/20 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                <svg class="w-5 h-5 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                Dashboard
+                <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+            </a>
+            @else
             <a href="{{ route('data_entry') }}" class="group inline-flex items-center justify-center gap-2.5 bg-white text-blue-900 hover:bg-blue-50 font-bold py-4 px-9 rounded-2xl shadow-xl shadow-black/20 hover:shadow-2xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
                 <svg class="w-5 h-5 transition-transform duration-300 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
                 Register Now
                 <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
             </a>
+            @endif
             <a href="{{ route('public_br') }}" class="inline-flex items-center justify-center gap-2 border border-white/25 hover:bg-white/10 hover:border-white/40 backdrop-blur-sm transition-all duration-300 text-white font-semibold py-4 px-8 rounded-2xl">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 Find Batch Representative
