@@ -12,6 +12,7 @@ use App\Models\Advertisement;
 use App\Models\IdCard;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\EventPayment;
 use App\Models\Setting;
 use App\Models\PaymentLog;
 use Illuminate\Support\Facades\File;
@@ -52,15 +53,19 @@ class AdminController extends Controller
         // Get active event IDs
         $activeEventIds = $activeEvents->pluck('id')->toArray();
         
-        // Today's event registrations count
+        // Today's event registrations count (paid or free events)
         $todayEventRegCount = EventRegistration::whereIn('event_id', $activeEventIds)
-            ->where('payment_status', 1)
+            ->where(function($q) {
+                $q->where('payment_status', 1)->orWhere('payment_status', 'free')->orWhere('payment_status', 'paid');
+            })
             ->whereDate('created_at', Carbon::today())
             ->count();
         
         // Today's event registrations with student and event data
         $todayEventRegistrations = EventRegistration::whereIn('event_id', $activeEventIds)
-            ->where('payment_status', 1)
+            ->where(function($q) {
+                $q->where('payment_status', 1)->orWhere('payment_status', 'free')->orWhere('payment_status', 'paid');
+            })
             ->whereDate('created_at', Carbon::today())
             ->with(['student', 'event'])
             ->orderBy('created_at', 'DESC')
@@ -68,7 +73,9 @@ class AdminController extends Controller
         
         // Recent event registrations (last 7)
         $recentEventRegistrations = EventRegistration::whereIn('event_id', $activeEventIds)
-            ->where('payment_status', 1)
+            ->where(function($q) {
+                $q->where('payment_status', 1)->orWhere('payment_status', 'free')->orWhere('payment_status', 'paid');
+            })
             ->with(['student', 'event'])
             ->orderBy('created_at', 'DESC')
             ->limit(7)
@@ -111,7 +118,8 @@ class AdminController extends Controller
         
         $all_registration_info = $query->orderBy('Batch', 'ASC')->paginate(50)->appends(['search' => $search]);
         $totalAmount = students::where('status', 1)->sum('Amount');
-        $totalDonation = students::where('status', 1)->sum('AmountExt');
+        // Get actual donations from Donation table
+        $totalDonation = Donation::where('payment_status', 1)->sum('donation_amount');
         $total = (int)$totalAmount + (int)$totalDonation;
         $totalMembers = students::where('status', 1)->count();
         
@@ -120,26 +128,43 @@ class AdminController extends Controller
         // Registrations from 2025 onwards are pending
         $cutoffDate = '2025-01-01';
         $idCardStatus = [];
+        $memberDonations = [];
         foreach($all_registration_info as $member) {
             $registrationDate = date('Y-m-d', strtotime($member->created_at));
             $idCardStatus[$member->id] = $registrationDate < $cutoffDate ? 'generated' : 'pending';
+            // Get actual donation from Donation table for each member
+            $memberDonations[$member->id] = Donation::where('phone', $member->PhoneNumber)
+                ->where('payment_status', 1)
+                ->sum('donation_amount');
         }
         
-        return view('Admin.registration_report', compact('all_registration_info','totalAmount','totalDonation','total','search','totalMembers','idCardStatus'));
+        return view('Admin.registration_report', compact('all_registration_info','totalAmount','totalDonation','total','search','totalMembers','idCardStatus','memberDonations'));
     }
     //Student detail for making BR
     function student_detail(Request $request)
     {
         $search = $request['search'] ?? "";
+        $status_filter = $request['status'] ?? "";
         $query = students::where('status', 1);
         
-        if($search != ""){
-            $query->where('br_status', 'LIKE', "%$search%");
+        // Filter by BR status
+        if($status_filter !== ""){
+            $query->where('br_status', $status_filter);
         }
         
-        $all_students = $query->orderBy('Batch', 'ASC')->paginate(50)->appends(['search' => $search]);
+        // Search by phone, name, or batch
+        if($search != ""){
+            $query->where(function($q) use ($search) {
+                $q->where('PhoneNumber', 'LIKE', "%$search%")
+                  ->orWhere('FullName', 'LIKE', "%$search%")
+                  ->orWhere('Batch', 'LIKE', "%$search%")
+                  ->orWhere('Email', 'LIKE', "%$search%");
+            });
+        }
         
-        return view('Admin.student_detail_for_br', compact('all_students', 'search'));
+        $all_students = $query->orderBy('Batch', 'ASC')->paginate(50)->appends(['search' => $search, 'status' => $status_filter]);
+        
+        return view('Admin.student_detail_for_br', compact('all_students', 'search', 'status_filter'));
     }
     //edit br status
     function edit_br_status($id)
@@ -184,6 +209,60 @@ class AdminController extends Controller
             curl_close($ch);
         }
         return redirect(route('student_detail'))->with('Maked', 'BR!');
+    }
+    
+    /**
+     * AJAX update BR status
+     */
+    function update_br_status_ajax(Request $request)
+    {
+        try {
+            $data = $request->json()->all();
+            $id = $data['id'] ?? null;
+            $br_status = $data['br_status'] ?? 0;
+            $phone = $data['phone'] ?? '';
+            $name = $data['name'] ?? '';
+            $batch = $data['batch'] ?? '';
+            
+            if (!$id) {
+                return response()->json(['success' => false, 'message' => 'Invalid member ID']);
+            }
+            
+            $student = students::findOrFail($id);
+            $oldStatus = $student->br_status;
+            $student->br_status = $br_status;
+            $student->save();
+            
+            // Send SMS only when promoting to BR or Admin (not when demoting)
+            if ($br_status > 0 && $br_status != $oldStatus && $phone) {
+                $roleText = $br_status == 1 ? 'BR (Batch Representative)' : 'Admin/Moderator';
+                $url = "http://bulksmsbd.net/api/smsapi";
+                $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+                $senderid = "8809617612499";
+                $message = "Dear " . $name . "\nYou have been selected as a " . $roleText . " for Batch: " . $batch . ".\nThank you.\n-EX-SGHS";
+                
+                $data_sms = [
+                    "api_key" => $api_key,
+                    "senderid" => $senderid,
+                    "number" => $phone,
+                    "message" => $message,
+                    "type" => "text"
+                ];
+                
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, $url);
+                curl_setopt($ch, CURLOPT_POST, 1);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                curl_exec($ch);
+                curl_close($ch);
+            }
+            
+            return response()->json(['success' => true, 'message' => 'Role updated successfully']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
     }
     
     function student_edit($id)
@@ -1232,5 +1311,474 @@ class AdminController extends Controller
         }
 
         return response()->json(['events' => $result]);
+    }
+
+    /**
+     * Phone Update View
+     */
+    public function phone_update_view()
+    {
+        return view('Admin.settings.phone_update');
+    }
+
+    /**
+     * Search member by phone or name for phone update
+     */
+    public function phone_update_search(Request $request)
+    {
+        $search = $request->input('search');
+        
+        if (empty($search)) {
+            return response()->json(['members' => [], 'message' => 'Please enter phone number or name']);
+        }
+
+        $members = students::where('PhoneNumber', 'LIKE', "%{$search}%")
+            ->orWhere('FullName', 'LIKE', "%{$search}%")
+            ->limit(10)
+            ->get(['id', 'FullName', 'PhoneNumber', 'Email', 'Batch', 'FilePath']);
+
+        return response()->json(['members' => $members]);
+    }
+
+    /**
+     * Update member phone number
+     */
+    public function phone_update_save(Request $request)
+    {
+        $request->validate([
+            'member_id' => 'required|exists:students,id',
+            'new_phone' => 'required|string|min:11|max:14',
+        ]);
+
+        $memberId = $request->input('member_id');
+        $newPhone = preg_replace('/[^0-9]/', '', $request->input('new_phone'));
+        
+        // Ensure phone starts with 01 (BD format)
+        if (strlen($newPhone) == 13 && substr($newPhone, 0, 2) == '88') {
+            $newPhone = substr($newPhone, 2);
+        }
+        
+        // Check if new phone already exists
+        $existingMember = students::where('PhoneNumber', $newPhone)
+            ->where('id', '!=', $memberId)
+            ->first();
+            
+        if ($existingMember) {
+            return response()->json([
+                'success' => false, 
+                'message' => 'This phone number already belongs to another member: ' . $existingMember->FullName
+            ]);
+        }
+
+        $member = students::find($memberId);
+        $oldPhone = $member->PhoneNumber;
+        
+        // Update phone in students table
+        $member->PhoneNumber = $newPhone;
+        $member->save();
+
+        // Update phone in donations table
+        Donation::where('phone', $oldPhone)->update(['phone' => $newPhone]);
+
+        // Update phone in event_registrations via student_id (already linked)
+        // No need to update event_registrations as they reference student_id
+
+        // Update phone in id_cards table if exists
+        IdCard::where('student_id', $memberId)->update(['phone' => $newPhone]);
+
+        // Send SMS notification to new number
+        $sendSms = $request->input('send_sms', true);
+        $smsResult = null;
+        
+        if ($sendSms) {
+            $settings = Setting::pluck('value', 'key')->toArray();
+            $smsProvider = $settings['sms_provider'] ?? '';
+            $smsApiKey = $settings['sms_api_key'] ?? '';
+            $smsSenderId = $settings['sms_sender_id'] ?? '';
+            
+            if ($smsProvider && $smsApiKey) {
+                $message = "আপনার EX-SGHS ফোন নম্বর আপডেট করা হয়েছে। পুরাতন: {$oldPhone}, নতুন: {$newPhone}। এখন থেকে এই নম্বর দিয়ে লগইন করুন।";
+                
+                try {
+                    $smsResult = $this->sendSms($newPhone, $message, $smsProvider, $smsApiKey, $smsSenderId);
+                } catch (\Exception $e) {
+                    $smsResult = ['error' => $e->getMessage()];
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Phone updated successfully from {$oldPhone} to {$newPhone}",
+            'sms_result' => $smsResult,
+            'member' => $member
+        ]);
+    }
+
+    /**
+     * Message Templates View
+     */
+    public function message_templates_view()
+    {
+        try {
+            // Default templates - ACTUAL messages used in the system
+            $defaults = [
+                // Registration Success - includes password (from StudentRegistrationController line 633)
+                'sms_registration_success' => "Dear, {name}\n Membership Registration Confirmed.\nMember ID: {user_id}\nUser ID: {phone}\nPassword: {password}\nDetails In you email. Thank you.\nEX SGHS",
+                
+                // Payment Success (from StudentRegistrationController)
+                'sms_payment_success' => 'প্রিয় {name}, আপনার {amount} টাকা পেমেন্ট সফল হয়েছে। ধন্যবাদ - EX-SGHS',
+                
+                // Event Registration with token (from StudentRegistrationController line 789)
+                'sms_event_registration' => "Success! {event_name}\nToken: {token}\n-EXSGHS",
+                
+                // Phone Update SMS
+                'sms_phone_update' => 'আপনার EX-SGHS ফোন নম্বর আপডেট হয়েছে। পুরাতন: {old_phone}, নতুন: {new_phone}',
+                
+                // Donation Received (from StudentRegistrationController line 730)
+                'sms_donation_received' => "Dear {name},\nYour {category} of BDT {amount} has been received. Thank you for supporting EX-SGHS!\n-EX SGHS",
+                
+                // Payment Reminder (for incomplete registrations)
+                'sms_payment_reminder' => 'প্রিয় {name}, আপনার রেজিস্ট্রেশন পেমেন্ট সম্পন্ন হয়নি। অনুগ্রহ করে পেমেন্ট করুন। -EX SGHS',
+                
+                // Forgot Password (from StudentRegistrationController line 180)
+                'sms_forgot_password' => "Dear, {name}\nYour login information is.\nUser ID: {phone}\nYour Password is: {password}",
+                
+                // Email Templates
+                'email_registration_subject' => 'EX-SGHS - Membership Registration Confirmed',
+                'email_registration_body' => '<h2>Welcome {name}!</h2><p>Your registration has been confirmed.</p><p>Member ID: {user_id}</p><p>User ID (Phone): {phone}</p><p>Password: {password}</p><p>Batch: {batch}</p><p>Amount: {amount} Taka</p>',
+                'email_event_registration_subject' => 'EX-SGHS: {event_name} - Registration Confirmed',
+                'email_event_registration_body' => '<h2>Hello {name}!</h2><p>You have registered for {event_name}.</p><p>Token: {token}</p><p>Total Amount: {amount} Taka</p>',
+                'email_payment_success_subject' => 'Payment Received - EX-SGHS',
+                'email_payment_success_body' => '<h2>Payment Confirmed</h2><p>Dear {name},</p><p>We have received your payment of {amount} Taka.</p>',
+                'email_donation_subject' => 'Thank you for your Donation - EX-SGHS',
+                'email_donation_body' => '<h2>Thank You {name}!</h2><p>Your {category} of BDT {amount} has been received.</p><p>Thank you for supporting EX-SGHS!</p>',
+            ];
+            
+            // Load templates from database
+            $settings = [];
+            $dbSettings = Setting::whereIn('key', array_keys($defaults))->pluck('value', 'key')->toArray();
+            
+            foreach ($defaults as $key => $default) {
+                $settings[$key] = $dbSettings[$key] ?? $default;
+            }
+            
+            return view('Admin.settings.message_templates', compact('settings'));
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage(), 'line' => $e->getLine(), 'file' => $e->getFile()]);
+        }
+    }
+
+    /**
+     * Update Message Templates
+     */
+    public function message_templates_update(Request $request)
+    {
+        $templates = [
+            // SMS Templates
+            'sms_registration_success' => $request->input('sms_registration_success'),
+            'sms_payment_success' => $request->input('sms_payment_success'),
+            'sms_event_registration' => $request->input('sms_event_registration'),
+            'sms_phone_update' => $request->input('sms_phone_update'),
+            'sms_donation_received' => $request->input('sms_donation_received'),
+            'sms_payment_reminder' => $request->input('sms_payment_reminder'),
+            'sms_forgot_password' => $request->input('sms_forgot_password'),
+            
+            // Email Templates
+            'email_registration_subject' => $request->input('email_registration_subject'),
+            'email_registration_body' => $request->input('email_registration_body'),
+            'email_event_registration_subject' => $request->input('email_event_registration_subject'),
+            'email_event_registration_body' => $request->input('email_event_registration_body'),
+            'email_payment_success_subject' => $request->input('email_payment_success_subject'),
+            'email_payment_success_body' => $request->input('email_payment_success_body'),
+            'email_donation_subject' => $request->input('email_donation_subject'),
+            'email_donation_body' => $request->input('email_donation_body'),
+        ];
+
+        foreach ($templates as $key => $value) {
+            if ($value !== null) {
+                Setting::updateOrCreate(
+                    ['key' => $key],
+                    ['value' => $value]
+                );
+            }
+        }
+
+        return redirect()->route('admin.message_templates')->with('success', 'Message templates updated successfully!');
+    }
+    
+    /**
+     * Manually process a failed event payment
+     */
+    public function recover_event_payment(Request $request)
+    {
+        $logId = $request->input('log_id');
+        $log = PaymentLog::findOrFail($logId);
+        
+        if ($log->payment_type !== 'event') {
+            return response()->json(['success' => false, 'message' => 'Not an event payment']);
+        }
+        
+        if ($log->payment_status !== 'success') {
+            return response()->json(['success' => false, 'message' => 'Payment was not successful']);
+        }
+        
+        if ($log->registration_created) {
+            return response()->json(['success' => false, 'message' => 'Registration already created']);
+        }
+        
+        try {
+            // Parse gateway response to get event and user info
+            $gatewayData = is_array($log->gateway_response) ? $log->gateway_response : json_decode($log->gateway_response, true);
+            $data = is_array($gatewayData) ? (object)$gatewayData[0] : json_decode($gatewayData)[0];
+            
+            $eventId = $data->value3 ?? $log->event_id;
+            $userId = $data->customer_order_id ?? null;
+            
+            if (!$eventId || !$userId) {
+                return response()->json(['success' => false, 'message' => 'Missing event or user ID in payment data']);
+            }
+            
+            $event = Event::findOrFail($eventId);
+            $student = students::where('UserId', $userId)->first();
+            
+            if (!$student) {
+                return response()->json(['success' => false, 'message' => 'Student not found: ' . $userId]);
+            }
+            
+            // Check if registration already exists
+            $existingReg = EventRegistration::where('event_id', $event->id)
+                ->where('student_id', $student->id)
+                ->first();
+            
+            if ($existingReg) {
+                // Update existing registration
+                $existingReg->update([
+                    'payment_status' => 'paid',
+                    'total_amount' => $log->amount,
+                ]);
+                $registration = $existingReg;
+            } else {
+                // Create new registration
+                $registration = EventRegistration::create([
+                    'event_id' => $event->id,
+                    'student_id' => $student->id,
+                    'size' => $data->value1 ?? null,
+                    'remark' => $data->value4 ?? null,
+                    'payment_status' => 'paid',
+                    'total_amount' => $log->amount,
+                    'guest_count' => 0,
+                    'donation_amount' => 0,
+                ]);
+            }
+            
+            // Create EventPayment if not exists
+            $existingPayment = EventPayment::where('order_id', $log->order_id)->first();
+            if (!$existingPayment) {
+                EventPayment::create([
+                    'event_id' => $event->id,
+                    'student_id' => $student->id,
+                    'order_id' => $log->order_id,
+                    'amount' => $log->amount,
+                    'payment_status' => 'paid'
+                ]);
+            }
+            
+            // Mark payment log as processed
+            $log->registration_created = true;
+            $log->error_message = 'Manually recovered by admin at ' . now();
+            $log->save();
+            
+            return response()->json([
+                'success' => true, 
+                'message' => 'Registration created successfully for ' . $student->FullName . '. Token: ' . $registration->token
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
+    
+    /**
+     * Quick add event registration for a user (manual recovery)
+     */
+    public function quick_add_event_registration(Request $request)
+    {
+        $userId = $request->input('user_id');
+        $eventId = $request->input('event_id');
+        $amount = $request->input('amount', 0);
+        $orderId = $request->input('order_id') ?: 'MANUAL-' . time();
+        $guestCount = (int)$request->input('guest_count', 0);
+        $donationAmount = (float)$request->input('donation_amount', 0);
+        $size = $request->input('size');
+        $remark = $request->input('remark');
+        
+        $student = students::where('UserId', $userId)->first();
+        if (!$student) {
+            return response()->json(['success' => false, 'message' => 'Student not found with ID: ' . $userId]);
+        }
+        
+        $event = Event::find($eventId);
+        if (!$event) {
+            return response()->json(['success' => false, 'message' => 'Event not found']);
+        }
+        
+        // Check if already registered
+        $existing = EventRegistration::where('event_id', $eventId)
+            ->where('student_id', $student->id)
+            ->first();
+        
+        if ($existing) {
+            $existing->update([
+                'payment_status' => 'paid', 
+                'total_amount' => $amount,
+                'guest_count' => $guestCount,
+                'donation_amount' => $donationAmount,
+                'size' => $size,
+                'remark' => $remark,
+            ]);
+            return response()->json([
+                'success' => true, 
+                'message' => 'Registration updated for ' . $student->FullName . '. Token: ' . $existing->token
+            ]);
+        }
+        
+        $registration = EventRegistration::create([
+            'event_id' => $eventId,
+            'student_id' => $student->id,
+            'payment_status' => 'paid',
+            'total_amount' => $amount,
+            'guest_count' => $guestCount,
+            'donation_amount' => $donationAmount,
+            'size' => $size,
+            'remark' => $remark,
+        ]);
+        
+        EventPayment::create([
+            'event_id' => $eventId,
+            'student_id' => $student->id,
+            'order_id' => $orderId,
+            'amount' => $amount,
+            'payment_status' => 'paid'
+        ]);
+        
+        // Send SMS notification
+        $this->sendQuickAddSms($student, $event, $registration);
+        
+        // Send Email notification
+        $this->sendQuickAddEmail($student, $event, $registration);
+        
+        return response()->json([
+            'success' => true, 
+            'message' => 'Registration created for ' . $student->FullName . '. Token: ' . $registration->token . '. SMS & Email sent.'
+        ]);
+    }
+    
+    /**
+     * Send SMS notification for quick add registration
+     */
+    private function sendQuickAddSms($student, $event, $registration)
+    {
+        try {
+            $url = "http://bulksmsbd.net/api/smsapi";
+            $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+            $senderid = "8809617612499";
+            
+            $message = "Success! " . $event->title . "\nToken: " . $registration->token . "\n-EXSGHS";
+            
+            $data_sms = [
+                "api_key" => $api_key,
+                "senderid" => $senderid,
+                "number" => $student->PhoneNumber,
+                "message" => $message,
+                "type" => "text"
+            ];
+            
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            $response = curl_exec($ch);
+            curl_close($ch);
+            
+            \Log::info('Quick Add SMS sent to: ' . $student->PhoneNumber . ' Response: ' . $response);
+        } catch (\Exception $e) {
+            \Log::error('Quick Add SMS failed: ' . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Send Email notification for quick add registration
+     */
+    private function sendQuickAddEmail($student, $event, $registration)
+    {
+        if (empty($student->Email)) {
+            return false;
+        }
+        
+        try {
+            $data_mail = [
+                'name' => $student->FullName,
+                'user_id' => $student->UserId,
+                'phone' => $student->PhoneNumber,
+                'batch' => $student->Batch ?? 'N/A',
+                'event_title' => $event->title,
+                'event_date' => $event->from_date ? \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') : null,
+                'event_place' => $event->place ?? null,
+                'token' => $registration->token,
+                'registration_fee' => $event->fee ?? 0,
+                'guest_count' => $registration->guest_count ?? 0,
+                'guest_fee' => $event->guest_fee ?? 0,
+                'donation_amount' => $registration->donation_amount ?? 0,
+                'total_amount' => $registration->total_amount ?? 0,
+            ];
+            
+            $user_mail = $student->Email;
+            \Mail::send('mail_for_event', ["data1" => $data_mail], function ($message) use ($user_mail, $event) {
+                $message->to($user_mail);
+                $message->subject('EX-SGHS: ' . $event->title . ' - Registration Confirmed');
+            });
+            
+            \Log::info('Quick Add Email sent to: ' . $student->Email);
+            return true;
+        } catch (\Exception $e) {
+            \Log::error('Quick Add Email failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+    
+    /**
+     * Run migration to add payment_log columns
+     */
+    public function run_payment_log_migration()
+    {
+        $results = [];
+        
+        $columnsToAdd = [
+            'payment_type' => "ALTER TABLE payment_logs ADD COLUMN payment_type VARCHAR(50) NULL AFTER payment_status",
+            'event_id' => "ALTER TABLE payment_logs ADD COLUMN event_id BIGINT UNSIGNED NULL AFTER payment_type",
+            'registration_created' => "ALTER TABLE payment_logs ADD COLUMN registration_created TINYINT(1) DEFAULT 0 AFTER event_id",
+            'error_message' => "ALTER TABLE payment_logs ADD COLUMN error_message TEXT NULL AFTER registration_created"
+        ];
+        
+        foreach ($columnsToAdd as $column => $sql) {
+            try {
+                if (!\Schema::hasColumn('payment_logs', $column)) {
+                    \DB::statement($sql);
+                    $results[$column] = 'Added successfully';
+                } else {
+                    $results[$column] = 'Already exists';
+                }
+            } catch (\Exception $e) {
+                $results[$column] = 'Error: ' . $e->getMessage();
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Migration completed',
+            'results' => $results
+        ]);
     }
 }

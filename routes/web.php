@@ -209,6 +209,78 @@ Route::get('/clear-all-cache-now-2026', function() {
     return $migMsg . $storageMsg . ' | All caches cleared at ' . now();
 });
 
+// Add columns to payment_logs table for tracking
+Route::get('/run-migration-payment-logs-2026', function() {
+    try {
+        $results = [];
+        
+        // First, create the table if it doesn't exist
+        if (!\Schema::hasTable('payment_logs')) {
+            DB::statement("
+                CREATE TABLE payment_logs (
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    student_id BIGINT UNSIGNED NULL,
+                    order_id VARCHAR(255) NULL,
+                    transaction_id VARCHAR(255) NULL,
+                    full_name VARCHAR(255) NULL,
+                    phone_number VARCHAR(255) NULL,
+                    email VARCHAR(255) NULL,
+                    batch VARCHAR(50) NULL,
+                    amount DECIMAL(10,2) DEFAULT 0,
+                    gateway_response TEXT NULL,
+                    payment_status VARCHAR(50) DEFAULT 'pending',
+                    payment_type VARCHAR(50) NULL,
+                    event_id BIGINT UNSIGNED NULL,
+                    registration_created TINYINT(1) DEFAULT 0,
+                    error_message TEXT NULL,
+                    payment_method VARCHAR(255) NULL,
+                    sp_code VARCHAR(50) NULL,
+                    sp_message VARCHAR(255) NULL,
+                    bank_status VARCHAR(50) NULL,
+                    card_type VARCHAR(50) NULL,
+                    ip_address VARCHAR(50) NULL,
+                    created_at TIMESTAMP NULL,
+                    updated_at TIMESTAMP NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+            $results[] = 'payment_logs table CREATED';
+            return 'Payment logs table created successfully!';
+        }
+        
+        if (!\Schema::hasColumn('payment_logs', 'payment_type')) {
+            DB::statement("ALTER TABLE payment_logs ADD COLUMN payment_type VARCHAR(50) NULL AFTER payment_status");
+            $results[] = 'payment_type added';
+        } else {
+            $results[] = 'payment_type exists';
+        }
+        
+        if (!\Schema::hasColumn('payment_logs', 'event_id')) {
+            DB::statement("ALTER TABLE payment_logs ADD COLUMN event_id BIGINT UNSIGNED NULL AFTER payment_type");
+            $results[] = 'event_id added';
+        } else {
+            $results[] = 'event_id exists';
+        }
+        
+        if (!\Schema::hasColumn('payment_logs', 'registration_created')) {
+            DB::statement("ALTER TABLE payment_logs ADD COLUMN registration_created TINYINT(1) DEFAULT 0 AFTER event_id");
+            $results[] = 'registration_created added';
+        } else {
+            $results[] = 'registration_created exists';
+        }
+        
+        if (!\Schema::hasColumn('payment_logs', 'error_message')) {
+            DB::statement("ALTER TABLE payment_logs ADD COLUMN error_message TEXT NULL AFTER registration_created");
+            $results[] = 'error_message added';
+        } else {
+            $results[] = 'error_message exists';
+        }
+        
+        return 'Payment logs migration complete: ' . implode(', ', $results);
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
 Route::get('/check-events-2026', function() {
     $events = \App\Models\Event::select('id', 'title', 'category', 'is_active', 'is_view_on_web', 'image')->get();
     $out = "Events in DB:\n";
@@ -349,6 +421,8 @@ Route::get('/registered-student-detail-for-BR', [AdminController::class, 'studen
 Route::get('/edit-br-status/{id}', [AdminController::class, 'edit_br_status'])->name('edit_br_status');
 //update status
 Route::post('/br-status-update', [AdminController::class, 'br_status_update'])->name('br_status_update');
+//AJAX update BR status
+Route::post('/update-br-status-ajax', [AdminController::class, 'update_br_status_ajax'])->name('update_br_status_ajax');
 //Edit registered student
 Route::get('/registered-student-edit/{id}', [AdminController::class, 'student_edit'])->name('student_edit');
 //Update registered student info
@@ -395,6 +469,21 @@ Route::get('/admin/advertisement/toggle/{id}', [AdminController::class, 'adverti
 Route::get('/admin/settings', [AdminController::class, 'settings_index'])->name('admin.settings');
 Route::post('/admin/settings', [AdminController::class, 'settings_update'])->name('admin.settings.update');
 Route::post('/admin/settings/toggle-registration', [AdminController::class, 'settings_toggle_registration'])->name('admin.settings.toggle_registration');
+
+// Member Phone Update (Admin only)
+Route::get('/admin/phone-update', [AdminController::class, 'phone_update_view'])->name('admin.phone_update');
+Route::post('/admin/phone-update/search', [AdminController::class, 'phone_update_search'])->name('admin.phone_update.search');
+Route::post('/admin/phone-update/update', [AdminController::class, 'phone_update_save'])->name('admin.phone_update.save');
+
+// Message Templates (Admin only)
+Route::get('/admin/message-templates', [AdminController::class, 'message_templates_view'])->name('admin.message_templates');
+Route::post('/admin/message-templates/update', [AdminController::class, 'message_templates_update'])->name('admin.message_templates.update');
+
+// Payment Logs & Recovery (Admin only)
+Route::get('/admin/payment-logs', [AdminController::class, 'payment_logs'])->name('admin.payment_logs');
+Route::post('/admin/recover-event-payment', [AdminController::class, 'recover_event_payment'])->name('admin.recover_event_payment');
+Route::post('/admin/quick-add-event-registration', [AdminController::class, 'quick_add_event_registration'])->name('admin.quick_add_event_registration');
+Route::get('/admin/run-payment-log-migration', [AdminController::class, 'run_payment_log_migration'])->name('admin.run_payment_log_migration');
 
 // Incomplete Registrations (Failed Payment) Routes
 Route::get('/admin/incomplete-registrations', [AdminController::class, 'incomplete_registrations'])->name('admin.incomplete_registrations');

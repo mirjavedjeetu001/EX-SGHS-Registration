@@ -423,7 +423,7 @@
                         </span>
                         @endif
                     </td>
-                    <td class="font-semibold text-gray-800">৳{{ number_format($registration_info->AmountExt ?? 0) }}</td>
+                    <td class="font-semibold text-gray-800">৳{{ number_format($memberDonations[$registration_info->id] ?? 0) }}</td>
                     <td>
                         <div class="flex items-center gap-2">
                             <a href="{{ url('/registered-student-edit') }}/{{ $registration_info->id }}" class="action-btn edit">
@@ -489,7 +489,7 @@
             </div>
             <div class="member-card-item">
                 <label>Donation</label>
-                <span>৳{{ number_format($registration_info->AmountExt ?? 0) }}</span>
+                <span>৳{{ number_format($memberDonations[$registration_info->id] ?? 0) }}</span>
             </div>
             <div class="member-card-item">
                 <label>ID Card</label>

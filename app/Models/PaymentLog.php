@@ -28,6 +28,10 @@ class PaymentLog extends Model
         'bank_status',
         'card_type',
         'ip_address',
+        'payment_type',
+        'event_id',
+        'registration_created',
+        'error_message',
     ];
 
     protected $casts = [

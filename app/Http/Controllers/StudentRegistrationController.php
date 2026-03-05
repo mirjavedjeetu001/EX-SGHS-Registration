@@ -562,6 +562,7 @@ class StudentRegistrationController extends Controller
         
         // Log the payment attempt immediately (before any processing)
         $paymentType = $data2[0]->value2 ?? 'unknown';
+        $eventId = $data2[0]->value3 ?? null;
         $logData = [
             'order_id' => $data2[0]->order_id ?? null,
             'transaction_id' => $data2[0]->id ?? null,
@@ -576,6 +577,8 @@ class StudentRegistrationController extends Controller
             'card_type' => $data2[0]->card_type ?? null,
             'payment_type' => strtolower($paymentType == 'Membership' ? 'membership' : ($paymentType == 'Event' ? 'event' : 'donation')),
             'ip_address' => $request->ip(),
+            'event_id' => $eventId,
+            'registration_created' => false,
         ];
         
         // Get student/customer info based on payment type
@@ -659,64 +662,100 @@ class StudentRegistrationController extends Controller
                     });
                 }
             } else if ($data2[0]->value2 == "Event") {
-                $event = Event::whereIsViewOnWeb(true)->findOrFail($data2[0]->value3);
-                $student = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
+                try {
+                    $event = Event::findOrFail($data2[0]->value3);
+                    $student = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
+                    
+                    if (!$student) {
+                        \Log::error('Event Payment: Student not found', [
+                            'user_id' => $data2[0]->customer_order_id,
+                            'order_id' => $data2[0]->order_id,
+                            'amount' => $data2[0]->amount
+                        ]);
+                        // Update payment log with error
+                        PaymentLog::where('order_id', $data2[0]->order_id)
+                            ->update(['error_message' => 'Student not found: ' . $data2[0]->customer_order_id]);
+                        return view('success_page', [
+                            'type' => 'error',
+                            'message' => 'Payment received but student not found. Please contact admin with order ID: ' . $data2[0]->order_id,
+                        ]);
+                    }
 
-                // Get guest count and donation from session
-                $guestCount = intval(session('guest_count', 0));
-                $donationAmount = floatval(session('donation_amount', 0));
-                $totalAmount = floatval($data2[0]->amount);
+                    // Get guest count and donation from session
+                    $guestCount = intval(session('guest_count', 0));
+                    $donationAmount = floatval(session('donation_amount', 0));
+                    $totalAmount = floatval($data2[0]->amount);
 
-                // Check for existing registration
-                $existingReg = EventRegistration::where('event_id', $event->id)
-                    ->where('student_id', $student->id)
-                    ->first();
-                
-                if ($existingReg) {
-                    // Update existing registration with payment
-                    $existingReg->update([
-                        'payment_status' => 'paid',
-                        'total_amount' => $totalAmount,
-                        'guest_count' => $guestCount ?: $existingReg->guest_count,
-                        'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
-                        'size' => $data2[0]->value1 ?: $existingReg->size,
-                        'remark' => $data2[0]->value4 ?: $existingReg->remark,
-                    ]);
-                    $registration = $existingReg;
-                } else {
-                    $registration = EventRegistration::create([
+                    // Check for existing registration
+                    $existingReg = EventRegistration::where('event_id', $event->id)
+                        ->where('student_id', $student->id)
+                        ->first();
+                    
+                    if ($existingReg) {
+                        // Update existing registration with payment
+                        $existingReg->update([
+                            'payment_status' => 'paid',
+                            'total_amount' => $totalAmount,
+                            'guest_count' => $guestCount ?: $existingReg->guest_count,
+                            'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
+                            'size' => $data2[0]->value1 ?: $existingReg->size,
+                            'remark' => $data2[0]->value4 ?: $existingReg->remark,
+                        ]);
+                        $registration = $existingReg;
+                    } else {
+                        $registration = EventRegistration::create([
+                            'event_id' => $event->id,
+                            'student_id' => $student->id,
+                            'size' => $data2[0]->value1,
+                            'remark' => $data2[0]->value4,
+                            'payment_status' => 'paid',
+                            'total_amount' => $totalAmount,
+                            'guest_count' => $guestCount,
+                            'donation_amount' => $donationAmount,
+                        ]);
+                    }
+
+                    EventPayment::create([
                         'event_id' => $event->id,
                         'student_id' => $student->id,
-                        'size' => $data2[0]->value1,
-                        'remark' => $data2[0]->value4,
-                        'payment_status' => 'paid',
-                        'total_amount' => $totalAmount,
-                        'guest_count' => $guestCount,
-                        'donation_amount' => $donationAmount,
+                        'order_id' => $data2[0]->order_id,
+                        'amount' => $data2[0]->amount,
+                        'payment_status' => 'paid'
+                    ]);
+                    
+                    // Mark payment log as registration created
+                    PaymentLog::where('order_id', $data2[0]->order_id)
+                        ->update(['registration_created' => true]);
+                    
+                    request()->session()->forget(['student_id', 'guest_count', 'donation_amount']);
+                    $this->send_sms($student, $event, $registration);
+                    
+                    // Send email with token and invoice
+                    $this->send_event_email($student, $event, $registration);
+                    
+                    // Return success page for event registration
+                    return view('success_page', [
+                        'type' => 'paid',
+                        'event_title' => $event->title,
+                        'registration' => $registration,
+                        'student' => $student,
+                        'event' => $event,
+                    ]);
+                } catch (\Exception $e) {
+                    \Log::error('Event Registration Error', [
+                        'error' => $e->getMessage(),
+                        'order_id' => $data2[0]->order_id ?? null,
+                        'user_id' => $data2[0]->customer_order_id ?? null,
+                        'event_id' => $data2[0]->value3 ?? null,
+                    ]);
+                    // Update payment log with error
+                    PaymentLog::where('order_id', $data2[0]->order_id ?? '')
+                        ->update(['error_message' => $e->getMessage()]);
+                    return view('success_page', [
+                        'type' => 'error',
+                        'message' => 'Payment received but registration failed. Please contact admin with order ID: ' . ($data2[0]->order_id ?? 'N/A'),
                     ]);
                 }
-
-                EventPayment::create([
-                    'event_id' => $event->id,
-                    'student_id' => $student->id,
-                    'order_id' => $data2[0]->order_id,
-                    'amount' => $data2[0]->amount,
-                    'payment_status' => 'paid'
-                ]);
-                request()->session()->forget(['student_id', 'guest_count', 'donation_amount']);
-                $this->send_sms($student, $event, $registration);
-                
-                // Send email with token and invoice
-                $this->send_event_email($student, $event, $registration);
-                
-                // Return success page for event registration
-                return view('success_page', [
-                    'type' => 'paid',
-                    'event_title' => $event->title,
-                    'registration' => $registration,
-                    'student' => $student,
-                    'event' => $event,
-                ]);
             } else {
                 $donation->payment_status = 1;
                 $donation->update();

@@ -1126,26 +1126,44 @@ class PublicController extends Controller
      */
     private function sendOtpSms($phone, $otp)
     {
-        $url = "http://bulksmsbd.net/api/smsapi";
-        $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
-        $senderid = "8809601004500";
-        $message = "Your verification code is: " . $otp . "\nValid for 5 minutes.\n\n-EXSGHS";
+        try {
+            $url = "http://bulksmsbd.net/api/smsapi";
+            $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+            $senderid = "8809617612499";  // Fixed: was using wrong sender ID
+            $message = "Your verification code is: " . $otp . "\nValid for 5 minutes.\n\n-EXSGHS";
 
-        $data_sms = [
-            "api_key" => $api_key,
-            "senderid" => $senderid,
-            "number" => $phone,
-            "message" => $message,
-            "type" => "text"
-        ];
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, 1);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_exec($ch);
-        curl_close($ch);
+            // Clean phone number - remove spaces, dashes
+            $phone = preg_replace('/[^0-9]/', '', $phone);
+            
+            \Log::info('OTP SMS attempt - Phone: ' . $phone . ', OTP: ' . $otp);
+
+            $data_sms = [
+                "api_key" => $api_key,
+                "senderid" => $senderid,
+                "number" => $phone,
+                "message" => $message,
+                "type" => "text"
+            ];
+            
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error = curl_error($ch);
+            curl_close($ch);
+            
+            \Log::info('OTP SMS Response - HTTP: ' . $httpCode . ', Response: ' . $response . ', Error: ' . $error);
+            
+            return true;
+        } catch (\Exception $e) {
+            \Log::error('OTP SMS Exception: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
