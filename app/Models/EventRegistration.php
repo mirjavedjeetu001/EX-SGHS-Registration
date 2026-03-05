@@ -13,12 +13,13 @@ class EventRegistration extends Model
     protected $primaryKey = 'id';
     protected $fillable = [
         'event_id', 'student_id', 'token', 'guest_count', 'total_amount', 'donation_amount', 'payment_status', 'token_sent_at', 'size',
-        'remark', 'is_active', 'created_by', 'updated_by', 'approved_by', 'rejected_by', 'approved_at', 'rejected_at'
+        'remark', 'is_active', 'created_by', 'updated_by', 'approved_by', 'rejected_by', 'approved_at', 'rejected_at', 'email_sent_at'
     ];
 
     protected $casts = [
         'created_at' => 'datetime',
         'token_sent_at' => 'datetime',
+        'email_sent_at' => 'datetime',
         'is_active' => 'boolean'
     ];
 

@@ -700,6 +700,18 @@ class StudentRegistrationController extends Controller
                 ]);
                 request()->session()->forget(['student_id', 'guest_count', 'donation_amount']);
                 $this->send_sms($student, $event, $registration);
+                
+                // Send email with token and invoice
+                $this->send_event_email($student, $event, $registration);
+                
+                // Return success page for event registration
+                return view('success_page', [
+                    'type' => 'paid',
+                    'event_title' => $event->title,
+                    'registration' => $registration,
+                    'student' => $student,
+                    'event' => $event,
+                ]);
             } else {
                 $donation->payment_status = 1;
                 $donation->update();
@@ -790,6 +802,49 @@ class StudentRegistrationController extends Controller
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_exec($ch);
         curl_close($ch);
+    }
+
+    /**
+     * Send event registration email with token and invoice
+     */
+    private function send_event_email($student, $event, $registration)
+    {
+        if (empty($student->Email)) {
+            return false;
+        }
+
+        try {
+            $data_mail = [
+                'name' => $student->FullName,
+                'user_id' => $student->UserId,
+                'phone' => $student->PhoneNumber,
+                'batch' => $student->Batch ?? 'N/A',
+                'event_title' => $event->title,
+                'event_date' => $event->from_date ? \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') : null,
+                'event_place' => $event->place ?? null,
+                'token' => $registration->token,
+                'registration_fee' => $event->fee ?? 0,
+                'guest_count' => $registration->guest_count ?? 0,
+                'guest_fee' => $event->guest_fee ?? 0,
+                'donation_amount' => $registration->donation_amount ?? 0,
+                'total_amount' => $registration->total_amount ?? 0,
+            ];
+
+            $user_mail = $student->Email;
+            Mail::send('mail_for_event', ["data1" => $data_mail], function ($message) use ($user_mail, $event) {
+                $message->to($user_mail);
+                $message->subject('EX-SGHS: ' . $event->title . ' - Registration Confirmed');
+            });
+
+            // Mark email as sent
+            $registration->email_sent_at = now();
+            $registration->save();
+
+            return true;
+        } catch (\Exception $e) {
+            \Log::error('Event email failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     public function generate_password()

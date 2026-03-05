@@ -1114,4 +1114,123 @@ class AdminController extends Controller
         
         mail($member->Email, $subject, $body, $headers);
     }
+
+    /**
+     * Send bulk emails to all active event registrations that haven't received email yet
+     */
+    public function sendBulkEventEmails(Request $request)
+    {
+        $eventId = $request->input('event_id');
+        $sendToAll = $request->input('send_to_all', false);
+        
+        // Get active events
+        $query = EventRegistration::with(['student', 'event'])
+            ->whereHas('event', function($q) {
+                $q->where('category', 1)->where('is_active', true);
+            })
+            ->where('payment_status', 'paid')
+            ->whereNotNull('token')
+            ->where('token', '!=', '');
+
+        // Filter by specific event if provided
+        if ($eventId) {
+            $query->where('event_id', $eventId);
+        }
+
+        // Filter only those who haven't received email (unless send_to_all is true)
+        if (!$sendToAll) {
+            $query->whereNull('email_sent_at');
+        }
+
+        $registrations = $query->get();
+        
+        $sent = 0;
+        $failed = 0;
+        $skipped = 0;
+
+        foreach ($registrations as $registration) {
+            $student = $registration->student;
+            $event = $registration->event;
+
+            if (empty($student->Email)) {
+                $skipped++;
+                continue;
+            }
+
+            try {
+                $data_mail = [
+                    'name' => $student->FullName,
+                    'user_id' => $student->UserId,
+                    'phone' => $student->PhoneNumber,
+                    'batch' => $student->Batch ?? 'N/A',
+                    'event_title' => $event->title,
+                    'event_date' => $event->from_date ? \Carbon\Carbon::parse($event->from_date)->format('d M Y, h:i A') : null,
+                    'event_place' => $event->place ?? null,
+                    'token' => $registration->token,
+                    'registration_fee' => $event->fee ?? 0,
+                    'guest_count' => $registration->guest_count ?? 0,
+                    'guest_fee' => $event->guest_fee ?? 0,
+                    'donation_amount' => $registration->donation_amount ?? 0,
+                    'total_amount' => $registration->total_amount ?? 0,
+                ];
+
+                \Mail::send('mail_for_event', ["data1" => $data_mail], function ($message) use ($student, $event) {
+                    $message->to($student->Email);
+                    $message->subject('EX-SGHS: ' . $event->title . ' - Registration Confirmed');
+                });
+
+                $registration->email_sent_at = now();
+                $registration->save();
+                $sent++;
+            } catch (\Exception $e) {
+                \Log::error('Bulk event email failed for ' . $student->Email . ': ' . $e->getMessage());
+                $failed++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Emails sent: {$sent}, Skipped (no email): {$skipped}, Failed: {$failed}",
+            'sent' => $sent,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'total' => $registrations->count()
+        ]);
+    }
+
+    /**
+     * Get pending email count for active events
+     */
+    public function getPendingEventEmails()
+    {
+        $events = Event::where('category', 1)->where('is_active', true)->get();
+        
+        $result = [];
+        foreach ($events as $event) {
+            $pending = EventRegistration::where('event_id', $event->id)
+                ->where('payment_status', 'paid')
+                ->whereNotNull('token')
+                ->where('token', '!=', '')
+                ->whereNull('email_sent_at')
+                ->whereHas('student', function($q) {
+                    $q->whereNotNull('Email')->where('Email', '!=', '');
+                })
+                ->count();
+
+            $total = EventRegistration::where('event_id', $event->id)
+                ->where('payment_status', 'paid')
+                ->whereNotNull('token')
+                ->where('token', '!=', '')
+                ->count();
+
+            $result[] = [
+                'event_id' => $event->id,
+                'event_title' => $event->title,
+                'pending_emails' => $pending,
+                'total_registrations' => $total
+            ];
+        }
+
+        return response()->json(['events' => $result]);
+    }
 }

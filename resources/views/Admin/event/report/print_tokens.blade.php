@@ -178,9 +178,18 @@
             font-weight: 700;
             color: #1a1a2e;
             margin-bottom: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+        .guest-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 9px;
+            font-weight: 600;
+            margin-top: 4px;
         }
         
         .batch-badge {
@@ -328,7 +337,7 @@
     @if($registrations->count() > 0)
     <div class="tokens-grid" id="tokensGrid">
         @foreach($registrations as $reg)
-        <div class="token-card" data-batch="{{ $reg->Batch ?? '' }}" data-name="{{ $reg->FullName ?? '' }}" data-token="{{ $reg->token }}" data-amount="{{ $reg->total_amount ?? 0 }}" data-status="{{ $reg->payment_status ?? '' }}">
+        <div class="token-card" data-batch="{{ $reg->Batch ?? '' }}" data-name="{{ $reg->FullName ?? '' }}" data-token="{{ $reg->token }}" data-amount="{{ $reg->total_amount ?? 0 }}" data-status="{{ $reg->payment_status ?? '' }}" data-guests="{{ $reg->guest_count ?? 0 }}">
             <div class="token-top">
                 <div class="brand">✦ EX-SGHS ✦</div>
                 <div class="event-title">{{ Str::limit($event->title, 22) }}</div>
@@ -336,8 +345,11 @@
             </div>
             <div class="token-body">
                 <div class="token-number">{{ $reg->token }}</div>
-                <div class="attendee-name">{{ Str::limit($reg->FullName ?? 'N/A', 18) }}</div>
+                <div class="attendee-name">{{ $reg->FullName ?? 'N/A' }}</div>
                 <div class="batch-badge">Batch {{ $reg->Batch ?? 'N/A' }}</div>
+                @if(($reg->guest_count ?? 0) > 0)
+                <div class="guest-badge">+{{ $reg->guest_count }} Guest{{ $reg->guest_count > 1 ? 's' : '' }}</div>
+                @endif
             </div>
             <div class="token-footer">
                 <span class="{{ strtolower($reg->payment_status) == 'paid' ? 'status-paid' : 'status-pending' }}">
@@ -376,16 +388,17 @@
         function downloadCSV() {
             var batch = document.getElementById('batchFilter').value;
             var cards = document.querySelectorAll('.token-card');
-            var csv = 'Token,Name,Batch,Amount,Status\n';
+            var csv = 'Token,Name,Batch,Guests,Amount,Status\n';
             
             cards.forEach(function(card) {
                 if (batch === '' || card.dataset.batch === batch) {
                     var token = card.dataset.token || '';
                     var name = (card.dataset.name || '').replace(/,/g, ' ');
                     var b = card.dataset.batch || '';
+                    var guests = card.dataset.guests || '0';
                     var amount = card.dataset.amount || '0';
                     var status = card.dataset.status || '';
-                    csv += token + ',' + name + ',' + b + ',' + amount + ',' + status + '\n';
+                    csv += token + ',' + name + ',' + b + ',' + guests + ',' + amount + ',' + status + '\n';
                 }
             });
             

@@ -895,6 +895,49 @@ class PublicController extends Controller
      */
     public function verifyRegistrationPage()
     {
+        // If user is logged in, show their tokens directly without OTP
+        $loggedInUserId = session('Userlog');
+        if ($loggedInUserId) {
+            $student = students::find($loggedInUserId);
+            if ($student) {
+                $registrations = EventRegistration::with(['event'])
+                    ->where('student_id', $loggedInUserId)
+                    ->whereNotNull('token')
+                    ->where('token', '!=', '')
+                    ->whereHas('event', function($query) {
+                        $query->where('category', 1)
+                              ->where('is_active', true);
+                    })
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+
+                // Store verified session for viewing/downloading tokens
+                session(['verified_student_id' => $loggedInUserId]);
+
+                return view('verify_registration', [
+                    'loggedInStudent' => [
+                        'name' => $student->FullName,
+                        'phone' => $student->PhoneNumber,
+                        'batch' => $student->Batch ?? 'N/A',
+                    ],
+                    'loggedInRegistrations' => $registrations->map(function($reg) {
+                        return [
+                            'id' => $reg->id,
+                            'token' => $reg->token,
+                            'event_title' => $reg->event->title ?? 'Unknown Event',
+                            'event_date' => $reg->event ? \Carbon\Carbon::parse($reg->event->from_date)->format('d M Y, h:i A') : null,
+                            'event_place' => $reg->event->place ?? null,
+                            'guest_count' => $reg->guest_count ?? 0,
+                            'total_amount' => $reg->total_amount ?? 0,
+                            'payment_status' => ucfirst($reg->payment_status ?? 'N/A'),
+                            'registered_at' => $reg->created_at->format('d M Y'),
+                            'token_downloaded' => !empty($reg->token_downloaded_at),
+                        ];
+                    })->toArray(),
+                ]);
+            }
+        }
+
         return view('verify_registration');
     }
 

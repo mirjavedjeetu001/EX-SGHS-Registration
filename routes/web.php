@@ -402,6 +402,10 @@ Route::post('/admin/send-sms-reminder', [AdminController::class, 'send_sms_remin
 Route::post('/admin/send-bulk-sms-reminder', [AdminController::class, 'send_bulk_sms_reminder'])->name('admin.send_bulk_sms_reminder');
 Route::get('/admin/delete-incomplete/{id}', [AdminController::class, 'delete_incomplete'])->name('admin.delete_incomplete');
 
+// Bulk Event Email Routes
+Route::post('/admin/send-bulk-event-emails', [AdminController::class, 'sendBulkEventEmails'])->name('admin.send_bulk_event_emails');
+Route::get('/admin/pending-event-emails', [AdminController::class, 'getPendingEventEmails'])->name('admin.pending_event_emails');
+
 
 Route::get('/Member-login', [StudentRegistrationController::class, 'Login'])->name('member_login');
 
