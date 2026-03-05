@@ -59,7 +59,7 @@
             <div class="flex items-center justify-between h-16">
 
                 {{-- Logo — dark pill --}}
-                <a href="{{ url('/') }}" class="flex items-center gap-3 flex-shrink-0 group">
+                <a href="{{ session()->has('Userlog') ? route('user_dashboard') : url('/') }}" class="flex items-center gap-3 flex-shrink-0 group">
                     <span class="inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary-900 shadow-md shadow-primary-900/30 group-hover:shadow-lg group-hover:shadow-primary-900/40 transition-all duration-300">
                         <img loading="lazy" src="{{ asset('Uploads/Banner/1704208549.png') }}"
                              alt="EX-SGHS" class="h-8 w-8 object-contain">
@@ -72,10 +72,17 @@
 
                 {{-- Desktop Navigation — animated underline links --}}
                 <div class="hidden lg:flex items-center gap-0.5">
+                    @if(session()->has('Userlog'))
+                    <a href="{{ route('user_dashboard') }}"
+                       class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('user_dashboard') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                        Dashboard
+                    </a>
+                    @else
                     <a href="{{ url('/') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->is('/') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         Home
                     </a>
+                    @endif
                     <a href="{{ route('events') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('events') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
                         Events
@@ -176,10 +183,17 @@
                  x-transition:leave="transition ease-in duration-200 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
                  class="absolute right-0 top-0 h-[calc(100vh-64px)] w-72 bg-white/95 backdrop-blur-xl shadow-2xl border-l border-gray-200/50">
                 <div class="p-5 space-y-1 overflow-y-auto h-full">
+                    @if(session()->has('Userlog'))
+                    <a href="{{ route('user_dashboard') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Dashboard
+                    </a>
+                    @else
                     <a href="{{ url('/') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                         Home
                     </a>
+                    @endif
                     <a href="{{ route('events') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         Events
