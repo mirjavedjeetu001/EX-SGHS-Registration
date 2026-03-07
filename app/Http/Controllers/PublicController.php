@@ -1181,4 +1181,229 @@ class PublicController extends Controller
             \Log::error('Failed to send OTP email: ' . $e->getMessage());
         }
     }
+    
+    /**
+     * ID Card Reapply Page
+     */
+    public function idCardReapplyPage()
+    {
+        // Check if user is logged in
+        $loggedInUser = null;
+        if (session()->has('Userlog')) {
+            $loggedInUser = students::find(session()->get('Userlog'));
+        }
+        
+        return view('idcard.reapply', compact('loggedInUser'));
+    }
+    
+    /**
+     * Verify phone and check membership for ID card reapply
+     */
+    public function idCardReapplyVerify(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required|string|min:11|max:15',
+        ]);
+        
+        $phone = $request->input('phone');
+        
+        // Find student by phone
+        $student = students::where('PhoneNumber', 'LIKE', '%' . substr($phone, -11))->first();
+        
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No membership found with this phone number. Only registered members can reapply for ID card.'
+            ]);
+        }
+        
+        // Check if student has status = 1 (verified/paid membership)
+        if ($student->status != 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your membership is not active. Please complete your membership registration first.'
+            ]);
+        }
+        
+        // Check if there's already a pending application
+        $existingApplication = \App\Models\IdCardApplication::where('student_id', $student->id)
+            ->where('payment_status', 'paid')
+            ->where('application_status', 'pending')
+            ->first();
+            
+        if ($existingApplication) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You already have a pending ID card application. Please wait for it to be processed.'
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Membership verified! You can proceed to payment.',
+            'student' => [
+                'id' => $student->id,
+                'user_id' => $student->UserId,
+                'name' => $student->FullName,
+                'batch' => $student->Batch,
+                'phone' => $student->PhoneNumber,
+            ]
+        ]);
+    }
+    
+    /**
+     * Process ID card reapply payment
+     */
+    public function idCardReapplyPayment(Request $request)
+    {
+        $request->validate([
+            'student_id' => 'required|integer',
+        ]);
+        
+        $student = students::find($request->input('student_id'));
+        
+        if (!$student) {
+            return redirect()->route('idcard.reapply')->with('error', 'Student not found.');
+        }
+        
+        $amount = 100; // Fixed fee for ID card reapply
+        $orderId = 'IDCARD-' . $student->UserId . '-' . time();
+        
+        // Create application record
+        $application = \App\Models\IdCardApplication::create([
+            'student_id' => $student->id,
+            'user_id' => $student->UserId,
+            'phone' => $student->PhoneNumber,
+            'name' => $student->FullName,
+            'amount' => $amount,
+            'order_id' => $orderId,
+            'payment_status' => 'pending',
+            'application_status' => 'pending',
+        ]);
+        
+        // Use ShurjopayController for payment (same as other payments)
+        $info = array(
+            'currency' => "BDT",
+            'amount' => $amount,
+            'order_id' => $orderId,
+            'discsount_amount' => 0,
+            'disc_percent' => 0,
+            'client_ip' => $request->ip(),
+            'customer_name' => $student->FullName,
+            'customer_phone' => $student->PhoneNumber,
+            'customer_email' => $student->Email ?? 'member@ex-students-sghs.org',
+            'customer_address' => $student->PresentAddress ?? 'Satkhira',
+            'customer_city' => 'Satkhira',
+            'customer_state' => 'Khulna',
+            'customer_postcode' => '9400',
+            'customer_country' => 'BD',
+            'value1' => 'IDCardReapply',
+            'value2' => 'IDCardReapply',
+            'value3' => $application->id,
+            'value4' => $student->UserId,
+        );
+        
+        $shurjopay_service = new ShurjopayController();
+        return $shurjopay_service->checkout($info);
+    }
+    
+    /**
+     * ID Card Reapply Payment Callback
+     */
+    public function idCardReapplyCallback(Request $request)
+    {
+        $order_id = $request->input('order_id');
+        
+        if (!$order_id) {
+            return redirect()->route('idcard.reapply')->with('error', 'Invalid payment response.');
+        }
+        
+        $shurjopay_service = new \ShurjopayPlugin\Shurjopay();
+        
+        try {
+            $res = $shurjopay_service->verifyPayment($order_id);
+            
+            if ($res && count($res) > 0) {
+                $payment = $res[0];
+                
+                // Find application by order_id
+                $application = \App\Models\IdCardApplication::where('order_id', $order_id)->first();
+                
+                if (!$application) {
+                    return redirect()->route('idcard.reapply')->with('error', 'Application not found.');
+                }
+                
+                if ($payment->sp_code == 1000 && strtolower($payment->bank_status) == 'success') {
+                    // Payment successful
+                    $application->update([
+                        'payment_status' => 'paid',
+                    ]);
+                    
+                    // Send SMS notification
+                    $this->sendIdCardReapplySms($application);
+                    
+                    return redirect()->route('idcard.reapply.success')->with('application_id', $application->id);
+                } else {
+                    $application->update([
+                        'payment_status' => 'failed',
+                        'remark' => 'Payment failed: ' . ($payment->sp_message ?? 'Unknown error'),
+                    ]);
+                    
+                    return redirect()->route('idcard.reapply')->with('error', 'Payment failed. Please try again.');
+                }
+            }
+        } catch (\Exception $e) {
+            \Log::error('ID Card Reapply Callback Error: ' . $e->getMessage());
+        }
+        
+        return redirect()->route('idcard.reapply')->with('error', 'Payment verification failed.');
+    }
+    
+    /**
+     * ID Card Reapply Success Page
+     */
+    public function idCardReapplySuccess()
+    {
+        $applicationId = session('application_id');
+        $application = null;
+        
+        if ($applicationId) {
+            $application = \App\Models\IdCardApplication::with('student')->find($applicationId);
+        }
+        
+        return view('idcard.reapply_success', compact('application'));
+    }
+    
+    /**
+     * Send SMS notification for ID card reapply
+     */
+    private function sendIdCardReapplySms($application)
+    {
+        try {
+            $url = "http://bulksmsbd.net/api/smsapi";
+            $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+            $senderid = "8809617612499";
+            
+            $message = "Dear " . $application->name . ",\nYour ID Card reapply request has been submitted successfully. Your new ID card will be generated soon.\n\n-EXSGHS";
+            
+            $data_sms = [
+                "api_key" => $api_key,
+                "senderid" => $senderid,
+                "number" => $application->phone,
+                "message" => $message,
+                "type" => "text"
+            ];
+            
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_exec($ch);
+            curl_close($ch);
+        } catch (\Exception $e) {
+            \Log::error('ID Card Reapply SMS failed: ' . $e->getMessage());
+        }
+    }
 }

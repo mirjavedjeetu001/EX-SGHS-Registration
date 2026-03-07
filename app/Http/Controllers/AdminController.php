@@ -1781,4 +1781,171 @@ class AdminController extends Controller
             'results' => $results
         ]);
     }
+    
+    /**
+     * ID Card Applications Management Page
+     */
+    public function idCardApplications(Request $request)
+    {
+        $status = $request->get('status', 'pending');
+        $search = $request->get('search', '');
+        
+        $query = \App\Models\IdCardApplication::with('student')
+            ->where('payment_status', 'paid')
+            ->orderBy('created_at', 'desc');
+        
+        if ($status === 'pending') {
+            $query->where('application_status', 'pending');
+        } elseif ($status === 'generated') {
+            $query->where('application_status', 'generated');
+        }
+        
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                  ->orWhere('user_id', 'like', '%' . $search . '%')
+                  ->orWhere('phone', 'like', '%' . $search . '%');
+            });
+        }
+        
+        $applications = $query->paginate(20);
+        
+        // Stats
+        $stats = [
+            'total' => \App\Models\IdCardApplication::where('payment_status', 'paid')->count(),
+            'pending' => \App\Models\IdCardApplication::where('payment_status', 'paid')->where('application_status', 'pending')->count(),
+            'generated' => \App\Models\IdCardApplication::where('payment_status', 'paid')->where('application_status', 'generated')->count(),
+            'total_amount' => \App\Models\IdCardApplication::where('payment_status', 'paid')->sum('amount'),
+        ];
+        
+        return view('Admin.idcard_applications', compact('applications', 'stats', 'status', 'search'));
+    }
+    
+    /**
+     * Generate ID Card from Application
+     */
+    public function generateIdCardFromApplication(Request $request, $id)
+    {
+        $application = \App\Models\IdCardApplication::with('student')->find($id);
+        
+        if (!$application) {
+            return response()->json(['success' => false, 'message' => 'Application not found.']);
+        }
+        
+        if (!$application->student) {
+            return response()->json(['success' => false, 'message' => 'Student record not found.']);
+        }
+        
+        $student = $application->student;
+        
+        // Generate ID card using snappy
+        try {
+            $snappy = \App::make('snappy.image');
+            
+            // Find or create batch folder
+            $path = $student->Batch . '_reapply_' . date('Ymd');
+            $idCardDir = public_path('idcard/' . $path);
+            
+            if (!file_exists($idCardDir)) {
+                mkdir($idCardDir, 0755, true);
+            }
+            
+            $html = view('Admin.id-card.generator', ['student' => $student])->render();
+            $nameImage = $student->UserId . '.jpg';
+            
+            $snappy->generateFromHtml($html, $idCardDir . '/' . $nameImage, [
+                'width' => 1,
+            ]);
+            
+            // Update application status
+            $application->update([
+                'application_status' => 'generated',
+                'generated_at' => now(),
+            ]);
+            
+            // Create IdCard record if not exists
+            $existingIdCard = IdCard::where('batch', $student->Batch)
+                ->where('location', 'like', $student->Batch . '_reapply_%')
+                ->first();
+                
+            if (!$existingIdCard) {
+                IdCard::create([
+                    'user_id' => auth()->id(),
+                    'batch' => $student->Batch,
+                    'folder' => 'idcard',
+                    'location' => $path,
+                    'remark' => 'Reapply - ' . $student->UserId,
+                ]);
+            }
+            
+            // Send SMS notification
+            $this->sendIdCardGeneratedSms($application);
+            
+            return response()->json([
+                'success' => true, 
+                'message' => 'ID Card generated successfully for ' . $student->FullName . ' (' . $student->UserId . ')'
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('ID Card Generation Error: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Generation failed: ' . $e->getMessage()]);
+        }
+    }
+    
+    /**
+     * Reject ID Card Application
+     */
+    public function rejectIdCardApplication(Request $request, $id)
+    {
+        $application = \App\Models\IdCardApplication::find($id);
+        
+        if (!$application) {
+            return response()->json(['success' => false, 'message' => 'Application not found.']);
+        }
+        
+        $remark = $request->input('remark', 'Rejected by admin');
+        
+        $application->update([
+            'application_status' => 'rejected',
+            'remark' => $remark,
+        ]);
+        
+        return response()->json([
+            'success' => true, 
+            'message' => 'Application rejected.'
+        ]);
+    }
+    
+    /**
+     * Send SMS when ID card is generated
+     */
+    private function sendIdCardGeneratedSms($application)
+    {
+        try {
+            $url = "http://bulksmsbd.net/api/smsapi";
+            $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+            $senderid = "8809617612499";
+            
+            $message = "Congratulations " . $application->name . "!\nYour new ID Card has been generated. Please login to your profile to download it.\n\n-EXSGHS";
+            
+            $data_sms = [
+                "api_key" => $api_key,
+                "senderid" => $senderid,
+                "number" => $application->phone,
+                "message" => $message,
+                "type" => "text"
+            ];
+            
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_exec($ch);
+            curl_close($ch);
+        } catch (\Exception $e) {
+            \Log::error('ID Card Generated SMS failed: ' . $e->getMessage());
+        }
+    }
 }

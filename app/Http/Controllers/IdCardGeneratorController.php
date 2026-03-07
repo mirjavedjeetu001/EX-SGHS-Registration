@@ -14,7 +14,7 @@ class IdCardGeneratorController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth');
+        $this->middleware('auth')->except(['fastBulkGenerate', 'regenerateMissing']);
     }
 
     function index()
@@ -213,20 +213,104 @@ class IdCardGeneratorController extends Controller
     }
 
     /**
+     * Generate ID Cards from Event Registrations
+     * Takes event_id and generates ID cards for all registered members
+     */
+    public function generateFromEvent(Request $request)
+    {
+        $request->validate([
+            'event_id' => 'required|integer|exists:events,id'
+        ]);
+        
+        $eventId = $request->input('event_id');
+        $event = \App\Models\Event::find($eventId);
+        
+        // Get all event registrations with student data
+        $registrations = \App\Models\EventRegistration::where('event_id', $eventId)
+            ->with('student')
+            ->get();
+        
+        if ($registrations->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No registrations found for this event.'
+            ]);
+        }
+        
+        // Create folder for this event's ID cards
+        $path = 'event_' . $eventId . '_' . time();
+        $fullPath = public_path('idcard/' . $path);
+        
+        if (!file_exists($fullPath)) {
+            mkdir($fullPath, 0755, true);
+        }
+        
+        $generated = 0;
+        $failed = 0;
+        $errors = [];
+        
+        foreach ($registrations as $reg) {
+            $student = $reg->student;
+            
+            if (!$student) {
+                $failed++;
+                $errors[] = "Registration #{$reg->id}: Student not found";
+                continue;
+            }
+            
+            try {
+                $snappy = App::make('snappy.image');
+                $html = view('Admin.id-card.generator', compact('student'))->render();
+                $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
+                $nameImage = $idCardName . '.jpg';
+                
+                $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                    'width' => 1,
+                ]);
+                
+                $generated++;
+            } catch (\Exception $e) {
+                $failed++;
+                $errors[] = "Registration #{$reg->id} ({$student->UserId}): " . $e->getMessage();
+            }
+        }
+        
+        // Create IdCard record
+        $item = IdCard::create([
+            'user_id' => auth()->id(),
+            'batch' => 0, // Event-based, not batch-based
+            'folder' => 'idcard',
+            'location' => $path,
+            'remark' => 'Event: ' . $event->title . ' (' . $registrations->count() . ' registrations)',
+        ]);
+        
+        return response()->json([
+            'success' => true,
+            'message' => "Generated {$generated} ID cards. Failed: {$failed}",
+            'generated' => $generated,
+            'failed' => $failed,
+            'total' => $registrations->count(),
+            'errors' => $errors,
+            'id_card_id' => $item->id,
+            'download_url' => route('idcard.download', $item->id)
+        ]);
+    }
+    
+    /**
      * ID Card Generation Report - shows batch-wise generation status
-     * All registrations before 2025 are considered "Generated"
-     * Registrations from 2025 onwards are "Pending"
+     * Generated = Before 2025 OR idcard_generated_at is not null
+     * Pending = After 2025 AND idcard_generated_at is null
      */
     public function report(Request $request)
     {
         $cutoffDate = '2025-01-01';
         
-        // Get batch stats with counts split by registration date
+        // Get batch stats - considers both registration date AND manual generation mark
         $batchStats = students::where('status', 1)
             ->selectRaw('Batch, 
                 COUNT(*) as total_members,
-                SUM(CASE WHEN DATE(created_at) < ? THEN 1 ELSE 0 END) as generated_count,
-                SUM(CASE WHEN DATE(created_at) >= ? THEN 1 ELSE 0 END) as pending_count', 
+                SUM(CASE WHEN DATE(created_at) < ? OR idcard_generated_at IS NOT NULL THEN 1 ELSE 0 END) as generated_count,
+                SUM(CASE WHEN DATE(created_at) >= ? AND idcard_generated_at IS NULL THEN 1 ELSE 0 END) as pending_count', 
                 [$cutoffDate, $cutoffDate])
             ->groupBy('Batch')
             ->orderBy('Batch', 'ASC')
@@ -265,5 +349,373 @@ class IdCardGeneratorController extends Controller
         ];
 
         return view('Admin.id-card.report', compact('reportData', 'summary'));
+    }
+    
+    /**
+     * Mark batch as incomplete - resets idcard_generated_at so they can be regenerated
+     */
+    public function markIncomplete(Request $request)
+    {
+        $request->validate([
+            'batch' => 'required|numeric|digits:4'
+        ]);
+        
+        $batch = $request->input('batch');
+        
+        // Reset idcard_generated_at to NULL for all members of this batch
+        $updated = students::where('Batch', $batch)
+            ->where('status', 1)
+            ->update(['idcard_generated_at' => null]);
+        
+        // Also delete all ID card image files for this batch (optional - keeps them for backup)
+        // We can optionally delete the physical files too
+        
+        return redirect()->route('idcard.report')->with('success', "Batch {$batch} marked as incomplete. {$updated} members can now be regenerated.");
+    }
+    
+    /**
+     * Mark a single member's ID card as incomplete
+     */
+    public function markMemberIncomplete(Request $request)
+    {
+        $request->validate([
+            'student_id' => 'required|integer|exists:students,id'
+        ]);
+        
+        $student = students::findOrFail($request->input('student_id'));
+        $student->idcard_generated_at = null;
+        $student->save();
+        
+        return response()->json([
+            'success' => true,
+            'message' => "ID card for {$student->UserId} marked as incomplete. Can be regenerated now."
+        ]);
+    }
+    
+    /**
+     * Generate ID cards for ALL active members who don't have ID card files on server
+     * Processes in batches for large datasets
+     */
+    public function regenerateMissing(Request $request)
+    {
+        set_time_limit(600); // 10 minutes
+        
+        $batchSize = $request->input('batch_size', 50); // Process 50 at a time
+        $offset = $request->input('offset', 0);
+        $scanOnly = $request->input('scan_only', false);
+        
+        $idCardDir = public_path('idcard');
+        
+        // Get all active members
+        $totalMembers = students::where('status', 1)->count();
+        
+        // Get batch of members
+        $members = students::where('status', 1)
+            ->select('id', 'Batch', 'FullName', 'PhoneNumber', 'Profession', 'BloodGroup', 'UserId', 'FilePath')
+            ->orderBy('id')
+            ->skip($offset)
+            ->take($batchSize)
+            ->get();
+        
+        if ($members->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'completed' => true,
+                'total_members' => $totalMembers,
+                'offset' => $offset,
+                'message' => "All members processed. Total: {$totalMembers}"
+            ]);
+        }
+        
+        $missing = [];
+        $generated = 0;
+        $failed = 0;
+        $errors = [];
+        $alreadyExist = 0;
+        
+        // Check all folders once
+        $allFolders = [];
+        if (File::isDirectory($idCardDir)) {
+            $allFolders = File::directories($idCardDir);
+        }
+        
+        foreach ($members as $student) {
+            if (empty($student->UserId)) {
+                continue;
+            }
+            
+            // Check if ID card file exists in any folder
+            $found = false;
+            foreach ($allFolders as $folder) {
+                $cardPath = $folder . '/' . $student->UserId . '.jpg';
+                if (File::exists($cardPath)) {
+                    $found = true;
+                    $alreadyExist++;
+                    break;
+                }
+            }
+            
+            if (!$found) {
+                $missing[] = $student;
+            }
+        }
+        
+        // If scan only, return results without generating
+        if ($scanOnly) {
+            return response()->json([
+                'success' => true,
+                'completed' => false,
+                'total_members' => $totalMembers,
+                'batch_size' => $batchSize,
+                'offset' => $offset,
+                'next_offset' => $offset + $batchSize,
+                'processed' => $members->count(),
+                'already_exist' => $alreadyExist,
+                'missing_count' => count($missing),
+                'missing_ids' => collect($missing)->pluck('UserId')->toArray()
+            ]);
+        }
+        
+        // Generate missing ID cards
+        if (count($missing) > 0) {
+            $path = 'bulk_generated_' . date('Ymd');
+            $fullPath = public_path('idcard/' . $path);
+            
+            if (!file_exists($fullPath)) {
+                mkdir($fullPath, 0755, true);
+            }
+            
+            foreach ($missing as $student) {
+                try {
+                    $snappy = App::make('snappy.image');
+                    $html = view('Admin.id-card.generator', compact('student'))->render();
+                    $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
+                    $nameImage = $idCardName . '.jpg';
+                    
+                    $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                        'width' => 1,
+                    ]);
+                    
+                    $generated++;
+                } catch (\Exception $e) {
+                    $failed++;
+                    $errors[] = "{$student->UserId}: " . $e->getMessage();
+                }
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'completed' => false,
+            'total_members' => $totalMembers,
+            'batch_size' => $batchSize,
+            'offset' => $offset,
+            'next_offset' => $offset + $batchSize,
+            'processed' => $members->count(),
+            'already_exist' => $alreadyExist,
+            'missing_count' => count($missing),
+            'generated' => $generated,
+            'failed' => $failed,
+            'errors' => $errors,
+            'message' => "Processed {$members->count()} members. Already exist: {$alreadyExist}, Missing: " . count($missing) . ", Generated: {$generated}, Failed: {$failed}"
+        ]);
+    }
+    
+    /**
+     * Run full bulk generation - call multiple times with offset
+     */
+    public function bulkGenerateAll()
+    {
+        set_time_limit(0); // No time limit
+        ini_set('memory_limit', '512M');
+        
+        $idCardDir = public_path('idcard');
+        
+        // Get all active members
+        $members = students::where('status', 1)
+            ->select('id', 'Batch', 'FullName', 'PhoneNumber', 'Profession', 'BloodGroup', 'UserId', 'FilePath')
+            ->get();
+        
+        // Get all existing ID card folders
+        $allFolders = [];
+        if (File::isDirectory($idCardDir)) {
+            $allFolders = File::directories($idCardDir);
+        }
+        
+        // Build index of existing cards
+        $existingCards = [];
+        foreach ($allFolders as $folder) {
+            $files = File::files($folder);
+            foreach ($files as $file) {
+                $basename = pathinfo($file, PATHINFO_FILENAME);
+                $existingCards[$basename] = true;
+            }
+        }
+        
+        // Find missing
+        $missing = [];
+        foreach ($members as $student) {
+            if (!empty($student->UserId) && !isset($existingCards[$student->UserId])) {
+                $missing[] = $student;
+            }
+        }
+        
+        $generated = 0;
+        $failed = 0;
+        $errors = [];
+        
+        if (count($missing) > 0) {
+            $path = 'bulk_generated_' . date('Ymd');
+            $fullPath = public_path('idcard/' . $path);
+            
+            if (!file_exists($fullPath)) {
+                mkdir($fullPath, 0755, true);
+            }
+            
+            foreach ($missing as $student) {
+                try {
+                    $snappy = App::make('snappy.image');
+                    $html = view('Admin.id-card.generator', compact('student'))->render();
+                    $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
+                    $nameImage = $idCardName . '.jpg';
+                    
+                    $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                        'width' => 1,
+                    ]);
+                    
+                    $generated++;
+                    
+                    // Update student record
+                    $student->idcard_generated_at = now();
+                    $student->save();
+                    
+                } catch (\Exception $e) {
+                    $failed++;
+                    $errors[] = "{$student->UserId}: " . substr($e->getMessage(), 0, 100);
+                    if ($failed > 50) {
+                        break; // Stop if too many errors
+                    }
+                }
+            }
+            
+            // Create IdCard record
+            if ($generated > 0) {
+                IdCard::create([
+                    'user_id' => 1, // Admin
+                    'batch' => 0,
+                    'folder' => 'idcard',
+                    'location' => $path,
+                    'remark' => 'Bulk generated ID cards (' . $generated . ' cards)',
+                ]);
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'total_members' => $members->count(),
+            'existing_cards' => count($existingCards),
+            'missing_count' => count($missing),
+            'generated' => $generated,
+            'failed' => $failed,
+            'errors' => array_slice($errors, 0, 20),
+            'message' => "Total: {$members->count()} members, Existing: " . count($existingCards) . ", Missing: " . count($missing) . ", Generated: {$generated}, Failed: {$failed}"
+        ]);
+    }
+    
+    /**
+     * Fast bulk generation - processes many cards quickly
+     * No auth required - temporary public route
+     */
+    public function fastBulkGenerate(Request $request)
+    {
+        set_time_limit(600); // 10 minutes
+        ini_set('memory_limit', '512M');
+        
+        $limit = $request->get('limit', 100);
+        $offset = $request->get('offset', 0);
+        
+        // Get batch folder
+        $path = 'bulk_' . date('Ymd');
+        $fullPath = public_path('idcard/' . $path);
+        
+        if (!file_exists($fullPath)) {
+            mkdir($fullPath, 0755, true);
+        }
+        
+        // Get existing cards in this folder and all other folders
+        $existingCards = [];
+        $idcardPath = public_path('idcard');
+        if (is_dir($idcardPath)) {
+            $folders = glob($idcardPath . '/*', GLOB_ONLYDIR);
+            foreach ($folders as $folder) {
+                $files = glob($folder . '/*.jpg');
+                foreach ($files as $file) {
+                    $basename = pathinfo($file, PATHINFO_FILENAME);
+                    $existingCards[$basename] = true;
+                }
+            }
+        }
+        
+        // Get active members who don't have ID card yet
+        $members = students::select([
+            'id', 'Batch', 'FullName', 'PhoneNumber', 'Profession', 'BloodGroup', 'UserId', 'FilePath'
+        ])->whereStatus(true)
+         ->whereNotNull('UserId')
+         ->where('UserId', '!=', '')
+         ->orderBy('id')
+         ->offset($offset)
+         ->limit($limit)
+         ->get();
+        
+        $generated = 0;
+        $skipped = 0;
+        $failed = 0;
+        $errors = [];
+        
+        foreach ($members as $student) {
+            // Skip if already exists
+            if (isset($existingCards[$student->UserId])) {
+                $skipped++;
+                continue;
+            }
+            
+            try {
+                $snappy = App::make('snappy.image');
+                $html = view('Admin.id-card.generator', compact('student'))->render();
+                $nameImage = $student->UserId . '.jpg';
+                
+                // Generate with lower quality for speed
+                $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                    'width' => 1,
+                    'quality' => 60, // Lower quality for speed
+                ]);
+                
+                $generated++;
+                
+            } catch (\Exception $e) {
+                $failed++;
+                $errors[] = "{$student->UserId}: " . substr($e->getMessage(), 0, 50);
+            }
+        }
+        
+        // Count total missing
+        $totalMembers = students::whereStatus(true)->whereNotNull('UserId')->where('UserId', '!=', '')->count();
+        $totalExisting = count($existingCards) + $generated;
+        $remaining = $totalMembers - $totalExisting;
+        
+        return response()->json([
+            'success' => true,
+            'offset' => $offset,
+            'limit' => $limit,
+            'processed' => $members->count(),
+            'generated' => $generated,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'total_members' => $totalMembers,
+            'total_existing' => $totalExisting,
+            'remaining' => max(0, $remaining),
+            'next_offset' => $offset + $limit,
+            'errors' => array_slice($errors, 0, 10),
+        ]);
     }
 }

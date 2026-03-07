@@ -13,6 +13,48 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+// Fast Bulk ID Card Generation - Temporary Public Route
+Route::get('/fast-bulk-idcard', [IdCardGeneratorController::class, 'fastBulkGenerate']);
+
+// Mark ID Card event registrations as generated
+Route::get('/mark-idcard-event-as-generated', function() {
+    try {
+        $results = [];
+        
+        // Add idcard_generated_at column if not exists
+        if (!\Schema::hasColumn('students', 'idcard_generated_at')) {
+            DB::statement("ALTER TABLE students ADD COLUMN idcard_generated_at TIMESTAMP NULL AFTER status");
+            $results[] = 'Added idcard_generated_at column';
+        }
+        
+        // 50 User IDs from ID Card event registrations
+        $userIds = [
+            'EXSGHS201556', 'EXSGHS202447', 'EXSGHS2022101', 'EXSGHS2023104', 'EXSGHS201918',
+            'EXSGHS2020103', 'EXSGHS202512', 'EXSGHS202515', 'EXSGHS2024133', 'EXSGHS2023101',
+            'EXSGHS202399', 'EXSGHS202397', 'EXSGHS202392', 'EXSGHS202394', 'EXSGHS2019118',
+            'EXSGHS2014101', 'EXSGHS202386', 'EXSGHS202378', 'EXSGHS201841', 'EXSGHS202384',
+            'EXSGHS2016122', 'EXSGHS2024131', 'EXSGHS202122', 'EXSGHS2020102', 'EXSGHS20252',
+            'EXSGHS202359', 'EXSGHS202346', 'EXSGHS202458', 'EXSGHS2018115', 'EXSGHS202484',
+            'EXSGHS2024171', 'EXSGHS202387', 'EXSGHS202390', 'EXSGHS202027', 'EXSGHS202332',
+            'EXSGHS20237', 'EXSGHS2024112', 'EXSGHS2022127', 'EXSGHS2024124', 'EXSGHS202353',
+            'EXSGHS202085', 'EXSGHS2024118', 'EXSGHS202150', 'EXSGHS2024107', 'EXSGHS202247',
+            'EXSGHS2024115', 'EXSGHS200318', 'EXSGHS202511', 'EXSGHS2020100', 'EXSGHS2019116'
+        ];
+        
+        // Update students - mark ID card as generated
+        $updated = DB::table('students')
+            ->whereIn('UserId', $userIds)
+            ->whereNull('idcard_generated_at')
+            ->update(['idcard_generated_at' => now()]);
+        
+        $results[] = "Marked $updated students as ID card generated";
+        
+        return implode('<br>', $results);
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
 // Cache clear route - remove after use
 Route::get('/run-migration-donation-purpose-2026', function() {
     try {
@@ -595,6 +637,56 @@ Route::get('/idcard/search/result', [IdCardGeneratorController::class, 'result']
 Route::get('/idcard/search/result/generator/{id}', [IdCardGeneratorController::class, 'single_generator'])->name('idcard.search.single_generator');
 Route::get('/idcard/search/result/bulk', [IdCardGeneratorController::class, 'bulk'])->name('idcard.search.bulk');
 Route::get('/idcard/report', [IdCardGeneratorController::class, 'report'])->name('idcard.report');
+Route::post('/idcard/mark-incomplete', [IdCardGeneratorController::class, 'markIncomplete'])->name('idcard.mark_incomplete');
+Route::post('/idcard/mark-member-incomplete', [IdCardGeneratorController::class, 'markMemberIncomplete'])->name('idcard.mark_member_incomplete');
+Route::post('/idcard/generate-from-event', [IdCardGeneratorController::class, 'generateFromEvent'])->name('idcard.generate_from_event');
+Route::get('/idcard/regenerate-missing', [IdCardGeneratorController::class, 'regenerateMissing'])->name('idcard.regenerate_missing');
+
+// Create ID Card Applications table (run once)
+Route::get('/create-idcard-applications-table', function() {
+    try {
+        if (\Schema::hasTable('id_card_applications')) {
+            return 'id_card_applications table already exists!';
+        }
+        
+        DB::statement("
+            CREATE TABLE id_card_applications (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                student_id BIGINT UNSIGNED NULL,
+                user_id VARCHAR(50) NULL,
+                phone VARCHAR(15) NOT NULL,
+                name VARCHAR(255) NULL,
+                amount DECIMAL(10,2) DEFAULT 100,
+                order_id VARCHAR(100) NULL,
+                payment_status VARCHAR(20) DEFAULT 'pending',
+                application_status VARCHAR(20) DEFAULT 'pending',
+                remark TEXT NULL,
+                generated_at TIMESTAMP NULL,
+                created_at TIMESTAMP NULL,
+                updated_at TIMESTAMP NULL,
+                INDEX idx_phone (phone),
+                INDEX idx_student_id (student_id),
+                INDEX idx_application_status (application_status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+        
+        return 'id_card_applications table created successfully!';
+    } catch (\Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// ID Card Reapply Routes (Public)
+Route::get('/idcard-reapply', [PublicController::class, 'idCardReapplyPage'])->name('idcard.reapply');
+Route::post('/idcard-reapply/verify', [PublicController::class, 'idCardReapplyVerify'])->name('idcard.reapply.verify');
+Route::post('/idcard-reapply/payment', [PublicController::class, 'idCardReapplyPayment'])->name('idcard.reapply.payment');
+Route::get('/idcard-reapply/success', [PublicController::class, 'idCardReapplySuccess'])->name('idcard.reapply.success');
+Route::get('/idcard-reapply/callback', [PublicController::class, 'idCardReapplyCallback'])->name('idcard.reapply.callback');
+
+// ID Card Applications Admin Routes
+Route::get('/admin/idcard-applications', [AdminController::class, 'idCardApplications'])->name('admin.idcard_applications');
+Route::post('/admin/idcard-applications/{id}/generate', [AdminController::class, 'generateIdCardFromApplication'])->name('admin.idcard.generate_from_application');
+Route::post('/admin/idcard-applications/{id}/reject', [AdminController::class, 'rejectIdCardApplication'])->name('admin.idcard.reject_application');
 
 
 // Frontend
@@ -690,3 +782,153 @@ Route::get('/migrate-payment-logs', function () {
 // Payment Logs Admin Routes
 Route::get('/admin/payment-logs', [AdminController::class, 'payment_logs'])->name('admin.payment_logs');
 Route::get('/admin/payment-logs/export', [AdminController::class, 'payment_logs_export'])->name('admin.payment_logs.export');
+
+// Temporary route for bulk ID card generation - REMOVE AFTER USE
+Route::get('/bulk-generate-idcards-batch', function(\Illuminate\Http\Request $request) {
+    set_time_limit(120); // 2 minutes max
+    ini_set('memory_limit', '256M');
+    
+    $batchSize = $request->input('batch', 20);
+    $startFrom = $request->input('start', 0);
+    
+    $idCardDir = public_path('idcard');
+    
+    // Get all existing ID card folders
+    $allFolders = [];
+    if (\Illuminate\Support\Facades\File::isDirectory($idCardDir)) {
+        $allFolders = \Illuminate\Support\Facades\File::directories($idCardDir);
+    }
+    
+    // Build index of existing cards
+    $existingCards = [];
+    foreach ($allFolders as $folder) {
+        $files = \Illuminate\Support\Facades\File::files($folder);
+        foreach ($files as $file) {
+            $basename = pathinfo($file, PATHINFO_FILENAME);
+            $existingCards[$basename] = true;
+        }
+    }
+    
+    // Get all active members
+    $members = \App\Models\students::where('status', 1)
+        ->select('id', 'Batch', 'FullName', 'PhoneNumber', 'Profession', 'BloodGroup', 'UserId', 'FilePath')
+        ->get();
+    
+    // Find missing ones
+    $missing = [];
+    foreach ($members as $student) {
+        if (!empty($student->UserId) && !isset($existingCards[$student->UserId])) {
+            $missing[] = $student;
+        }
+    }
+    
+    $totalMissing = count($missing);
+    
+    // Get batch to process
+    $toProcess = array_slice($missing, $startFrom, $batchSize);
+    
+    if (empty($toProcess)) {
+        return response()->json([
+            'success' => true,
+            'completed' => true,
+            'total_members' => $members->count(),
+            'existing_cards' => count($existingCards),
+            'total_missing' => $totalMissing,
+            'message' => 'All ID cards have been generated!'
+        ]);
+    }
+    
+    $generated = 0;
+    $failed = 0;
+    $errors = [];
+    
+    $path = 'bulk_generated_' . date('Ymd');
+    $fullPath = public_path('idcard/' . $path);
+    
+    if (!file_exists($fullPath)) {
+        mkdir($fullPath, 0755, true);
+    }
+    
+    foreach ($toProcess as $student) {
+        try {
+            $snappy = \App::make('snappy.image');
+            $html = view('Admin.id-card.generator', compact('student'))->render();
+            $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
+            $nameImage = $idCardName . '.jpg';
+            
+            $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                'width' => 1,
+            ]);
+            
+            $generated++;
+            
+        } catch (\Exception $e) {
+            $failed++;
+            $errors[] = "{$student->UserId}: " . substr($e->getMessage(), 0, 50);
+        }
+    }
+    
+    return response()->json([
+        'success' => true,
+        'completed' => false,
+        'total_members' => $members->count(),
+        'existing_cards' => count($existingCards),
+        'total_missing' => $totalMissing,
+        'batch_start' => $startFrom,
+        'batch_size' => $batchSize,
+        'next_start' => $startFrom + $batchSize,
+        'processed' => count($toProcess),
+        'generated' => $generated,
+        'failed' => $failed,
+        'errors' => $errors,
+        'remaining' => $totalMissing - $startFrom - count($toProcess),
+        'message' => "Generated {$generated}/{$batchSize}. Next: ?start=" . ($startFrom + $batchSize)
+    ]);
+});
+
+Route::get('/scan-missing-idcards', function(\Illuminate\Http\Request $request) {
+    $idCardDir = public_path('idcard');
+    
+    // Get all active members
+    $members = \App\Models\students::where('status', 1)
+        ->select('id', 'UserId')
+        ->get();
+    
+    // Get all existing ID card folders
+    $allFolders = [];
+    if (\Illuminate\Support\Facades\File::isDirectory($idCardDir)) {
+        $allFolders = \Illuminate\Support\Facades\File::directories($idCardDir);
+    }
+    
+    // Build index of existing cards
+    $existingCards = [];
+    foreach ($allFolders as $folder) {
+        $files = \Illuminate\Support\Facades\File::files($folder);
+        foreach ($files as $file) {
+            $basename = pathinfo($file, PATHINFO_FILENAME);
+            $existingCards[$basename] = basename($folder);
+        }
+    }
+    
+    // Find missing
+    $missing = [];
+    $found = [];
+    foreach ($members as $student) {
+        if (!empty($student->UserId)) {
+            if (isset($existingCards[$student->UserId])) {
+                $found[] = $student->UserId;
+            } else {
+                $missing[] = $student->UserId;
+            }
+        }
+    }
+    
+    return response()->json([
+        'total_members' => $members->count(),
+        'total_folders' => count($allFolders),
+        'existing_card_files' => count($existingCards),
+        'members_with_cards' => count($found),
+        'members_missing_cards' => count($missing),
+        'missing_user_ids' => array_slice($missing, 0, 100), // Show first 100
+    ]);
+});

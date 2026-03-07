@@ -7,6 +7,13 @@
     <p class="page-subtitle">Track ID card generation progress across all batches.</p>
 </div>
 
+@if(session('success'))
+<div class="bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl mb-6 flex items-center gap-3">
+    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+    {{ session('success') }}
+</div>
+@endif
+
 <!-- Summary Cards -->
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -157,12 +164,26 @@
                             </button>
                         </form>
                         @else
-                        <span class="text-emerald-600 text-xs font-semibold">
-                            <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                            </svg>
-                            Complete
-                        </span>
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="text-emerald-600 text-xs font-semibold">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                Complete
+                            </span>
+                            <form action="{{ route('idcard.mark_incomplete') }}" method="POST" class="inline">
+                                @csrf
+                                <input type="hidden" name="batch" value="{{ $data['batch'] }}">
+                                <button type="submit" class="text-amber-600 hover:text-amber-800 text-xs font-medium px-2 py-1 rounded hover:bg-amber-50 transition-colors" 
+                                        onclick="return confirm('Mark batch {{ $data['batch'] }} as incomplete? This will allow regenerating all ID cards with updated info.')"
+                                        title="Mark as incomplete to regenerate">
+                                    <svg class="w-3.5 h-3.5 inline mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    Redo
+                                </button>
+                            </form>
+                        </div>
                         @endif
                     </td>
                 </tr>

@@ -329,6 +329,10 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
                     Print Token Cards
                 </button>
+                <button type="button" id="generateIdCardsBtn" class="hidden inline-flex items-center gap-1.5 px-4 py-2 bg-purple-50 border border-purple-200 text-purple-700 text-sm font-semibold rounded-lg hover:bg-purple-100 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                    <span id="generateIdCardsText">Generate & Download ID Cards</span>
+                </button>
                 <button type="button" id="printBtn" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-200 text-amber-700 text-sm font-semibold rounded-lg hover:bg-amber-100 transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     Print / PDF
@@ -543,6 +547,14 @@ $(function() {
         } else {
             $('#downloadTokensBtn').addClass('hidden').hide();
         }
+        
+        // Show/hide generate ID cards button (when event is selected and has data)
+        if (eventId && data.length > 0) {
+            $('#generateIdCardsBtn').removeClass('hidden').show();
+            $('#generateIdCardsText').text('Generate & Download ID Cards (' + data.length + ')');
+        } else {
+            $('#generateIdCardsBtn').addClass('hidden').hide();
+        }
 
         // Build table header
         var thead = '<tr><th>#</th><th>Name</th><th>Batch</th><th>Member ID</th>';
@@ -718,6 +730,52 @@ $(function() {
         window.open("{{ route('event.report.print-tokens') }}?" + $.param(params), '_blank');
     });
 
+    // ---- Generate ID Cards from Event ----
+    $('#generateIdCardsBtn').on('click', function() {
+        var eventId = $('#event_id').val();
+        if (!eventId) {
+            alert('Please select an event first');
+            return;
+        }
+        
+        var btn = $(this);
+        var originalText = $('#generateIdCardsText').text();
+        
+        if (!confirm('This will generate ID cards for all ' + currentReportData.length + ' registrations. This may take a few minutes. Continue?')) {
+            return;
+        }
+        
+        btn.prop('disabled', true);
+        $('#generateIdCardsText').text('Generating...');
+        
+        $.ajax({
+            url: "{{ route('idcard.generate_from_event') }}",
+            type: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrfToken },
+            data: { event_id: eventId },
+            dataType: 'json',
+            success: function(res) {
+                btn.prop('disabled', false);
+                if (res.success) {
+                    $('#generateIdCardsText').text(originalText);
+                    alert('Success! Generated ' + res.generated + ' ID cards. ' + (res.failed > 0 ? '(' + res.failed + ' failed)' : ''));
+                    // Auto download
+                    if (res.download_url) {
+                        window.location.href = res.download_url;
+                    }
+                } else {
+                    $('#generateIdCardsText').text(originalText);
+                    alert('Error: ' + (res.message || 'Failed to generate ID cards'));
+                }
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false);
+                $('#generateIdCardsText').text(originalText);
+                alert('Error generating ID cards. Please try again.');
+            }
+        });
+    });
+
     // ---- Reset ----
     $('#resetBtn').on('click', function() {
         $('#event_id').val('');
@@ -731,6 +789,7 @@ $(function() {
         $('#liveResultsSection').hide();
         $('#emptyState').show();
         $('#downloadTokensBtn').addClass('hidden').hide();
+        $('#generateIdCardsBtn').addClass('hidden').hide();
         $('#totalsSummary').hide();
         currentEventSettings = null;
         currentReportData = [];

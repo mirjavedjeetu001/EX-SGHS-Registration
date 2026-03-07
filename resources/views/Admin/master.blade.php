@@ -233,6 +233,20 @@
                 ID Card Report
             </a>
 
+            <a href="{{ route("admin.idcard_applications") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.idcard_applications") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.idcard_applications") ? "bg-amber-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </div>
+                <span>Reapply Requests</span>
+                @php
+                    $pendingReapply = \App\Models\IdCardApplication::where('payment_status', 'paid')->where('application_status', 'pending')->count();
+                @endphp
+                @if($pendingReapply > 0)
+                <span class="ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $pendingReapply }}</span>
+                @endif
+            </a>
+
             {{-- Advertisement Section --}}
             <div class="sidebar-divider my-4 mx-2"></div>
             <p class="px-3 mb-2.5 text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em]">Website</p>

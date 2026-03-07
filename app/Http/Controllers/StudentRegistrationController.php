@@ -756,6 +756,91 @@ class StudentRegistrationController extends Controller
                         'message' => 'Payment received but registration failed. Please contact admin with order ID: ' . ($data2[0]->order_id ?? 'N/A'),
                     ]);
                 }
+            } else if ($data2[0]->value2 == "IDCardReapply") {
+                // Handle ID Card Reapply Payment
+                try {
+                    $applicationId = $data2[0]->value3;
+                    $application = \App\Models\IdCardApplication::find($applicationId);
+                    
+                    if (!$application) {
+                        \Log::error('ID Card Reapply: Application not found', [
+                            'application_id' => $applicationId,
+                            'order_id' => $data2[0]->order_id,
+                        ]);
+                        return view('success_page', [
+                            'type' => 'error',
+                            'message' => 'Application not found. Please contact admin with order ID: ' . $data2[0]->order_id,
+                        ]);
+                    }
+                    
+                    // Update application status
+                    $application->update([
+                        'payment_status' => 'paid',
+                        'order_id' => $data2[0]->order_id,
+                    ]);
+                    
+                    // Get student and auto-mark ID card for regeneration
+                    $student = students::find($application->student_id);
+                    if ($student && $student->idcard_generated_at) {
+                        // Mark ID card as incomplete so it will be regenerated
+                        $student->update(['idcard_generated_at' => null]);
+                    }
+                    
+                    // Send SMS notification
+                    $url = "http://bulksmsbd.net/api/smsapi";
+                    $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+                    $senderid = "8809617612499";
+                    $message = "Dear " . $application->name . ",\nYour ID Card reapply payment of BDT 100 is successful. Your new ID card will be generated soon.\n\n-EXSGHS";
+                    
+                    $data_sms = [
+                        "api_key" => $api_key,
+                        "senderid" => $senderid,
+                        "number" => $application->phone,
+                        "message" => $message,
+                        "type" => "text"
+                    ];
+                    $ch = curl_init();
+                    curl_setopt($ch, CURLOPT_URL, $url);
+                    curl_setopt($ch, CURLOPT_POST, 1);
+                    curl_setopt($ch, CURLOPT_POSTFIELDS, $data_sms);
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                    curl_exec($ch);
+                    curl_close($ch);
+                    
+                    // Send email notification
+                    if ($student && $student->Email) {
+                        try {
+                            $data_mail = [
+                                'name' => $student->FullName,
+                                'user_id' => $student->UserId,
+                                'amount' => 100,
+                                'order_id' => $data2[0]->order_id,
+                            ];
+                            Mail::send('mail_idcard_reapply', ["data1" => $data_mail], function ($message) use ($student) {
+                                $message->to($student->Email);
+                                $message->subject('ID Card Reapply - EX-SGHS');
+                            });
+                        } catch (\Exception $e) {
+                            \Log::warning('ID Card Reapply Email failed: ' . $e->getMessage());
+                        }
+                    }
+                    
+                    return view('success_page', [
+                        'type' => 'idcard_reapply',
+                        'application' => $application,
+                        'student' => $student,
+                    ]);
+                } catch (\Exception $e) {
+                    \Log::error('ID Card Reapply Payment Error', [
+                        'error' => $e->getMessage(),
+                        'order_id' => $data2[0]->order_id ?? null,
+                    ]);
+                    return view('success_page', [
+                        'type' => 'error',
+                        'message' => 'Payment received but processing failed. Please contact admin with order ID: ' . ($data2[0]->order_id ?? 'N/A'),
+                    ]);
+                }
             } else {
                 $donation->payment_status = 1;
                 $donation->update();
@@ -1079,23 +1164,36 @@ class StudentRegistrationController extends Controller
             ]);
         }
         
+        // Add ID Card Reapply applications
+        $idcardApplications = \App\Models\IdCardApplication::where('student_id', $loggeduserinfo->id)
+            ->where('payment_status', 'paid')
+            ->get();
+        foreach ($idcardApplications as $app) {
+            $payment_history->push([
+                'type' => 'idcard_reapply',
+                'title' => 'ID Card Reapply',
+                'amount' => $app->amount,
+                'date' => $app->created_at,
+                'icon' => 'idcard',
+                'status' => $app->application_status == 'generated' ? 'completed' : 'pending'
+            ]);
+        }
+        
         // Sort by date - newest first
         $payment_history = $payment_history->sortByDesc('date')->values();
         
-        // Find user's generated ID card - check for any batch's ID card folder
+        // Find user's generated ID card - check ALL folders in idcard directory
         $idCardPath = null;
         $idCardDir = public_path('idcard');
         if (File::isDirectory($idCardDir)) {
             $folders = File::directories($idCardDir);
             foreach ($folders as $folder) {
                 $folderName = basename($folder);
-                // Check if folder matches user's batch
-                if (preg_match('/^' . $loggeduserinfo->Batch . '_\d+$/', $folderName)) {
-                    $cardPath = $folder . '/' . $loggeduserinfo->UserId . '.jpg';
-                    if (File::exists($cardPath)) {
-                        $idCardPath = 'idcard/' . $folderName . '/' . $loggeduserinfo->UserId . '.jpg';
-                        break;
-                    }
+                // Check ALL folders for user's ID card
+                $cardPath = $folder . '/' . $loggeduserinfo->UserId . '.jpg';
+                if (File::exists($cardPath)) {
+                    $idCardPath = 'idcard/' . $folderName . '/' . $loggeduserinfo->UserId . '.jpg';
+                    break;
                 }
             }
         }
@@ -1174,12 +1272,18 @@ class StudentRegistrationController extends Controller
         // Find user's ID card if generated
         $idCardPath = null;
         if ($loginginfo && $loginginfo->UserId && $loginginfo->Batch) {
-            // Look for ID card in any folder for this user's batch
-            $idCardModel = \App\Models\IdCard::where('batch', $loginginfo->Batch)->orderBy('id', 'desc')->first();
-            if ($idCardModel) {
-                $possiblePath = 'idcard/' . $idCardModel->location . '/' . $loginginfo->UserId . '.jpg';
-                if (file_exists(public_path($possiblePath))) {
-                    $idCardPath = $possiblePath;
+            // Look for ID card in any folder (batch, event, or reapply)
+            $idCardDir = public_path('idcard');
+            if (\File::isDirectory($idCardDir)) {
+                $folders = \File::directories($idCardDir);
+                foreach ($folders as $folder) {
+                    $folderName = basename($folder);
+                    // Check ALL folders for user's ID card
+                    $cardPath = $folder . '/' . $loginginfo->UserId . '.jpg';
+                    if (\File::exists($cardPath)) {
+                        $idCardPath = 'idcard/' . $folderName . '/' . $loginginfo->UserId . '.jpg';
+                        break;
+                    }
                 }
             }
         }

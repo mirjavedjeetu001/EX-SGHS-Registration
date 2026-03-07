@@ -951,6 +951,35 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
     </div>
 </section>
 
+{{-- ===== ID CARD REAPPLY SECTION ===== --}}
+<section class="py-12 sm:py-16 bg-gradient-to-br from-amber-50 to-orange-50">
+    <div class="max-w-4xl mx-auto px-4 text-center">
+        <div class="bg-white rounded-3xl shadow-xl shadow-amber-200/50 border border-amber-100 p-8 sm:p-10">
+            <div class="flex justify-center mb-5">
+                <div class="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-300/50">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </div>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">Need a New ID Card?</h2>
+            <p class="text-gray-600 mb-6 max-w-xl mx-auto">Lost your ID card or need an updated one with your latest information? Registered members can easily reapply for a new ID card.</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="{{ route('idcard.reapply') }}" class="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-300/50 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                    </svg>
+                    Reapply for ID Card
+                </a>
+                <span class="text-gray-500 text-sm flex items-center gap-1">
+                    <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Fee: ৳100 per ID card
+                </span>
+            </div>
+        </div>
+    </div>
+</section>
+
 @endsection
 
 @push('footer')
