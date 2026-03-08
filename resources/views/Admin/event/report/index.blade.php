@@ -548,8 +548,9 @@ $(function() {
             $('#downloadTokensBtn').addClass('hidden').hide();
         }
         
-        // Show/hide generate ID cards button (when event is selected and has data)
-        if (eventId && data.length > 0) {
+        // Show/hide generate ID cards button (only for ID Card category = 2)
+        var isIdCardCategory = eventSettings ? (eventSettings.category == 2 || eventSettings.category == '2') : false;
+        if (eventId && isIdCardCategory && data.length > 0) {
             $('#generateIdCardsBtn').removeClass('hidden').show();
             $('#generateIdCardsText').text('Generate & Download ID Cards (' + data.length + ')');
         } else {

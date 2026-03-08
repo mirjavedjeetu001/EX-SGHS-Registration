@@ -1345,74 +1345,89 @@ class AdminController extends Controller
      */
     public function phone_update_save(Request $request)
     {
-        $request->validate([
-            'member_id' => 'required|exists:students,id',
-            'new_phone' => 'required|string|min:11|max:14',
-        ]);
-
-        $memberId = $request->input('member_id');
-        $newPhone = preg_replace('/[^0-9]/', '', $request->input('new_phone'));
-        
-        // Ensure phone starts with 01 (BD format)
-        if (strlen($newPhone) == 13 && substr($newPhone, 0, 2) == '88') {
-            $newPhone = substr($newPhone, 2);
-        }
-        
-        // Check if new phone already exists
-        $existingMember = students::where('PhoneNumber', $newPhone)
-            ->where('id', '!=', $memberId)
-            ->first();
-            
-        if ($existingMember) {
-            return response()->json([
-                'success' => false, 
-                'message' => 'This phone number already belongs to another member: ' . $existingMember->FullName
+        try {
+            $request->validate([
+                'member_id' => 'required|exists:students,id',
+                'new_phone' => 'required|string|min:11|max:14',
             ]);
-        }
 
-        $member = students::find($memberId);
-        $oldPhone = $member->PhoneNumber;
-        
-        // Update phone in students table
-        $member->PhoneNumber = $newPhone;
-        $member->save();
-
-        // Update phone in donations table
-        Donation::where('phone', $oldPhone)->update(['phone' => $newPhone]);
-
-        // Update phone in event_registrations via student_id (already linked)
-        // No need to update event_registrations as they reference student_id
-
-        // Update phone in id_cards table if exists
-        IdCard::where('student_id', $memberId)->update(['phone' => $newPhone]);
-
-        // Send SMS notification to new number
-        $sendSms = $request->input('send_sms', true);
-        $smsResult = null;
-        
-        if ($sendSms) {
-            $settings = Setting::pluck('value', 'key')->toArray();
-            $smsProvider = $settings['sms_provider'] ?? '';
-            $smsApiKey = $settings['sms_api_key'] ?? '';
-            $smsSenderId = $settings['sms_sender_id'] ?? '';
+            $memberId = $request->input('member_id');
+            $newPhone = preg_replace('/[^0-9]/', '', $request->input('new_phone'));
             
-            if ($smsProvider && $smsApiKey) {
-                $message = "আপনার EX-SGHS ফোন নম্বর আপডেট করা হয়েছে। পুরাতন: {$oldPhone}, নতুন: {$newPhone}। এখন থেকে এই নম্বর দিয়ে লগইন করুন।";
+            // Ensure phone starts with 01 (BD format)
+            if (strlen($newPhone) == 13 && substr($newPhone, 0, 2) == '88') {
+                $newPhone = substr($newPhone, 2);
+            }
+            
+            // Check if new phone already exists
+            $existingMember = students::where('PhoneNumber', $newPhone)
+                ->where('id', '!=', $memberId)
+                ->first();
                 
+            if ($existingMember) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'This phone number already belongs to another member: ' . $existingMember->FullName
+                ]);
+            }
+
+            $member = students::find($memberId);
+            $oldPhone = $member->PhoneNumber;
+            
+            // Update phone in students table
+            $member->PhoneNumber = $newPhone;
+            $member->save();
+
+            // Update phone in donations table
+            Donation::where('phone', $oldPhone)->update(['phone' => $newPhone]);
+
+            // Update phone in event_registrations via student_id (already linked)
+            // No need to update event_registrations as they reference student_id
+
+            // Update phone in id_cards table if exists
+            try {
+                IdCard::where('student_id', $memberId)->update(['phone' => $newPhone]);
+            } catch (\Exception $e) {
+                \Log::warning('IdCard phone update failed: ' . $e->getMessage());
+            }
+
+            // Send SMS notification to new number
+            $sendSms = $request->input('send_sms', true);
+            $smsResult = null;
+            
+            if ($sendSms) {
                 try {
-                    $smsResult = $this->sendSms($newPhone, $message, $smsProvider, $smsApiKey, $smsSenderId);
+                    $settings = Setting::pluck('value', 'key')->toArray();
+                    $smsProvider = $settings['sms_provider'] ?? '';
+                    $smsApiKey = $settings['sms_api_key'] ?? '';
+                    $smsSenderId = $settings['sms_sender_id'] ?? '';
+                    
+                    if ($smsProvider && $smsApiKey) {
+                        $message = "আপনার EX-SGHS ফোন নম্বর আপডেট করা হয়েছে। পুরাতন: {$oldPhone}, নতুন: {$newPhone}। এখন থেকে এই নম্বর দিয়ে লগইন করুন।";
+                        $smsResult = $this->sendSms($newPhone, $message, $smsProvider, $smsApiKey, $smsSenderId);
+                    }
                 } catch (\Exception $e) {
                     $smsResult = ['error' => $e->getMessage()];
                 }
             }
-        }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Phone updated successfully from {$oldPhone} to {$newPhone}",
-            'sms_result' => $smsResult,
-            'member' => $member
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => "Phone updated successfully from {$oldPhone} to {$newPhone}",
+                'sms_result' => $smsResult,
+                'member' => $member
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => implode(', ', collect($e->errors())->flatten()->toArray())
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Update failed: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -1540,6 +1555,12 @@ class AdminController extends Controller
             }
             
             $event = Event::findOrFail($eventId);
+
+            // Handle bulk payment order IDs (format: BULK-{UserId}-{timestamp})
+            if (str_starts_with($userId, 'BULK-')) {
+                return response()->json(['success' => false, 'message' => 'This is a bulk event payment (registered by someone on behalf of others). Please use "Quick Add Registration" button to manually register each member.']);
+            }
+
             $student = students::where('UserId', $userId)->first();
             
             if (!$student) {

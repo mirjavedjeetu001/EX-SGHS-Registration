@@ -592,7 +592,14 @@ class StudentRegistrationController extends Controller
                 $logData['batch'] = $tempStudent->Batch;
             }
         } elseif ($paymentType == 'Event') {
-            $tempStudent = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
+            // Handle bulk order IDs (format: BULK-{UserId}-{timestamp})
+            $eventCustomerId = $data2[0]->customer_order_id;
+            if (str_starts_with($eventCustomerId, 'BULK-')) {
+                $withoutBulk = substr($eventCustomerId, 5);
+                $lastDash = strrpos($withoutBulk, '-');
+                $eventCustomerId = $lastDash !== false ? substr($withoutBulk, 0, $lastDash) : $withoutBulk;
+            }
+            $tempStudent = students::where('UserId', '=', $eventCustomerId)->first();
             if ($tempStudent) {
                 $logData['student_id'] = $tempStudent->id;
                 $logData['full_name'] = $tempStudent->FullName;
@@ -664,6 +671,48 @@ class StudentRegistrationController extends Controller
             } else if ($data2[0]->value2 == "Event") {
                 try {
                     $event = Event::findOrFail($data2[0]->value3);
+
+                    // Handle bulk event registration (value1 = 'bulk', order_id = BULK-{UserId}-{timestamp})
+                    if (($data2[0]->value1 ?? '') === 'bulk') {
+                        $bulkOrderId = $data2[0]->customer_order_id;
+                        $withoutBulk = substr($bulkOrderId, 5); // Remove 'BULK-'
+                        $lastDash = strrpos($withoutBulk, '-');
+                        $registrarUserId = $lastDash !== false ? substr($withoutBulk, 0, $lastDash) : $withoutBulk;
+                        $bulkRegistrar = students::where('UserId', $registrarUserId)->first();
+
+                        // Update payment log with registrar info
+                        if ($bulkRegistrar) {
+                            PaymentLog::where('order_id', $data2[0]->order_id)->update([
+                                'student_id' => $bulkRegistrar->id,
+                                'full_name' => $bulkRegistrar->FullName,
+                                'phone_number' => $bulkRegistrar->PhoneNumber,
+                                'email' => $bulkRegistrar->Email,
+                                'batch' => $bulkRegistrar->Batch,
+                            ]);
+                        }
+
+                        // Process bulk registrations from session
+                        $publicController = app(\App\Http\Controllers\PublicController::class);
+                        $bulkResult = $publicController->processBulkPayment($event, $data2, $bulkRegistrar);
+
+                        if ($bulkResult && $bulkResult['success_count'] > 0) {
+                            PaymentLog::where('order_id', $data2[0]->order_id)->update(['registration_created' => true]);
+                        } else {
+                            PaymentLog::where('order_id', $data2[0]->order_id)->update([
+                                'error_message' => 'Bulk session expired. Payment \u09F3' . $data2[0]->amount . ' received. Use Admin > Payment Logs > Quick Add for manual registration.',
+                            ]);
+                        }
+
+                        request()->session()->forget('bulk_registration');
+                        return view('success_page', [
+                            'type' => 'bulk_paid',
+                            'event_title' => $event->title,
+                            'success_count' => $bulkResult['success_count'] ?? 0,
+                            'event' => $event,
+                            'registered_by' => $bulkRegistrar ? $bulkRegistrar->FullName : 'Unknown',
+                        ]);
+                    }
+
                     $student = students::where('UserId', '=', $data2[0]->customer_order_id)->first();
                     
                     if (!$student) {
