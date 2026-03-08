@@ -383,6 +383,7 @@
                     <th>Profession</th>
                     <th>Blood</th>
                     <th>Member ID</th>
+                    <th>Password</th>
                     <th>ID Card</th>
                     <th>Donation</th>
                     <th>Actions</th>
@@ -410,6 +411,7 @@
                     <td class="text-gray-600">{{ Str::limit($registration_info->Profession, 15) }}</td>
                     <td><span class="blood-badge">{{ $registration_info->BloodGroup }}</span></td>
                     <td class="font-mono text-sm text-gray-600">{{ $registration_info->UserId }}</td>
+                    <td class="font-mono text-sm text-gray-600">{{ $registration_info->password }}</td>
                     <td>
                         @if(isset($idCardStatus[$registration_info->id]) && $idCardStatus[$registration_info->id] === 'generated')
                         <span class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold">
@@ -445,7 +447,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="10" class="text-center py-12">
+                    <td colspan="11" class="text-center py-12">
                         <div class="text-gray-400">
                             <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>

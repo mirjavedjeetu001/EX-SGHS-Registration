@@ -16,6 +16,82 @@ use Illuminate\Support\Facades\DB;
 // Fast Bulk ID Card Generation - Temporary Public Route
 Route::get('/fast-bulk-idcard', [IdCardGeneratorController::class, 'fastBulkGenerate']);
 
+// List ID card folders for debugging
+Route::get('/idcard-folders-list', function() {
+    $idcardPath = public_path('idcard');
+    $folders = [];
+    $total = 0;
+    if (is_dir($idcardPath)) {
+        $dirs = glob($idcardPath . '/*', GLOB_ONLYDIR);
+        foreach ($dirs as $dir) {
+            $count = count(glob($dir . '/*.jpg'));
+            $folders[basename($dir)] = $count;
+            $total += $count;
+        }
+    }
+    return response()->json(['folders' => $folders, 'total' => $total]);
+});
+
+// Test one ID card access
+Route::get('/test-idcard-path/{userid}', function($userid) {
+    $idCardDir = public_path('idcard');
+    $folders = \File::directories($idCardDir);
+    foreach ($folders as $folder) {
+        $folderName = basename($folder);
+        $cardPath = $folder . '/' . $userid . '.jpg';
+        if (\File::exists($cardPath)) {
+            return response()->json([
+                'found' => true,
+                'path' => 'idcard/' . $folderName . '/' . $userid . '.jpg',
+                'url' => url('idcard/' . $folderName . '/' . $userid . '.jpg'),
+                'file_exists' => file_exists($cardPath),
+                'is_readable' => is_readable($cardPath),
+            ]);
+        }
+    }
+    return response()->json(['found' => false, 'searched_folders' => count($folders)]);
+});
+
+// Find users without ID cards
+Route::get('/find-missing-idcards', function() {
+    $idcardPath = public_path('idcard');
+    $existingCards = [];
+    
+    if (is_dir($idcardPath)) {
+        $folders = glob($idcardPath . '/*', GLOB_ONLYDIR);
+        foreach ($folders as $folder) {
+            $files = glob($folder . '/*.jpg');
+            foreach ($files as $file) {
+                $basename = pathinfo($file, PATHINFO_FILENAME);
+                $existingCards[$basename] = true;
+            }
+        }
+    }
+    
+    $missing = \App\Models\students::whereStatus(true)
+        ->whereNotNull('UserId')
+        ->where('UserId', '!=', '')
+        ->get()
+        ->filter(function($s) use ($existingCards) {
+            return !isset($existingCards[$s->UserId]);
+        })
+        ->map(function($s) {
+            return [
+                'id' => $s->id,
+                'UserId' => $s->UserId,
+                'name' => $s->FullName,
+                'has_photo' => !empty($s->FilePath),
+            ];
+        })
+        ->values();
+    
+    return response()->json([
+        'total_existing' => count($existingCards),
+        'missing_count' => $missing->count(),
+        'missing_users' => $missing
+    ]);
+});
+
 // Mark ID Card event registrations as generated
 Route::get('/mark-idcard-event-as-generated', function() {
     try {
@@ -637,6 +713,7 @@ Route::get('/idcard/search/result', [IdCardGeneratorController::class, 'result']
 Route::get('/idcard/search/result/generator/{id}', [IdCardGeneratorController::class, 'single_generator'])->name('idcard.search.single_generator');
 Route::get('/idcard/search/result/bulk', [IdCardGeneratorController::class, 'bulk'])->name('idcard.search.bulk');
 Route::get('/idcard/report', [IdCardGeneratorController::class, 'report'])->name('idcard.report');
+Route::get('/idcard/download-pending', [IdCardGeneratorController::class, 'downloadPending'])->name('idcard.download_pending');
 Route::post('/idcard/mark-incomplete', [IdCardGeneratorController::class, 'markIncomplete'])->name('idcard.mark_incomplete');
 Route::post('/idcard/mark-member-incomplete', [IdCardGeneratorController::class, 'markMemberIncomplete'])->name('idcard.mark_member_incomplete');
 Route::post('/idcard/generate-from-event', [IdCardGeneratorController::class, 'generateFromEvent'])->name('idcard.generate_from_event');

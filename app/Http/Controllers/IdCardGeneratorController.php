@@ -304,6 +304,8 @@ class IdCardGeneratorController extends Controller
     public function report(Request $request)
     {
         $cutoffDate = '2025-01-01';
+        $search = $request->get('search', '');
+        $filter = $request->get('filter', 'all'); // all, generated, pending
         
         // Get batch stats - considers both registration date AND manual generation mark
         $batchStats = students::where('status', 1)
@@ -347,8 +349,127 @@ class IdCardGeneratorController extends Controller
                 ? round(($totalGenerated / ($totalGenerated + $totalPending)) * 100) 
                 : 0
         ];
+        
+        // Get member list with generation dates
+        $membersQuery = students::where('status', 1)
+            ->whereNotNull('UserId')
+            ->where('UserId', '!=', '');
+            
+        // Apply search filter
+        if ($search) {
+            $membersQuery->where(function($q) use ($search) {
+                $q->where('FullName', 'LIKE', "%{$search}%")
+                  ->orWhere('UserId', 'LIKE', "%{$search}%")
+                  ->orWhere('PhoneNumber', 'LIKE', "%{$search}%")
+                  ->orWhere('Batch', 'LIKE', "%{$search}%");
+            });
+        }
+        
+        // Apply status filter
+        if ($filter === 'generated') {
+            $membersQuery->where(function($q) use ($cutoffDate) {
+                $q->whereDate('created_at', '<', $cutoffDate)
+                  ->orWhereNotNull('idcard_generated_at');
+            });
+        } elseif ($filter === 'pending') {
+            $membersQuery->whereDate('created_at', '>=', $cutoffDate)
+                ->whereNull('idcard_generated_at');
+        }
+        
+        $members = $membersQuery->orderBy('Batch', 'ASC')
+            ->orderBy('FullName', 'ASC')
+            ->paginate(50)
+            ->appends(['search' => $search, 'filter' => $filter]);
+        
+        // Check actual ID card file existence for each member
+        $idcardPath = public_path('idcard');
+        $existingCards = [];
+        if (is_dir($idcardPath)) {
+            $folders = glob($idcardPath . '/*', GLOB_ONLYDIR);
+            foreach ($folders as $folder) {
+                $files = glob($folder . '/*.jpg');
+                foreach ($files as $file) {
+                    $basename = pathinfo($file, PATHINFO_FILENAME);
+                    $existingCards[$basename] = [
+                        'folder' => basename($folder),
+                        'modified' => filemtime($file)
+                    ];
+                }
+            }
+        }
 
-        return view('Admin.id-card.report', compact('reportData', 'summary'));
+        return view('Admin.id-card.report', compact('reportData', 'summary', 'members', 'existingCards', 'search', 'filter', 'cutoffDate'));
+    }
+    
+    /**
+     * Download pending ID cards as ZIP
+     */
+    public function downloadPending()
+    {
+        set_time_limit(600);
+        ini_set('memory_limit', '512M');
+        
+        $cutoffDate = '2025-01-01';
+        
+        // Get pending members
+        $pendingMembers = students::where('status', 1)
+            ->whereNotNull('UserId')
+            ->where('UserId', '!=', '')
+            ->whereDate('created_at', '>=', $cutoffDate)
+            ->whereNull('idcard_generated_at')
+            ->get();
+        
+        if ($pendingMembers->isEmpty()) {
+            return back()->with('error', 'No pending ID cards to generate.');
+        }
+        
+        // Generate ID cards
+        $path = 'pending_' . date('Ymd_His');
+        $fullPath = public_path('idcard/' . $path);
+        
+        if (!file_exists($fullPath)) {
+            mkdir($fullPath, 0755, true);
+        }
+        
+        $generated = 0;
+        $errors = [];
+        
+        foreach ($pendingMembers as $student) {
+            try {
+                $snappy = App::make('snappy.image');
+                $html = view('Admin.id-card.generator', compact('student'))->render();
+                $nameImage = $student->UserId . '.jpg';
+                
+                $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
+                    'width' => 1,
+                    'quality' => 80,
+                ]);
+                
+                // Mark as generated
+                $student->idcard_generated_at = now();
+                $student->save();
+                
+                $generated++;
+            } catch (\Exception $e) {
+                $errors[] = "{$student->UserId}: " . substr($e->getMessage(), 0, 50);
+            }
+        }
+        
+        // Create ZIP file
+        $zipPath = public_path('zip/' . $path . '.zip');
+        $zip = new \ZipArchive;
+        
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
+            $files = File::files($fullPath);
+            foreach ($files as $file) {
+                $zip->addFile($file, basename($file));
+            }
+            $zip->close();
+            
+            return response()->download($zipPath)->deleteFileAfterSend(false);
+        }
+        
+        return back()->with('success', "Generated {$generated} ID cards. Errors: " . count($errors));
     }
     
     /**
