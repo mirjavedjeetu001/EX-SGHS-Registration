@@ -92,7 +92,7 @@
                     </a>
                     <a href="{{ route('public_br') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('public_br') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
-                        BR List
+                        BR Panel
                     </a>
                     <a href="{{ route('public_teacher') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('public_teacher') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
@@ -100,7 +100,7 @@
                     </a>
                     <a href="{{ route('public_admin') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 {{ request()->routeIs('public_admin') ? 'active text-primary-700 bg-primary-50/70' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
-                        Admin List
+                        Admin Panel
                     </a>
                     <a href="{{ route('donation_form') }}"
                        class="nav-link-premium px-3.5 py-2 text-sm font-medium rounded-lg transition-all duration-200 text-gray-600 hover:text-gray-900 hover:bg-gray-50">
@@ -214,7 +214,7 @@
                     </a>
                     <a href="{{ route('public_br') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        BR List
+                        BR Panel
                     </a>
                     <a href="{{ route('public_teacher') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
@@ -222,7 +222,7 @@
                     </a>
                     <a href="{{ route('public_admin') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Admin List
+                        Admin Panel
                     </a>
                     <a href="{{ route('donation_form') }}" class="flex items-center gap-3 px-3.5 py-3 text-sm font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 rounded-xl transition-all duration-150">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
@@ -338,7 +338,7 @@
                         <li><a href="{{ route('user_dashboard') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Dashboard</a></li>
                         @endif
                         <li><a href="{{ route('events') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Events</a></li>
-                        <li><a href="{{ route('public_br') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> BR List</a></li>
+                        <li><a href="{{ route('public_br') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> BR Panel</a></li>
                         <li><a href="{{ route('public_teacher') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Teachers</a></li>
                         <li><a href="{{ route('batchwise_chart') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Batchwise Chart</a></li>
                         <li><a href="{{ route('donation_form') }}" class="group flex items-center gap-2 text-sm text-primary-300 hover:text-white transition-all duration-200"><span class="w-1.5 h-1.5 rounded-full bg-primary-500 group-hover:bg-primary-300 transition-colors"></span> Donate</a></li>
