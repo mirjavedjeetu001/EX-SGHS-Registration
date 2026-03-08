@@ -15,7 +15,7 @@
                 </svg>
             </div>
             <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">BR Panel</h1>
-            <p class="text-indigo-100 text-lg max-w-2xl mx-auto">Batch Representatives of EX-Students' Association, Sylhet Govt. High School</p>
+            <p class="text-indigo-100 text-lg max-w-2xl mx-auto">Batch Representatives of EX-Students' Association, Satkhira Govt. High School</p>
             @php 
                 $brCount = $all_public_br->count(); 
                 $batchCount = $all_public_br->pluck('Batch')->unique()->count();

@@ -15,7 +15,7 @@
                 </svg>
             </div>
             <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3">Admin Panel</h1>
-            <p class="text-purple-100 text-lg max-w-2xl mx-auto">Executive Committee & Moderators of EX-Students' Association, Sylhet Govt. High School</p>
+            <p class="text-purple-100 text-lg max-w-2xl mx-auto">Executive Committee & Moderators of EX-Students' Association, Satkhira Govt. High School</p>
             @php 
                 $adminCount = $all_public_admin->count(); 
                 $batchCount = $all_public_admin->pluck('Batch')->unique()->count();
