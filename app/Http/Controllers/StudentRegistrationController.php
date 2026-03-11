@@ -732,9 +732,34 @@ class StudentRegistrationController extends Controller
 
                     // Get guest count and donation from session
                     $isUpdate = ($data2[0]->value1 ?? '') === 'update' || session('is_update_registration');
-                    $guestCount = intval(session('new_guest_count', session('guest_count', 0)));
-                    $donationAmount = floatval(session('new_donation_amount', session('donation_amount', 0)));
                     $paymentAmount = floatval($data2[0]->amount);
+
+                    if ($isUpdate) {
+                        $guestCount = intval(session('new_guest_count', session('guest_count', 0)));
+                        $donationAmount = floatval(session('new_donation_amount', session('donation_amount', 0)));
+                    } else {
+                        // For new registrations, calculate guest count from payment amount
+                        // to avoid stale session data issues
+                        $regFee = floatval($event->registration_fee ?? 0);
+                        $guestFee = floatval($event->guest_fee ?? $regFee);
+                        $sessionGuests = intval(session('guest_count', 0));
+                        $donationAmount = floatval(session('donation_amount', 0));
+                        
+                        // Validate: expected = regFee + (guests * guestFee) + donation
+                        if ($guestFee > 0 && $sessionGuests > 0) {
+                            $expectedAmount = $regFee + ($sessionGuests * $guestFee) + $donationAmount;
+                            // If payment matches expected, use session guest count; otherwise recalculate
+                            if (abs($expectedAmount - $paymentAmount) < 1) {
+                                $guestCount = $sessionGuests;
+                            } else {
+                                // Recalculate: subtract reg fee and donation, divide by guest fee
+                                $remainingAmount = $paymentAmount - $regFee - $donationAmount;
+                                $guestCount = $guestFee > 0 ? max(0, intval(round($remainingAmount / $guestFee))) : 0;
+                            }
+                        } else {
+                            $guestCount = $sessionGuests;
+                        }
+                    }
 
                     // Check for existing registration
                     $existingReg = EventRegistration::where('event_id', $event->id)
@@ -763,7 +788,7 @@ class StudentRegistrationController extends Controller
                             'size' => $data2[0]->value1,
                             'remark' => $data2[0]->value4,
                             'payment_status' => 'paid',
-                            'total_amount' => $totalAmount,
+                            'total_amount' => $paymentAmount,
                             'guest_count' => $guestCount,
                             'donation_amount' => $donationAmount,
                         ]);
