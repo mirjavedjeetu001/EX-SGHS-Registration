@@ -454,9 +454,11 @@ class PublicController extends Controller
                 if ($existingReg) {
                     // This is an update - add to existing totals
                     $newTotalAmount = $existingReg->total_amount + $paymentAmount;
+                    $oldGuestCount = $existingReg->guest_count;
+                    $finalGuestCount = $newGuestCount ?: $existingReg->guest_count;
                     
                     $existingReg->update([
-                        'guest_count' => $newGuestCount ?: $existingReg->guest_count,
+                        'guest_count' => $finalGuestCount,
                         'donation_amount' => $newDonationAmount ?: $existingReg->donation_amount,
                         'total_amount' => $newTotalAmount,
                         'payment_status' => 'paid',
@@ -474,8 +476,13 @@ class PublicController extends Controller
                     
                     request()->session()->forget(['student_id', 'custom_fields', 'guest_count', 'donation_amount', 'existing_registration_id', 'is_update_registration', 'new_guest_count', 'new_donation_amount']);
                     
-                    // Send updated SMS
-                    $this->send_sms($student, $event, $existingReg);
+                    // Send appropriate SMS
+                    if ($finalGuestCount > $oldGuestCount) {
+                        $addedGuests = $finalGuestCount - $oldGuestCount;
+                        $this->send_guest_update_sms($student, $event, $existingReg, $addedGuests);
+                    } else {
+                        $this->send_sms($student, $event, $existingReg);
+                    }
                     
                     return view('success_page', [
                         'type' => $isUpdate ? 'updated' : 'paid', 
@@ -540,23 +547,45 @@ class PublicController extends Controller
 
     private function send_sms($student, $event, $registration = null)
     {
+        // Simple SMS: success + event name + token (if applicable)
+        if ($registration && $registration->token && $event->category == 1) {
+            $message = "Success! " . $event->title . "\nToken: " . $registration->token . "\n-EXSGHS";
+        } else {
+            $message = "Success! Registered for " . $event->title . "\n-EXSGHS";
+        }
+
+        $this->dispatch_sms($student->PhoneNumber, $message);
+        
+        // Send email with token if available
+        if ($registration && $registration->token && $student->Email && $event->category == 1) {
+            $this->sendTokenEmail($student, $event, $registration);
+        }
+    }
+
+    private function send_guest_update_sms($student, $event, $registration, $addedGuests)
+    {
+        $guestWord = $addedGuests == 1 ? 'guest has' : 'guests have';
+        $message = "Update! " . $addedGuests . " " . $guestWord . " been added to your registration for " . $event->title . ".";
+        $message .= "\nTotal Guests: " . $registration->guest_count;
+        $message .= "\nTotal Amount: BDT " . number_format($registration->total_amount, 0);
+        if ($registration->token) {
+            $message .= "\nToken: " . $registration->token;
+        }
+        $message .= "\n-EXSGHS";
+
+        $this->dispatch_sms($student->PhoneNumber, $message);
+    }
+
+    private function dispatch_sms($phone, $message)
+    {
         $url = "http://bulksmsbd.net/api/smsapi";
         $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
         $senderid = "8809601004500";
-        
-        // Simple SMS: success + event name + token (if applicable)
-        if ($registration && $registration->token && $event->category == 1) {
-            // Event category with token
-            $message = "Success! " . $event->title . "\nToken: " . $registration->token . "\n-EXSGHS";
-        } else {
-            // General category or no token
-            $message = "Success! Registered for " . $event->title . "\n-EXSGHS";
-        }
 
         $data_sms = [
             "api_key" => $api_key,
             "senderid" => $senderid,
-            "number" => $student->PhoneNumber,
+            "number" => $phone,
             "message" => $message,
             "type" => "text"
         ];
@@ -568,11 +597,6 @@ class PublicController extends Controller
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_exec($ch);
         curl_close($ch);
-        
-        // Send email with token if available
-        if ($registration && $registration->token && $student->Email && $event->category == 1) {
-            $this->sendTokenEmail($student, $event, $registration);
-        }
     }
     
     /**

@@ -191,6 +191,25 @@
             font-weight: 600;
             margin-top: 4px;
         }
+        .guest-of-label {
+            font-size: 9px;
+            color: #764ba2;
+            font-weight: 600;
+            margin-bottom: 2px;
+            letter-spacing: 0.5px;
+        }
+        .token-card.is-guest::before {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 50%, #feca57 100%);
+        }
+        .token-card.is-guest .token-top {
+            background: linear-gradient(135deg, #2d1b69 0%, #11001c 100%);
+        }
+        .token-card.is-guest .token-top::after {
+            border-top-color: #11001c;
+        }
+        .token-card.is-guest .brand {
+            color: #f093fb;
+        }
         
         .batch-badge {
             display: inline-block;
@@ -274,6 +293,15 @@
             .token-top::after {
                 border-top-color: #1a1a2e !important;
             }
+            .token-card.is-guest .token-top {
+                background: #2d1b69 !important;
+            }
+            .token-card.is-guest .token-top::after {
+                border-top-color: #2d1b69 !important;
+            }
+            .token-card.is-guest::before {
+                background: #f093fb !important;
+            }
             .brand { color: #667eea !important; }
             .event-title { color: #fff !important; }
             .event-date { color: #a5b4fc !important; }
@@ -307,7 +335,10 @@
             <div class="header-top">
                 <div>
                     <h1>🎫 {{ $event->title ?? 'Event Tokens' }}</h1>
-                    <p>Total: {{ $registrations->count() }} premium tokens</p>
+                    @php
+                        $totalTokens = $registrations->count() + $registrations->sum('guest_count');
+                    @endphp
+                    <p>Total: {{ $totalTokens }} tokens ({{ $registrations->count() }} members + {{ $registrations->sum('guest_count') }} guests)</p>
                 </div>
                 <div style="display: flex; gap: 10px;">
                     <a href="{{ url()->previous() }}" class="btn btn-back">← Back</a>
@@ -326,8 +357,14 @@
                         <option value="{{ $batch }}">{{ $batch }}</option>
                     @endforeach
                 </select>
+                <label>👤 Type:</label>
+                <select id="typeFilter" onchange="applyFilters()">
+                    <option value="">All Tokens</option>
+                    <option value="member">Members Only</option>
+                    <option value="guest">Guests Only</option>
+                </select>
                 <div class="filter-count">
-                    <span id="visibleCount">{{ $registrations->count() }}</span> tokens
+                    <span id="visibleCount">{{ $totalTokens }}</span> tokens
                 </div>
             </div>
         </div>
@@ -337,7 +374,12 @@
     @if($registrations->count() > 0)
     <div class="tokens-grid" id="tokensGrid">
         @foreach($registrations as $reg)
-        <div class="token-card" data-batch="{{ $reg->Batch ?? '' }}" data-name="{{ $reg->FullName ?? '' }}" data-token="{{ $reg->token }}" data-amount="{{ $reg->total_amount ?? 0 }}" data-status="{{ $reg->payment_status ?? '' }}" data-guests="{{ $reg->guest_count ?? 0 }}">
+        {{-- Member's own token card --}}
+        @php
+            $guestCount = $reg->guest_count ?? 0;
+            $regFee = $event->registration_fee ?? 0;
+        @endphp
+        <div class="token-card" data-batch="{{ $reg->Batch ?? '' }}" data-name="{{ $reg->FullName ?? '' }}" data-token="{{ $reg->token }}" data-amount="{{ $regFee }}" data-status="{{ $reg->payment_status ?? '' }}" data-guests="{{ $guestCount }}" data-type="member">
             <div class="token-top">
                 <div class="brand">✦ EX-SGHS ✦</div>
                 <div class="event-title">{{ Str::limit($event->title, 22) }}</div>
@@ -347,8 +389,8 @@
                 <div class="token-number">{{ $reg->token }}</div>
                 <div class="attendee-name">{{ $reg->FullName ?? 'N/A' }}</div>
                 <div class="batch-badge">Batch {{ $reg->Batch ?? 'N/A' }}</div>
-                @if(($reg->guest_count ?? 0) > 0)
-                <div class="guest-badge">+{{ $reg->guest_count }} Guest{{ $reg->guest_count > 1 ? 's' : '' }}</div>
+                @if($guestCount > 0)
+                <div class="guest-badge">+{{ $guestCount }} Guest{{ $guestCount > 1 ? 's' : '' }}</div>
                 @endif
             </div>
             <div class="token-footer">
@@ -358,6 +400,29 @@
                 <span class="amount">৳{{ number_format($reg->total_amount ?? 0, 0) }}</span>
             </div>
         </div>
+
+        {{-- Separate token cards for each guest --}}
+        @for($g = 1; $g <= $guestCount; $g++)
+        <div class="token-card is-guest" data-batch="{{ $reg->Batch ?? '' }}" data-name="{{ $reg->FullName ?? '' }}" data-token="{{ $reg->token }}-G{{ $g }}" data-amount="{{ $regFee }}" data-status="{{ $reg->payment_status ?? '' }}" data-guests="0" data-type="guest">
+            <div class="token-top">
+                <div class="brand">✦ EX-SGHS ✦</div>
+                <div class="event-title">{{ Str::limit($event->title, 22) }}</div>
+                <div class="event-date">{{ $event->from_date ? \Carbon\Carbon::parse($event->from_date)->format('d M Y') : '' }}</div>
+            </div>
+            <div class="token-body">
+                <div class="token-number">{{ $reg->token }}-G{{ $g }}</div>
+                <div class="guest-of-label">Guest of</div>
+                <div class="attendee-name">{{ $reg->FullName ?? 'N/A' }}</div>
+                <div class="batch-badge">Guest {{ $g }}</div>
+            </div>
+            <div class="token-footer">
+                <span class="{{ strtolower($reg->payment_status) == 'paid' ? 'status-paid' : 'status-pending' }}">
+                    {{ $reg->payment_status ?? 'N/A' }}
+                </span>
+                <span class="amount">৳{{ number_format($regFee, 0) }}</span>
+            </div>
+        </div>
+        @endfor
         @endforeach
     </div>
     @else
@@ -369,12 +434,19 @@
 
     <script>
         function filterByBatch() {
+            applyFilters();
+        }
+
+        function applyFilters() {
             var batch = document.getElementById('batchFilter').value;
+            var type = document.getElementById('typeFilter').value;
             var cards = document.querySelectorAll('.token-card');
             var visible = 0;
             
             cards.forEach(function(card) {
-                if (batch === '' || card.dataset.batch === batch) {
+                var batchMatch = (batch === '' || card.dataset.batch === batch);
+                var typeMatch = (type === '' || card.dataset.type === type);
+                if (batchMatch && typeMatch) {
                     card.classList.remove('hidden');
                     visible++;
                 } else {
@@ -387,25 +459,31 @@
         
         function downloadCSV() {
             var batch = document.getElementById('batchFilter').value;
+            var type = document.getElementById('typeFilter').value;
             var cards = document.querySelectorAll('.token-card');
-            var csv = 'Token,Name,Batch,Guests,Amount,Status\n';
+            var csv = 'Token,Type,Name,Batch,Amount,Status\n';
             
             cards.forEach(function(card) {
-                if (batch === '' || card.dataset.batch === batch) {
+                var batchMatch = (batch === '' || card.dataset.batch === batch);
+                var typeMatch = (type === '' || card.dataset.type === type);
+                if (batchMatch && typeMatch) {
                     var token = card.dataset.token || '';
+                    var ctype = card.dataset.type === 'guest' ? 'Guest of ' + (card.dataset.name || '') : 'Member';
                     var name = (card.dataset.name || '').replace(/,/g, ' ');
                     var b = card.dataset.batch || '';
-                    var guests = card.dataset.guests || '0';
                     var amount = card.dataset.amount || '0';
                     var status = card.dataset.status || '';
-                    csv += token + ',' + name + ',' + b + ',' + guests + ',' + amount + ',' + status + '\n';
+                    csv += token + ',' + ctype.replace(/,/g, ' ') + ',' + name + ',' + b + ',' + amount + ',' + status + '\n';
                 }
             });
             
+            var suffix = '';
+            if (batch) suffix += '-batch-' + batch;
+            if (type) suffix += '-' + type + 's';
             var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             var link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = 'tokens' + (batch ? '-batch-' + batch : '') + '.csv';
+            link.download = 'tokens' + suffix + '.csv';
             link.click();
         }
     </script>

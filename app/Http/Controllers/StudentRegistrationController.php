@@ -731,9 +731,10 @@ class StudentRegistrationController extends Controller
                     }
 
                     // Get guest count and donation from session
-                    $guestCount = intval(session('guest_count', 0));
-                    $donationAmount = floatval(session('donation_amount', 0));
-                    $totalAmount = floatval($data2[0]->amount);
+                    $isUpdate = ($data2[0]->value1 ?? '') === 'update' || session('is_update_registration');
+                    $guestCount = intval(session('new_guest_count', session('guest_count', 0)));
+                    $donationAmount = floatval(session('new_donation_amount', session('donation_amount', 0)));
+                    $paymentAmount = floatval($data2[0]->amount);
 
                     // Check for existing registration
                     $existingReg = EventRegistration::where('event_id', $event->id)
@@ -741,13 +742,17 @@ class StudentRegistrationController extends Controller
                         ->first();
                     
                     if ($existingReg) {
+                        // Calculate new total: add payment to existing total for updates
+                        $newTotalAmount = $isUpdate ? ($existingReg->total_amount + $paymentAmount) : $paymentAmount;
+                        $oldGuestCount = $existingReg->guest_count;
+                        $newGuestCount = $guestCount ?: $existingReg->guest_count;
+
                         // Update existing registration with payment
                         $existingReg->update([
                             'payment_status' => 'paid',
-                            'total_amount' => $totalAmount,
-                            'guest_count' => $guestCount ?: $existingReg->guest_count,
+                            'total_amount' => $newTotalAmount,
+                            'guest_count' => $newGuestCount,
                             'donation_amount' => $donationAmount ?: $existingReg->donation_amount,
-                            'size' => $data2[0]->value1 ?: $existingReg->size,
                             'remark' => $data2[0]->value4 ?: $existingReg->remark,
                         ]);
                         $registration = $existingReg;
@@ -776,8 +781,15 @@ class StudentRegistrationController extends Controller
                     PaymentLog::where('order_id', $data2[0]->order_id)
                         ->update(['registration_created' => true]);
                     
-                    request()->session()->forget(['student_id', 'guest_count', 'donation_amount']);
-                    $this->send_sms($student, $event, $registration);
+                    request()->session()->forget(['student_id', 'guest_count', 'donation_amount', 'new_guest_count', 'new_donation_amount', 'is_update_registration', 'existing_registration_id']);
+
+                    // Send appropriate SMS
+                    if ($isUpdate && isset($oldGuestCount) && $newGuestCount > $oldGuestCount) {
+                        $addedGuests = $newGuestCount - $oldGuestCount;
+                        $this->send_guest_update_sms($student, $event, $registration, $addedGuests);
+                    } else {
+                        $this->send_sms($student, $event, $registration);
+                    }
                     
                     // Send email with token and invoice
                     $this->send_event_email($student, $event, $registration);
@@ -965,10 +977,33 @@ class StudentRegistrationController extends Controller
             $message = "Dear, " . $student->FullName . "\nYou are Successfully Registered to " . $event->title . "\n\n-EXSGHS";
         }
 
+        $this->dispatch_sms($student->PhoneNumber, $message);
+    }
+
+    private function send_guest_update_sms($student, $event, $registration, $addedGuests)
+    {
+        $guestWord = $addedGuests == 1 ? 'guest has' : 'guests have';
+        $message = "Update! " . $addedGuests . " " . $guestWord . " been added to your registration for " . $event->title . ".";
+        $message .= "\nTotal Guests: " . $registration->guest_count;
+        $message .= "\nTotal Amount: BDT " . number_format($registration->total_amount, 0);
+        if ($registration->token) {
+            $message .= "\nToken: " . $registration->token;
+        }
+        $message .= "\n-EXSGHS";
+
+        $this->dispatch_sms($student->PhoneNumber, $message);
+    }
+
+    private function dispatch_sms($phone, $message)
+    {
+        $url = "http://bulksmsbd.net/api/smsapi";
+        $api_key = "7Jq0TiUNZ7N4kEaaXLCy";
+        $senderid = "8809617612499";
+
         $data_sms = [
             "api_key" => $api_key,
             "senderid" => $senderid,
-            "number" => $student->PhoneNumber,
+            "number" => $phone,
             "message" => $message,
             "type" => "text"
         ];
