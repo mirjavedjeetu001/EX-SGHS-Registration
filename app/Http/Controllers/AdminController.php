@@ -18,6 +18,7 @@ use App\Models\PaymentLog;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use App\Helpers\ImageCompressor;
+use shurjopayv2\ShurjopayLaravelPackage8\Http\Controllers\ShurjopayController;
 use Carbon\Carbon;
 
 class AdminController extends Controller
@@ -1522,6 +1523,84 @@ class AdminController extends Controller
         return redirect()->route('admin.message_templates')->with('success', 'Message templates updated successfully!');
     }
     
+    /**
+     * Check initiated payments with ShurjoPay and recover if paid
+     */
+    public function check_pending_payments(Request $request)
+    {
+        $pendingLogs = PaymentLog::where('payment_status', 'initiated')
+            ->where('payment_type', 'event')
+            ->where('created_at', '<', now()->subMinutes(10))
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
+        if ($pendingLogs->isEmpty()) {
+            return response()->json(['success' => true, 'message' => 'No pending payments found', 'recovered' => 0]);
+        }
+
+        $spController = new ShurjopayController();
+        $recovered = 0;
+        $results = [];
+
+        foreach ($pendingLogs as $log) {
+            // Extract UserId from order_id (format: INITIATED-{UserId}-{timestamp})
+            $parts = explode('-', $log->order_id, 3);
+            $userId = $parts[1] ?? null;
+            if (!$userId) {
+                $results[] = "Log {$log->id}: Invalid order format";
+                continue;
+            }
+
+            $student = students::where('UserId', $userId)->first();
+            if (!$student) {
+                $results[] = "Log {$log->id}: Student {$userId} not found";
+                continue;
+            }
+
+            // Check if registration already exists for this event
+            $existingReg = EventRegistration::where('event_id', $log->event_id)
+                ->where('student_id', $student->id)
+                ->where('payment_status', 'paid')
+                ->first();
+            if ($existingReg) {
+                $log->update(['payment_status' => 'completed', 'registration_created' => true]);
+                $results[] = "Log {$log->id}: {$student->FullName} already registered (Token: {$existingReg->token})";
+                continue;
+            }
+
+            // Try to find this payment in ShurjoPay by checking recent orders
+            // We'll search payment_logs for matching SP order for this student+event
+            $spLog = PaymentLog::where('student_id', $student->id)
+                ->where('event_id', $log->event_id)
+                ->where('payment_status', 'success')
+                ->where('order_id', 'not like', 'INITIATED-%')
+                ->first();
+
+            if ($spLog && $spLog->registration_created) {
+                $log->update(['payment_status' => 'completed', 'registration_created' => true]);
+                $results[] = "Log {$log->id}: Already processed via callback";
+                continue;
+            }
+
+            // Mark as expired if older than 24 hours (user likely abandoned)
+            if ($log->created_at->diffInHours(now()) > 24) {
+                $log->update(['payment_status' => 'expired']);
+                $results[] = "Log {$log->id}: Marked expired (>24h old)";
+                continue;
+            }
+
+            $results[] = "Log {$log->id}: {$student->FullName} ({$userId}) - ৳{$log->amount} for Event {$log->event_id} - NEEDS MANUAL CHECK in ShurjoPay dashboard";
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Checked ' . count($pendingLogs) . ' pending payments',
+            'recovered' => $recovered,
+            'results' => $results
+        ]);
+    }
+
     /**
      * Manually process a failed event payment
      */

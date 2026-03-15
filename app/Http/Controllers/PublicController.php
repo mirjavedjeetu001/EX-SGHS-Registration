@@ -7,6 +7,7 @@ use App\Models\EventField;
 use App\Models\EventFieldValue;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
+use App\Models\PaymentLog;
 use Illuminate\Http\Request;
 use App\Models\students;
 use Illuminate\Support\Facades\DB;
@@ -258,6 +259,25 @@ class PublicController extends Controller
                 'value3' => $id,
                 'value4' => $request->post('remark'),
             );
+            // Log payment initiation before redirecting to ShurjoPay
+            try {
+                PaymentLog::create([
+                    'student_id' => $student->id,
+                    'order_id' => 'INITIATED-' . $student->UserId . '-' . time(),
+                    'full_name' => $student->FullName,
+                    'phone_number' => $student->PhoneNumber,
+                    'email' => $student->Email,
+                    'batch' => $student->Batch,
+                    'amount' => $additionalAmount,
+                    'payment_status' => 'initiated',
+                    'payment_type' => 'event',
+                    'event_id' => $id,
+                    'registration_created' => false,
+                ]);
+            } catch (\Exception $e) {
+                \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
+            }
+
             $shurjopay_service = new ShurjopayController();
             return $shurjopay_service->checkout($info);
         }
@@ -282,6 +302,25 @@ class PublicController extends Controller
             'value3' => $id,
             'value4' => $request->post('remark'),
         );
+        // Log payment initiation before redirecting to ShurjoPay
+        try {
+            PaymentLog::create([
+                'student_id' => $student->id,
+                'order_id' => 'INITIATED-' . $student->UserId . '-' . time(),
+                'full_name' => $student->FullName,
+                'phone_number' => $student->PhoneNumber,
+                'email' => $student->Email,
+                'batch' => $student->Batch,
+                'amount' => $request->post('registration_fee'),
+                'payment_status' => 'initiated',
+                'payment_type' => 'event',
+                'event_id' => $id,
+                'registration_created' => false,
+            ]);
+        } catch (\Exception $e) {
+            \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
+        }
+
         $shurjopay_service = new ShurjopayController();
         return $shurjopay_service->checkout($info);
     }
@@ -776,6 +815,25 @@ class PublicController extends Controller
             'value4' => 'Bulk registration by ' . $loggeduserinfo->FullName,
         );
         
+        // Log payment initiation before redirecting to ShurjoPay
+        try {
+            PaymentLog::create([
+                'student_id' => $loggeduserinfo->id,
+                'order_id' => 'INITIATED-BULK-' . $loggeduserinfo->UserId . '-' . time(),
+                'full_name' => $loggeduserinfo->FullName,
+                'phone_number' => $loggeduserinfo->PhoneNumber,
+                'email' => $loggeduserinfo->Email,
+                'batch' => $loggeduserinfo->Batch,
+                'amount' => $request->input('total_amount'),
+                'payment_status' => 'initiated',
+                'payment_type' => 'event',
+                'event_id' => $id,
+                'registration_created' => false,
+            ]);
+        } catch (\Exception $e) {
+            \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
+        }
+
         $shurjopay_service = new ShurjopayController();
         return $shurjopay_service->checkout($info);
     }

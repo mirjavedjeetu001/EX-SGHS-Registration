@@ -745,16 +745,15 @@ class StudentRegistrationController extends Controller
                         $sessionGuests = intval(session('guest_count', 0));
                         $donationAmount = floatval(session('donation_amount', 0));
                         
-                        // Validate: expected = regFee + (guests * guestFee) + donation
-                        if ($guestFee > 0 && $sessionGuests > 0) {
+                        // Always recalculate guest count from payment amount to prevent stale session issues
+                        if ($guestFee > 0) {
                             $expectedAmount = $regFee + ($sessionGuests * $guestFee) + $donationAmount;
-                            // If payment matches expected, use session guest count; otherwise recalculate
                             if (abs($expectedAmount - $paymentAmount) < 1) {
                                 $guestCount = $sessionGuests;
                             } else {
-                                // Recalculate: subtract reg fee and donation, divide by guest fee
+                                // Recalculate from payment amount
                                 $remainingAmount = $paymentAmount - $regFee - $donationAmount;
-                                $guestCount = $guestFee > 0 ? max(0, intval(round($remainingAmount / $guestFee))) : 0;
+                                $guestCount = max(0, intval(round($remainingAmount / $guestFee)));
                             }
                         } else {
                             $guestCount = $sessionGuests;
@@ -805,6 +804,15 @@ class StudentRegistrationController extends Controller
                     // Mark payment log as registration created
                     PaymentLog::where('order_id', $data2[0]->order_id)
                         ->update(['registration_created' => true]);
+                    
+                    // Also mark any 'initiated' pre-checkout log for this student+event as completed
+                    $customerOrderId = $data2[0]->customer_order_id ?? null;
+                    if ($customerOrderId) {
+                        PaymentLog::where('order_id', 'like', 'INITIATED-' . $customerOrderId . '-%')
+                            ->where('event_id', $event->id)
+                            ->where('payment_status', 'initiated')
+                            ->update(['payment_status' => 'completed', 'registration_created' => true]);
+                    }
                     
                     request()->session()->forget(['student_id', 'guest_count', 'donation_amount', 'new_guest_count', 'new_donation_amount', 'is_update_registration', 'existing_registration_id']);
 

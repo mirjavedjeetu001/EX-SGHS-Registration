@@ -600,6 +600,7 @@ Route::post('/admin/message-templates/update', [AdminController::class, 'message
 // Payment Logs & Recovery (Admin only)
 Route::get('/admin/payment-logs', [AdminController::class, 'payment_logs'])->name('admin.payment_logs');
 Route::post('/admin/recover-event-payment', [AdminController::class, 'recover_event_payment'])->name('admin.recover_event_payment');
+Route::post('/admin/check-pending-payments', [AdminController::class, 'check_pending_payments'])->name('admin.check_pending_payments');
 Route::post('/admin/quick-add-event-registration', [AdminController::class, 'quick_add_event_registration'])->name('admin.quick_add_event_registration');
 Route::get('/admin/run-payment-log-migration', [AdminController::class, 'run_payment_log_migration'])->name('admin.run_payment_log_migration');
 
