@@ -651,10 +651,15 @@ $(function() {
             // Amount column
             var amt = parseFloat(reg.total_amount) || 0;
             var payStatus = reg.payment_status || '';
+            var isManual = (reg.remark === 'manual');
             if (payStatus === 'free') {
                 html += '<td class="text-slate-400">Free</td>';
             } else {
-                html += '<td class="font-semibold text-emerald-600">৳' + amt.toLocaleString() + '</td>';
+                html += '<td class="font-semibold text-emerald-600">৳' + amt.toLocaleString();
+                if (isManual) {
+                    html += ' <span class="badge-sm" style="background:rgba(245,158,11,0.12);color:#d97706;font-size:0.6rem;margin-left:4px;">Manual</span>';
+                }
+                html += '</td>';
             }
             
             fields.forEach(function(f) {

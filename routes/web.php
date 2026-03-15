@@ -796,6 +796,11 @@ Route::get('/admin/event/view/{id}', [EventController::class, 'view'])->name('ev
 Route::put('/admin/event/{id}', [EventController::class, 'status'])->name('event.edit__status');
 Route::get('/admin/event/delete/{id}', [EventController::class, 'delete'])->name('event.delete');
 
+Route::get('/admin/events/manual-registration', [EventController::class, 'manualRegistration'])->name('event.manual_registration');
+Route::post('/admin/events/manual-registration', [EventController::class, 'manualRegistrationSubmit'])->name('event.manual_registration.submit');
+Route::get('/admin/events/manual-registration/search', [EventController::class, 'searchMember'])->name('event.manual_registration.search');
+Route::get('/admin/events/manual-registration/check', [EventController::class, 'checkRegistration'])->name('event.manual_registration.check');
+
 Route::get('/admin/events/report', [EventController::class, 'report'])->name('event.report.view');
 Route::get('/admin/events/report/fields/{eventId}', [EventController::class, 'reportFields'])->name('event.report.fields');
 Route::get('/admin/events/report/data', [EventController::class, 'reportData'])->name('event.report.data');

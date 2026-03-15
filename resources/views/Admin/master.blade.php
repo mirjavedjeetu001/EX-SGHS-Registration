@@ -279,6 +279,14 @@
                 Event Report
             </a>
 
+            <a href="{{ route("event.manual_registration") }}"
+               class="sidebar-nav-link {{ request()->routeIs("event.manual_registration*") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("event.manual_registration*") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                </div>
+                Manual Registration
+            </a>
+
             {{-- Settings Section --}}
             <div class="sidebar-divider my-4 mx-2"></div>
             <p class="px-3 mb-2.5 text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em]">Settings</p>
