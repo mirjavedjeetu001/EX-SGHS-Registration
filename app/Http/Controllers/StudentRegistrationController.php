@@ -617,9 +617,15 @@ class StudentRegistrationController extends Controller
             }
         }
         
-        // Create payment log entry (wrapped in try-catch to not break payment flow if logging fails)
+        // Create or update payment log entry (prevent duplicates)
         try {
-            PaymentLog::create($logData);
+            $existingLog = PaymentLog::where('order_id', $logData['order_id'])->first();
+            if ($existingLog) {
+                // Update existing log with latest status
+                $existingLog->update($logData);
+            } else {
+                PaymentLog::create($logData);
+            }
         } catch (\Exception $e) {
             \Log::warning('PaymentLog failed: ' . $e->getMessage());
         }

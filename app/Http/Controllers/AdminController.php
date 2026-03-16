@@ -905,6 +905,16 @@ class AdminController extends Controller
     {
         $query = PaymentLog::query()->orderBy('created_at', 'desc');
         
+        // Exclude "initiated" entries that have registration_created = true
+        // Also exclude "completed" status (these were initiated that succeeded)
+        $query->where(function($q) {
+            $q->whereNotIn('payment_status', ['initiated', 'completed', 'expired'])
+              ->orWhere(function($q2) {
+                  $q2->where('payment_status', 'initiated')
+                     ->where('registration_created', false);
+              });
+        });
+        
         // Filter by status
         if ($request->filled('status')) {
             $query->where('payment_status', $request->status);
@@ -928,9 +938,9 @@ class AdminController extends Controller
             $query->whereDate('created_at', '<=', $request->to_date);
         }
         
-        // Get stats
+        // Get stats (exclude internal statuses like initiated/completed/expired)
         $stats = [
-            'total' => PaymentLog::count(),
+            'total' => PaymentLog::whereNotIn('payment_status', ['initiated', 'completed', 'expired'])->count(),
             'success' => PaymentLog::where('payment_status', 'success')->count(),
             'failed' => PaymentLog::where('payment_status', 'failed')->count(),
             'total_amount' => PaymentLog::where('payment_status', 'success')->sum('amount'),

@@ -265,7 +265,8 @@ class EventController extends Controller
 
     public function manualRegistration()
     {
-        $events = Event::where('is_active', true)->orderByDesc('id')->get();
+        // Show all events for admin manual registration (not just active ones)
+        $events = Event::orderByDesc('id')->get();
         return view('Admin.event.manual_registration', compact('events'));
     }
 
