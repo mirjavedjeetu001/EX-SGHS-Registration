@@ -88,6 +88,11 @@ class HomeController extends Controller
                 ->where('event_id', $ae->id)
                 ->sum('guest_count') ?: 0;
             
+            // Get total teacher count for this event
+            $teacherCount = DB::table('event_registrations')
+                ->where('event_id', $ae->id)
+                ->sum('teacher_count') ?: 0;
+            
             // Get total donation amount for this event
             $donationAmount = DB::table('event_registrations')
                 ->where('event_id', $ae->id)
@@ -99,6 +104,7 @@ class HomeController extends Controller
                 'title' => $ae->title,
                 'total' => (int) $batchData->sum('total'),
                 'guest_count' => (int) $guestCount,
+                'teacher_count' => (int) $teacherCount,
                 'donation_amount' => (float) $donationAmount,
                 'batches' => $batchData->count() > 0 
                     ? $batchData->map(function ($b) {

@@ -297,7 +297,7 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
         @endif
 
         {{-- Quick Stats for selected event --}}
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
             <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-100 transition-all">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm">
@@ -305,7 +305,7 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                     </div>
                     <div>
                         <p class="text-xl font-bold text-gray-900" x-text="currentTotal">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Total Registered</p>
+                        <p class="text-xs text-gray-500 font-medium">Members</p>
                     </div>
                 </div>
             </div>
@@ -316,7 +316,29 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                     </div>
                     <div>
                         <p class="text-xl font-bold text-gray-900" x-text="guestCount">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Guest Count</p>
+                        <p class="text-xs text-gray-500 font-medium">Guests</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-violet-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-violet-500 to-violet-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10h6m-6 4h6"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-gray-900" x-text="teacherCount">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Teachers</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm hover:shadow-md hover:border-green-100 transition-all">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-xl font-bold text-green-600" x-text="grandTotal">0</p>
+                        <p class="text-xs text-gray-500 font-medium">Grand Total</p>
                     </div>
                 </div>
             </div>
@@ -338,7 +360,7 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                     </div>
                     <div>
                         <p class="text-xl font-bold text-gray-900" x-text="currentBatches">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Batches Joined</p>
+                        <p class="text-xs text-gray-500 font-medium">Batches</p>
                     </div>
                 </div>
             </div>
@@ -360,7 +382,7 @@ if (function_exists('opcache_reset')) { opcache_reset(); }
                     </div>
                     <div>
                         <p class="text-xl font-bold text-gray-900" x-text="avgPerBatch">0</p>
-                        <p class="text-xs text-gray-500 font-medium">Avg / Batch</p>
+                        <p class="text-xs text-gray-500 font-medium">Avg/Batch</p>
                     </div>
                 </div>
             </div>
@@ -995,6 +1017,8 @@ function eventRegChart() {
         currentTotal: eventsData.length > 0 ? eventsData[0].total : 0,
         currentBatches: eventsData.length > 0 ? eventsData[0].batches.length : 0,
         guestCount: eventsData.length > 0 ? (eventsData[0].guest_count || 0) : 0,
+        teacherCount: eventsData.length > 0 ? (eventsData[0].teacher_count || 0) : 0,
+        grandTotal: eventsData.length > 0 ? (eventsData[0].total + (eventsData[0].guest_count || 0) + (eventsData[0].teacher_count || 0)) : 0,
         donationAmount: eventsData.length > 0 ? (eventsData[0].donation_amount || 0) : 0,
         topBatch: '—',
         avgPerBatch: 0,
@@ -1011,6 +1035,8 @@ function eventRegChart() {
             this.currentTotal = ev.total;
             this.currentBatches = ev.batches.length;
             this.guestCount = ev.guest_count || 0;
+            this.teacherCount = ev.teacher_count || 0;
+            this.grandTotal = ev.total + (ev.guest_count || 0) + (ev.teacher_count || 0);
             this.donationAmount = ev.donation_amount || 0;
             this.currentData = ev.batches.map(function(b) { return { label: String(b.Batch), y: Number(b.total) }; });
             // top batch
