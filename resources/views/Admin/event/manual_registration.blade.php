@@ -273,8 +273,22 @@
             {{-- Guest Count --}}
             <div id="guestField" style="display:none;">
                 <label class="modern-label" id="guestLabel">Guests</label>
-                <input type="number" class="modern-input" name="guest_count" id="guestCount" value="0" min="0" max="10">
+                <input type="number" class="modern-input" name="guest_count" id="guestCount" value="0" min="0">
                 <p class="text-xs text-slate-400 mt-1">Guest fee: ৳<span id="guestFeeInfo">0</span> each</p>
+            </div>
+
+            {{-- Teachers --}}
+            <div id="teacherField" style="display:none;">
+                <label class="modern-label">Teachers</label>
+                <input type="number" class="modern-input" name="teacher_count" id="teacherCount" value="0" min="0">
+                <p class="text-xs text-slate-400 mt-1">Teacher fee: ৳<span id="teacherFeeInfo">0</span> each</p>
+            </div>
+
+            {{-- Teacher Phone --}}
+            <div id="teacherPhoneField" style="display:none;">
+                <label class="modern-label">Teacher Phone (for SMS)</label>
+                <input type="text" class="modern-input" name="teacher_phone" id="teacherPhone" placeholder="01XXXXXXXXX">
+                <p class="text-xs text-slate-400 mt-1">SMS will be sent to this number</p>
             </div>
 
             {{-- Donation --}}
@@ -300,6 +314,10 @@
                 <div id="sumGuestRow" style="display:none;">
                     <span class="text-slate-500">Guest Fee:</span>
                     <span class="font-bold text-slate-700 ml-1">৳<span id="sumGuestFee">0</span></span>
+                </div>
+                <div id="sumTeacherRow" style="display:none;">
+                    <span class="text-slate-500">Teacher Fee:</span>
+                    <span class="font-bold text-slate-700 ml-1">৳<span id="sumTeacherFee">0</span></span>
                 </div>
                 <div id="sumDonationRow" style="display:none;">
                     <span class="text-slate-500">Donation:</span>
@@ -388,12 +406,15 @@ $(function() {
         if (selectedEvent.guestEnabled) {
             $('#guestField').show();
             $('#guestLabel').text(selectedEvent.guestLabel);
-            $('#guestCount').attr('max', selectedEvent.maxGuests);
             $('#guestFeeInfo').text(selectedEvent.guestFee.toLocaleString());
         } else {
             $('#guestField').hide();
             $('#guestCount').val(0);
         }
+
+        // Teachers - always show for manual registration (FREE)
+        $('#teacherField').show();
+        $('#teacherFeeInfo').text('0 (Free)');
 
         // Donation
         if (selectedEvent.donationEnabled) {
@@ -424,9 +445,11 @@ $(function() {
         if (!selectedEvent) return;
         var regFee = selectedEvent.fee;
         var guests = parseInt($('#guestCount').val()) || 0;
+        var teachers = parseInt($('#teacherCount').val()) || 0;
         var guestTotal = selectedEvent.guestEnabled ? (guests * selectedEvent.guestFee) : 0;
+        var teacherTotal = 0; // Teachers are FREE
         var donation = parseFloat($('#donationAmount').val()) || 0;
-        var total = regFee + guestTotal + donation;
+        var total = regFee + guestTotal + teacherTotal + donation;
 
         $('#sumRegFee').text(regFee.toLocaleString());
 
@@ -437,6 +460,13 @@ $(function() {
             $('#sumGuestRow').hide();
         }
 
+        if (teacherTotal > 0) {
+            $('#sumTeacherRow').show();
+            $('#sumTeacherFee').text(teacherTotal.toLocaleString());
+        } else {
+            $('#sumTeacherRow').hide();
+        }
+
         if (selectedEvent.donationEnabled && donation > 0) {
             $('#sumDonationRow').show();
             $('#sumDonation').text(donation.toLocaleString());
@@ -445,6 +475,14 @@ $(function() {
         }
 
         $('#sumTotal').text(total.toLocaleString());
+
+        // Show teacher phone field only if teachers > 0
+        if (teachers > 0) {
+            $('#teacherPhoneField').show();
+        } else {
+            $('#teacherPhoneField').hide();
+            $('#teacherPhone').val('');
+        }
 
         // Show additional amount info in update mode
         if (isUpdateMode && existingData) {
@@ -460,7 +498,7 @@ $(function() {
         }
     }
 
-    $('#guestCount, #donationAmount').on('input change', calculateTotal);
+    $('#guestCount, #teacherCount, #donationAmount').on('input change', calculateTotal);
 
     // ---- Member Search ----
     $('#memberSearch').on('input', function() {
@@ -509,6 +547,7 @@ $(function() {
         $('#searchResults').removeClass('show').html('');
         $('#submitBtn').prop('disabled', false);
         if (selectedEvent) {
+            updateOptions();
             $('#optionsSection, #submitSection').show();
         }
         checkExistingRegistration();

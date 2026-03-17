@@ -322,6 +322,8 @@ class EventController extends Controller
             'event_id' => 'required|numeric|exists:events,id',
             'student_id' => 'required|numeric|exists:students,id',
             'guest_count' => 'nullable|integer|min:0',
+            'teacher_count' => 'nullable|integer|min:0',
+            'teacher_phone' => 'nullable|string|max:20',
             'donation_amount' => 'nullable|numeric|min:0',
             'size' => 'nullable|string|max:50',
         ]);
@@ -330,6 +332,8 @@ class EventController extends Controller
         $student = students::findOrFail($request->student_id);
 
         $guestCount = (int) ($request->guest_count ?? 0);
+        $teacherCount = (int) ($request->teacher_count ?? 0);
+        $teacherPhone = $request->teacher_phone;
         $donationAmount = (float) ($request->donation_amount ?? 0);
 
         // Check if already registered
@@ -338,8 +342,9 @@ class EventController extends Controller
             ->first();
 
         if ($existing) {
-            // Update mode: add new guests/donation on top
+            // Update mode: add new guests/teachers/donation on top
             $newGuestCount = $guestCount;
+            $newTeacherCount = $teacherCount;
             $newDonation = $donationAmount;
 
             $additionalAmount = 0;
@@ -347,15 +352,19 @@ class EventController extends Controller
                 $extraGuests = $newGuestCount - $existing->guest_count;
                 $additionalAmount += $extraGuests * ($event->guest_fee ?? 0);
             }
+            // Teachers are FREE - no additional fee
+            $existingTeachers = (int) ($existing->teacher_count ?? 0);
             if ($newDonation > $existing->donation_amount) {
                 $additionalAmount += ($newDonation - $existing->donation_amount);
             }
 
             $newTotal = $existing->total_amount + $additionalAmount;
 
-            DB::transaction(function () use ($existing, $event, $student, $newGuestCount, $newDonation, $newTotal, $additionalAmount, $request) {
+            DB::transaction(function () use ($existing, $event, $student, $newGuestCount, $newTeacherCount, $teacherPhone, $newDonation, $newTotal, $additionalAmount, $request) {
                 $existing->update([
                     'guest_count' => $newGuestCount,
+                    'teacher_count' => $newTeacherCount,
+                    'teacher_phone' => $teacherPhone ?: $existing->teacher_phone,
                     'donation_amount' => $newDonation,
                     'total_amount' => $newTotal,
                     'size' => $request->size ?: $existing->size,
@@ -368,8 +377,13 @@ class EventController extends Controller
                         'order_id' => 'MANUAL-UPD-' . time() . '-' . $student->id,
                         'amount' => $additionalAmount,
                         'payment_status' => 'paid',
-                        'payment_note' => 'Manual update: guest/donation added by admin',
+                        'payment_note' => 'Manual update: guest/teacher/donation added by admin',
                     ]);
+                }
+
+                // Send SMS to teacher if phone provided
+                if ($teacherPhone && $newTeacherCount > 0) {
+                    $this->sendTeacherSms($teacherPhone, $event, $existing, $newTeacherCount);
                 }
             });
 
@@ -381,15 +395,19 @@ class EventController extends Controller
         if ($event->guest_enabled && $guestCount > 0) {
             $totalAmount += $guestCount * ($event->guest_fee ?? 0);
         }
+        // Teachers are FREE - no fee added
         $totalAmount += $donationAmount;
 
-        DB::transaction(function () use ($event, $student, $guestCount, $donationAmount, $totalAmount, $request) {
+        $registration = null;
+        DB::transaction(function () use ($event, $student, $guestCount, $teacherCount, $teacherPhone, $donationAmount, $totalAmount, $request, &$registration) {
             $registration = EventRegistration::create([
                 'event_id' => $event->id,
                 'student_id' => $student->id,
                 'payment_status' => 'paid',
                 'total_amount' => $totalAmount,
                 'guest_count' => $guestCount,
+                'teacher_count' => $teacherCount,
+                'teacher_phone' => $teacherPhone,
                 'donation_amount' => $donationAmount,
                 'size' => $request->size,
                 'remark' => 'manual',
@@ -404,11 +422,41 @@ class EventController extends Controller
                 'payment_note' => 'Manual registration by admin',
             ]);
 
-            // Send SMS
+            // Send SMS to member
             $this->sendManualRegSms($student, $event, $registration);
+
+            // Send SMS to teacher if phone provided
+            if ($teacherPhone && $teacherCount > 0) {
+                $this->sendTeacherSms($teacherPhone, $event, $registration, $teacherCount);
+            }
         });
 
         return redirect()->back()->with('success', $student->FullName . ' (' . $student->UserId . ') has been registered successfully! SMS sent.');
+    }
+
+    private function sendTeacherSms($phone, $event, $registration, $teacherCount)
+    {
+        try {
+            $url = "http://bulksmsbd.net/api/smsapi";
+            $message = "Dear Teacher, You're invited to " . $event->title . "!\nToken: " . $registration->token . "\nTeachers: " . $teacherCount . "\n-EXSGHS";
+            $data = [
+                "api_key" => "7Jq0TiUNZ7N4kEaaXLCy",
+                "senderid" => "8809617612499",
+                "number" => $phone,
+                "message" => $message,
+                "type" => "text"
+            ];
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_POST, 1);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_exec($ch);
+            curl_close($ch);
+        } catch (\Exception $e) {
+            \Log::error('Teacher SMS failed: ' . $e->getMessage());
+        }
     }
 
     private function sendManualRegSms($student, $event, $registration)
@@ -597,7 +645,7 @@ class EventController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.remark', 'er.created_at', 'er.token', 'er.guest_count', 'er.donation_amount', 'er.total_amount', 'er.payment_status', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.donation_enabled', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.remark', 'er.created_at', 'er.token', 'er.guest_count', 'er.teacher_count', 'er.donation_amount', 'er.total_amount', 'er.payment_status', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.donation_enabled', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -692,7 +740,7 @@ class EventController extends Controller
         }
 
         $registrations = DB::table('event_registrations as er')
-            ->select(['er.id', 'er.remark', 'er.token', 'er.guest_count', 'er.donation_amount', 'er.total_amount', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.guest_label', 'e.donation_enabled', 'e.donation_title', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
+            ->select(['er.id', 'er.remark', 'er.token', 'er.guest_count', 'er.teacher_count', 'er.donation_amount', 'er.total_amount', 'er.created_at', 'e.title', 'e.place', 'e.image', 'e.registration_fee', 'e.from_date', 'e.to_date', 'e.guest_enabled', 'e.guest_label', 'e.donation_enabled', 'e.donation_title', 'e.category', 's.FullName', 's.Batch', 's.PhoneNumber', 's.Email', 's.UserId'])
             ->leftJoin('events as e', 'e.id', '=', 'er.event_id')
             ->leftJoin('students as s', 's.id', '=', 'er.student_id')
             ->when($query, function ($sql) use ($query) {
@@ -830,7 +878,7 @@ class EventController extends Controller
 
         $registrations = DB::table('event_registrations as er')
             ->select([
-                'er.id', 'er.token', 'er.guest_count', 'er.total_amount', 'er.payment_status', 'er.created_at',
+                'er.id', 'er.token', 'er.guest_count', 'er.teacher_count', 'er.total_amount', 'er.payment_status', 'er.created_at', 'er.remark',
                 'e.title', 'e.place', 'e.from_date as event_date', 'e.registration_fee',
                 's.FullName', 's.Batch', 's.PhoneNumber'
             ])

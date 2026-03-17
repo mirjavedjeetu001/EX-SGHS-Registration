@@ -351,6 +351,10 @@
                     <span class="text-slate-500">Total Guests:</span>
                     <span class="font-bold text-teal-600" id="totalGuestsSum">0</span>
                 </div>
+                <div class="flex items-center gap-2" id="totalTeachersContainer" style="display:none;">
+                    <span class="text-slate-500">Total Teachers:</span>
+                    <span class="font-bold text-purple-600" id="totalTeachersSum">0</span>
+                </div>
                 <div class="flex items-center gap-2" id="totalDonationContainer" style="display:none;">
                     <span class="text-slate-500">Total Donations:</span>
                     <span class="font-bold text-emerald-600" id="totalDonationSum">৳0</span>
@@ -586,10 +590,12 @@ $(function() {
         // Calculate totals
         var totalAmount = 0;
         var totalGuests = 0;
+        var totalTeachers = 0;
         var totalDonations = 0;
         data.forEach(function(reg) {
             totalAmount += parseFloat(reg.total_amount) || 0;
             totalGuests += parseInt(reg.guest_count) || 0;
+            totalTeachers += parseInt(reg.teacher_count) || 0;
             totalDonations += parseFloat(reg.donation_amount) || 0;
         });
 
@@ -601,6 +607,13 @@ $(function() {
             $('#totalGuestsSum').text(totalGuests);
         } else {
             $('#totalGuestsContainer').hide();
+        }
+        // Always show teachers if any
+        if (totalTeachers > 0) {
+            $('#totalTeachersContainer').show();
+            $('#totalTeachersSum').text(totalTeachers);
+        } else {
+            $('#totalTeachersContainer').hide();
         }
         if (showDonationColumn && totalDonations > 0) {
             $('#totalDonationContainer').show();

@@ -1015,3 +1015,19 @@ Route::get('/scan-missing-idcards', function(\Illuminate\Http\Request $request) 
         'missing_user_ids' => array_slice($missing, 0, 100), // Show first 100
     ]);
 });
+
+// Migration route for teacher fields
+Route::get('/migrate-teacher-fields-2026', function () {
+    $tableName = 'event_registrations';
+    
+    if (\Illuminate\Support\Facades\Schema::hasColumn($tableName, 'teacher_count')) {
+        return "Column 'teacher_count' already exists!";
+    }
+    
+    \Illuminate\Support\Facades\Schema::table($tableName, function ($table) {
+        $table->integer('teacher_count')->default(0)->after('guest_count');
+        $table->string('teacher_phone', 20)->nullable()->after('teacher_count');
+    });
+    
+    return "Teacher fields added successfully!";
+});

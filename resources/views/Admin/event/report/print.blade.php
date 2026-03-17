@@ -64,6 +64,7 @@
                 @if($event && $event->guest_enabled)
                     <th width="5%">{{ $event->guest_label ?? 'Guests' }}</th>
                 @endif
+                <th width="5%">Teachers</th>
                 @foreach($eventFields as $field)
                     <th>{{ $field->label }}</th>
                 @endforeach
@@ -71,6 +72,7 @@
                     <th width="7%">{{ $event->donation_title ?? 'Donation' }}</th>
                 @endif
                 <th width="7%">Amount</th>
+                <th width="6%">Source</th>
                 <th width="9%">Reg. Date</th>
             </tr>
         </thead>
@@ -91,6 +93,7 @@
                 @if($event && $event->guest_enabled)
                     <td>{{ $reg->guest_count > 0 ? '+' . $reg->guest_count : '0' }}</td>
                 @endif
+                <td>{{ ($reg->teacher_count ?? 0) > 0 ? '+' . $reg->teacher_count : '0' }}</td>
                 @foreach($eventFields as $field)
                     <td>
                         @php
@@ -113,6 +116,9 @@
                         ৳{{ number_format($reg->total_amount ?? 0) }}
                     @endif
                 </td>
+                <td style="font-size:10px;font-weight:600;color:{{ ($reg->remark ?? '') === 'manual' ? '#92400e' : '#1e40af' }}">
+                    {{ ($reg->remark ?? '') === 'manual' ? 'Manual' : 'Gateway' }}
+                </td>
                 <td>{{ date('M d, Y', strtotime($reg->created_at)) }}</td>
             </tr>
             @empty
@@ -126,15 +132,52 @@
                 @if($event && $event->guest_enabled)
                     <td><strong>{{ $registrations->sum('guest_count') }}</strong></td>
                 @endif
+                <td><strong>{{ $registrations->sum('teacher_count') }}</strong></td>
                 @if($event && $event->donation_enabled)
                     <td><strong>৳{{ number_format($registrations->sum('donation_amount')) }}</strong></td>
                 @endif
                 <td><strong>৳{{ number_format($registrations->sum('total_amount')) }}</strong></td>
                 <td></td>
+                <td></td>
             </tr>
             @endif
         </tbody>
     </table>
+
+    {{-- Summary Box --}}
+    @if($registrations->count() > 0)
+    @php
+        $totalMembers = $registrations->count();
+        $totalGuests = $registrations->sum('guest_count');
+        $totalTeachers = $registrations->sum('teacher_count');
+        $grandTotal = $totalMembers + $totalGuests + $totalTeachers;
+    @endphp
+    <div style="margin-top: 20px; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <h4 style="margin: 0 0 10px 0; font-size: 14px; color: #334155;">📊 Attendance Summary</h4>
+        <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+            <div style="text-align: center;">
+                <div style="font-size: 24px; font-weight: bold; color: #4f46e5;">{{ $totalMembers }}</div>
+                <div style="font-size: 11px; color: #64748b;">Members</div>
+            </div>
+            @if($totalGuests > 0 || ($event && $event->guest_enabled))
+            <div style="text-align: center;">
+                <div style="font-size: 24px; font-weight: bold; color: #0d9488;">{{ $totalGuests }}</div>
+                <div style="font-size: 11px; color: #64748b;">Guests</div>
+            </div>
+            @endif
+            @if($totalTeachers > 0)
+            <div style="text-align: center;">
+                <div style="font-size: 24px; font-weight: bold; color: #7c3aed;">{{ $totalTeachers }}</div>
+                <div style="font-size: 11px; color: #64748b;">Teachers</div>
+            </div>
+            @endif
+            <div style="text-align: center; padding-left: 20px; border-left: 2px solid #e2e8f0;">
+                <div style="font-size: 24px; font-weight: bold; color: #059669;">{{ $grandTotal }}</div>
+                <div style="font-size: 11px; color: #64748b;">Grand Total</div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <div class="footer">
         Printed on {{ date('M d, Y h:ia') }} &nbsp;|&nbsp; EX-SGHS Registration System &nbsp;|&nbsp; Total: {{ $registrations->count() }}
