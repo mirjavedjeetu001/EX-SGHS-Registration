@@ -37,8 +37,8 @@ class IdCardGeneratorController extends Controller
             $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
             $nameImage = $idCardName . '.jpg';
             $snappy->generateFromHtml($html, public_path('idcard/' . $path . '/') . $nameImage, [
-                // 'format' => 'jpg',
-                'width' => 1,
+                'width' => 1280,
+                'quality' => 100,
             ]);
         }
         $item = IdCard::create([
@@ -144,8 +144,8 @@ class IdCardGeneratorController extends Controller
         $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
         $nameImage = $idCardName . '.jpg';
         $snappy->generateFromHtml($html, public_path('idcard/' . $path . '/') . $nameImage, [
-            // 'format' => 'jpg',
-            'width' => 1,
+            'width' => 1280,
+            'quality' => 100,
         ]);
         return response()->download(public_path('idcard/' . $path . '/' . $student->UserId . '.jpg'));
     }
@@ -198,8 +198,8 @@ class IdCardGeneratorController extends Controller
             $idCardName = $student->UserId ?? 'idcard-' . mt_rand(10000, 99999);
             $nameImage = $idCardName . '.jpg';
             $snappy->generateFromHtml($html, public_path('idcard/' . $path . '/') . $nameImage, [
-                // 'format' => 'jpg',
-                'width' => 1,
+                'width' => 1280,
+                'quality' => 100,
             ]);
         }
         $item = IdCard::create([
@@ -265,7 +265,8 @@ class IdCardGeneratorController extends Controller
                 $nameImage = $idCardName . '.jpg';
                 
                 $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
-                    'width' => 1,
+                    'width' => 1280,
+                    'quality' => 100,
                 ]);
                 
                 $generated++;
@@ -441,8 +442,8 @@ class IdCardGeneratorController extends Controller
                 $nameImage = $student->UserId . '.jpg';
                 
                 $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
-                    'width' => 1,
-                    'quality' => 80,
+                    'width' => 1280,
+                    'quality' => 100,
                 ]);
                 
                 // Mark as generated
@@ -614,7 +615,8 @@ class IdCardGeneratorController extends Controller
                     $nameImage = $idCardName . '.jpg';
                     
                     $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
-                        'width' => 1,
+                        'width' => 1280,
+                        'quality' => 100,
                     ]);
                     
                     $generated++;
@@ -701,7 +703,8 @@ class IdCardGeneratorController extends Controller
                     $nameImage = $idCardName . '.jpg';
                     
                     $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
-                        'width' => 1,
+                        'width' => 1280,
+                        'quality' => 100,
                     ]);
                     
                     $generated++;
@@ -807,8 +810,8 @@ class IdCardGeneratorController extends Controller
                 
                 // Generate with lower quality for speed
                 $snappy->generateFromHtml($html, $fullPath . '/' . $nameImage, [
-                    'width' => 1,
-                    'quality' => 60, // Lower quality for speed
+                    'width' => 1280,
+                    'quality' => 100,
                 ]);
                 
                 $generated++;

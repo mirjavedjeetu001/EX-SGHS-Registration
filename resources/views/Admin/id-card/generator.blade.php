@@ -14,8 +14,8 @@
         }
 
         .main {
-            width: 640px;
-            height: 1004px;
+            width: 1280px;
+            height: 2008px;
             margin: 0 auto;
         }
 
@@ -28,37 +28,37 @@
 
         .profile-photo {
             text-align: center;
-            padding-top: 100px;
+            padding-top: 200px;
         }
 
         .profile-photo img {
-            width: 300px;
-            height: 300px;
+            width: 600px;
+            height: 600px;
             border-radius: 50%;
         }
 
         .batch {
             position: absolute;
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 100px;
+            font-size: 200px;
             color: red;
             -moz-transform: rotate(-90deg);
             -o-transform: rotate(-90deg);
             -webkit-transform: rotate(-90deg);
-            margin-top: 100px;
-            margin-left: -10px;
+            margin-top: 200px;
+            margin-left: -20px;
         }
 
         .title {
             text-align: center;
-            margin-top: 120px;
-            margin-bottom: 30px;
+            margin-top: 240px;
+            margin-bottom: 60px;
         }
 
         .name {
             margin: 0;
             text-align: center;
-            font-size: 33px;
+            font-size: 66px;
             text-transform: uppercase;
             font-family: Arial, Helvetica, sans-serif;
         }
@@ -69,22 +69,22 @@
         }
 
         .qr img {
-            width: 100px;
-            height: 100px;
+            width: 200px;
+            height: 200px;
             border-radius: 2%;
         }
 
         .member-info {
-            margin-top: 30px;
-            margin-left: 400px;
+            margin-top: 60px;
+            margin-left: 800px;
         }
 
         .member-info p {
             text-align: left;
             margin: 0;
-            padding: 6px 0;
+            padding: 12px 0;
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 21px;
+            font-size: 42px;
             font-weight: bold;
         }
     </style>
@@ -117,7 +117,7 @@
                     $UserId = $student->UserId ?? '';
                     $qr = 'Name: ' . $FullName . ', ' . 'Batch: ' . $Batch . ', ' . 'Phone: ' . $PhoneNumber . ', ' . 'BloodGroup: ' . $BloodGroup . ', ' . 'Profession: ' . $Profession . ', ' . 'UserId: ' . $UserId;
                 @endphp
-                <img src="data:image/png;base64,{!! base64_encode(QrCode::format('png')->size(120)->generate($qr)) !!}" alt="QR">
+                <img src="data:image/png;base64,{!! base64_encode(QrCode::format('png')->size(240)->generate($qr)) !!}" alt="QR">
             </div>
             <div class="member-info">
                 <p>{{ $student->UserId ?? '' }}</p>
