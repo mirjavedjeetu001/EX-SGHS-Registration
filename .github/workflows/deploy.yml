@@ -12,18 +12,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          coverage: none
-
-      - name: Install dependencies
-        run: composer install --no-dev --optimize-autoloader
-
       - name: Prepare deploy package
         run: |
           mkdir -p deploy
+          # Create deploy PHP script from base64
+          echo 'PD9waHAKaGVhZGVyKCdDb250ZW50LVR5cGU6IHRleHQvcGxhaW4nKTsKc2V0X3RpbWVfbGltaXQoMzAwKTsKJGJhc2UgPSAnL2hvbWUvZXhzZ2hzL3B1YmxpY19odG1sJzsKJHBhcnQgPSAkX0dFVFsncGFydCddID8/ICcwJzsKJGpzb25GaWxlID0gJGJhc2UgLiAnL2RlcGxveV9kYXRhXycgLiAkcGFydCAuICcuanNvbic7CmlmICghZmlsZV9leGlzdHMoJGpzb25GaWxlKSkgeyBlY2hvICJFUlJPUjogJGpzb25GaWxlIG5vdCBmb3VuZFxuIjsgZXhpdCgxKTsgfQokZmlsZXMgPSBqc29uX2RlY29kZShmaWxlX2dldF9jb250ZW50cygkanNvbkZpbGUpLCB0cnVlKTsKaWYgKCEkZmlsZXMpIHsgZWNobyAiRVJST1I6IEpTT04gZGVjb2RlIGZhaWxlZFxuIjsgZXhpdCgxKTsgfQplY2hvICJEZXBsb3lpbmcgcGFydCAkcGFydCAoIiAuIGNvdW50KCRmaWxlcykgLiAiIGZpbGVzKS4uLlxuXG4iOwpmb3JlYWNoICgkZmlsZXMgYXMgJHJlbW90ZVBhdGggPT4gJGI2NCkgewogICAgJGZ1bGxQYXRoID0gJGJhc2UgLiAnLycgLiAkcmVtb3RlUGF0aDsKICAgICRkaXIgPSBkaXJuYW1lKCRmdWxsUGF0aCk7CiAgICBpZiAoIWlzX2RpcigkZGlyKSkgeyBta2RpcigkZGlyLCAwNzU1LCB0cnVlKTsgZWNobyAiQ3JlYXRlZDogJGRpclxuIjsgfQogICAgJGJ5dGVzID0gZmlsZV9wdXRfY29udGVudHMoJGZ1bGxQYXRoLCBiYXNlNjRfZGVjb2RlKCRiNjQpKTsKICAgIGVjaG8gIldyaXR0ZW46ICRyZW1vdGVQYXRoICgkYnl0ZXMgYnl0ZXMpXG4iOwp9CmVjaG8gIlxuUGFydCAkcGFydCBkb25lLlxuIjsKaWYgKGlzc2V0KCRfR0VUWydmaW5hbCddKSkgewogICAgZWNobyAiXG4tLS0gTWlncmF0aW9ucyAtLS1cbiI7CiAgICBmb3JlYWNoIChnbG9iKCIkYmFzZS9kYXRhYmFzZS9taWdyYXRpb25zLzIwMjZfMDdfMDdfKi5waHAiKSBhcyAkbWlncmF0aW9uKSB7CiAgICAgICAgJG5hbWUgPSBiYXNlbmFtZSgkbWlncmF0aW9uLCAnLnBocCcpOwogICAgICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gbWlncmF0ZSAtLXBhdGg9ZGF0YWJhc2UvbWlncmF0aW9ucy8kbmFtZS5waHAgLS1mb3JjZSAyPiYxIikgLiAiXG4iOwogICAgfQogICAgZWNobyAiXG4tLS0gQ2FjaGUgLS0tXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjb25maWc6Y2xlYXIgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gcm91dGU6Y2xlYXIgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gdmlldzpjbGVhciAyPiYxIikgLiAiXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjYWNoZTpjbGVhciAyPiYxIikgLiAiXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjb25maWc6Y2FjaGUgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gQHNoZWxsX2V4ZWMoImNkICRiYXNlICYmIHBocCBhcnRpc2FuIHJvdXRlOmNhY2hlIDI+JjEiKSAuICJcbiI7CiAgICBlY2hvICJcbi0tLSBSb3V0ZSBjaGVjayAtLS1cbiI7CiAgICBlY2hvIHNoZWxsX2V4ZWMoImNkICRiYXNlICYmIHBocCBhcnRpc2FuIHJvdXRlOmxpc3QgLS1wYXRoPWFwaS92MSAyPiYxIikgLiAiXG4iOwogICAgZm9yZWFjaCAoZ2xvYigiJGJhc2UvZGVwbG95X2RhdGFfKi5qc29uIikgYXMgJGYpIHsgQHVubGluaygkZik7IH0KICAgIEB1bmxpbmsoX19GSUxFX18pOwogICAgZWNobyAiXG5DbGVhbmVkIHVwLlxuIjsKfQplY2hvICJcbkRvbmU6ICIgLiBkYXRlKCdZLW0tZCBIOmk6cycpIC4gIlxuIjsK' | base64 -d > deploy/deploy_run.php
           # Create file list with base64 encoded content
           php -r '
           $files = [];
@@ -40,7 +33,6 @@ jobs:
             "routes/api.php",
             "routes/web.php",
           ];
-          // Find all migration files
           $migrationFiles = glob("database/migrations/2026_07_07_*.php");
           $paths = array_merge($paths, $migrationFiles);
           foreach ($paths as $path) {
@@ -48,7 +40,6 @@ jobs:
               $files[$path] = base64_encode(file_get_contents($path));
             }
           }
-          // Split into parts
           $items = [];
           foreach ($files as $k => $v) { $items[] = [$k, $v]; }
           $chunks = array_chunk($items, 5);
@@ -59,48 +50,6 @@ jobs:
           }
           file_put_contents("deploy/parts_count.txt", count($chunks));
           '
-          # Create deploy script
-          cat > deploy/deploy_run.php << 'DEPLOY_EOF'
-          <?php
-          header('Content-Type: text/plain');
-          set_time_limit(300);
-          $base = '/home/exsghs/public_html';
-          $part = $_GET['part'] ?? '0';
-          $jsonFile = $base . '/deploy_data_' . $part . '.json';
-          if (!file_exists($jsonFile)) { echo "ERROR: $jsonFile not found\n"; exit(1); }
-          $files = json_decode(file_get_contents($jsonFile), true);
-          if (!$files) { echo "ERROR: JSON decode failed\n"; exit(1); }
-          echo "Deploying part $part (" . count($files) . " files)...\n\n";
-          foreach ($files as $remotePath => $b64) {
-            $fullPath = $base . '/' . $remotePath;
-            $dir = dirname($fullPath);
-            if (!is_dir($dir)) { mkdir($dir, 0755, true); echo "Created: $dir\n"; }
-            $bytes = file_put_contents($fullPath, base64_decode($b64));
-            echo "Written: $remotePath ($bytes bytes)\n";
-          }
-          echo "\nPart $part done.\n";
-          if (isset($_GET['final'])) {
-            echo "\n--- Migrations ---\n";
-            foreach (glob("$base/database/migrations/2026_07_07_*.php") as $migration) {
-              $name = basename($migration, '.php');
-              echo shell_exec("cd $base && php artisan migrate --path=database/migrations/$name.php --force 2>&1") . "\n";
-            }
-            echo "\n--- Cache ---\n";
-            echo shell_exec("cd $base && php artisan config:clear 2>&1") . "\n";
-            echo shell_exec("cd $base && php artisan route:clear 2>&1") . "\n";
-            echo shell_exec("cd $base && php artisan view:clear 2>&1") . "\n";
-            echo shell_exec("cd $base && php artisan cache:clear 2>&1") . "\n";
-            echo shell_exec("cd $base && php artisan config:cache 2>&1") . "\n";
-            echo @shell_exec("cd $base && php artisan route:cache 2>&1") . "\n";
-            echo "\n--- Route check ---\n";
-            echo shell_exec("cd $base && php artisan route:list --path=api/v1 2>&1") . "\n";
-            // Cleanup
-            foreach (glob("$base/deploy_data_*.json") as $f) { @unlink($f); }
-            @unlink(__FILE__);
-            echo "\nCleaned up.\n";
-          }
-          echo "\nDone: " . date('Y-m-d H:i:s') . "\n";
-          DEPLOY_EOF
 
       - name: Upload via cPanel API
         env:
