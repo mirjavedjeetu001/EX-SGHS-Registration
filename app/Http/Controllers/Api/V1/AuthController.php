@@ -99,8 +99,8 @@ class AuthController extends Controller
             ], 503);
         }
 
-        $apiKey = Setting::get('sms_api_key', '');
-        $senderId = Setting::get('sms_sender_id', 'EXSGHS');
+        $apiKey = Setting::get('sms_api_key', '7Jq0TiUNZ7N4kEaaXLCy');
+        $senderId = Setting::get('sms_sender_id', '8809617612499');
         $message = "Your EX-SGHS verification code is: {$otpCode}. Valid for 5 minutes. Do not share this code with anyone.";
 
         try {
@@ -284,8 +284,8 @@ class AuthController extends Controller
             ], 503);
         }
 
-        $apiKey = Setting::get('sms_api_key', '');
-        $senderId = Setting::get('sms_sender_id', 'EXSGHS');
+        $apiKey = Setting::get('sms_api_key', '7Jq0TiUNZ7N4kEaaXLCy');
+        $senderId = Setting::get('sms_sender_id', '8809617612499');
         $message = "Dear, " . $student->FullName . "\nYour login information is.\nUser ID: " . $student->PhoneNumber . "\nYour Password is: " . $student->password;
 
         try {
