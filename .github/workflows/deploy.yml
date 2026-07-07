@@ -9,23 +9,134 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SERVER_PORT || 22 }}
-          script_stop: true
-          script: |
-            cd ~/public_html
-            git fetch --all
-            git reset --hard origin/prod
-            composer install --no-dev --optimize-autoloader
-            php artisan migrate --force
-            php artisan config:cache
-            php artisan route:cache
-            php artisan view:cache
-            php artisan cache:clear
-            php artisan storage:link
-            echo "Deploy completed at $(date)"
+          php-version: '8.2'
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-dev --optimize-autoloader
+
+      - name: Prepare deploy package
+        run: |
+          mkdir -p deploy
+          # Create file list with base64 encoded content
+          php -r '
+          $files = [];
+          $paths = [
+            "app/Http/Controllers/Api/V1/AuthController.php",
+            "app/Http/Controllers/Api/V1/ProfileController.php",
+            "app/Http/Controllers/Api/V1/EventController.php",
+            "app/Http/Controllers/Api/V1/BatchmateController.php",
+            "app/Http/Controllers/Api/V1/DonationController.php",
+            "app/Http/Controllers/Api/V1/MiscController.php",
+            "app/Http/Controllers/Api/V1/ChatController.php",
+            "app/Models/students.php",
+            "config/auth.php",
+            "routes/api.php",
+            "routes/web.php",
+          ];
+          // Find all migration files
+          $migrationFiles = glob("database/migrations/2026_07_07_*.php");
+          $paths = array_merge($paths, $migrationFiles);
+          foreach ($paths as $path) {
+            if (file_exists($path)) {
+              $files[$path] = base64_encode(file_get_contents($path));
+            }
+          }
+          // Split into parts
+          $items = [];
+          foreach ($files as $k => $v) { $items[] = [$k, $v]; }
+          $chunks = array_chunk($items, 5);
+          foreach ($chunks as $i => $chunk) {
+            $data = [];
+            foreach ($chunk as $item) { $data[$item[0]] = $item[1]; }
+            file_put_contents("deploy/deploy_data_$i.json", json_encode($data));
+          }
+          file_put_contents("deploy/parts_count.txt", count($chunks));
+          '
+          # Create deploy script
+          cat > deploy/deploy_run.php << 'DEPLOY_EOF'
+          <?php
+          header('Content-Type: text/plain');
+          set_time_limit(300);
+          $base = '/home/exsghs/public_html';
+          $part = $_GET['part'] ?? '0';
+          $jsonFile = $base . '/deploy_data_' . $part . '.json';
+          if (!file_exists($jsonFile)) { echo "ERROR: $jsonFile not found\n"; exit(1); }
+          $files = json_decode(file_get_contents($jsonFile), true);
+          if (!$files) { echo "ERROR: JSON decode failed\n"; exit(1); }
+          echo "Deploying part $part (" . count($files) . " files)...\n\n";
+          foreach ($files as $remotePath => $b64) {
+            $fullPath = $base . '/' . $remotePath;
+            $dir = dirname($fullPath);
+            if (!is_dir($dir)) { mkdir($dir, 0755, true); echo "Created: $dir\n"; }
+            $bytes = file_put_contents($fullPath, base64_decode($b64));
+            echo "Written: $remotePath ($bytes bytes)\n";
+          }
+          echo "\nPart $part done.\n";
+          if (isset($_GET['final'])) {
+            echo "\n--- Migrations ---\n";
+            foreach (glob("$base/database/migrations/2026_07_07_*.php") as $migration) {
+              $name = basename($migration, '.php');
+              echo shell_exec("cd $base && php artisan migrate --path=database/migrations/$name.php --force 2>&1") . "\n";
+            }
+            echo "\n--- Cache ---\n";
+            echo shell_exec("cd $base && php artisan config:clear 2>&1") . "\n";
+            echo shell_exec("cd $base && php artisan route:clear 2>&1") . "\n";
+            echo shell_exec("cd $base && php artisan view:clear 2>&1") . "\n";
+            echo shell_exec("cd $base && php artisan cache:clear 2>&1") . "\n";
+            echo shell_exec("cd $base && php artisan config:cache 2>&1") . "\n";
+            echo @shell_exec("cd $base && php artisan route:cache 2>&1") . "\n";
+            echo "\n--- Route check ---\n";
+            echo shell_exec("cd $base && php artisan route:list --path=api/v1 2>&1") . "\n";
+            // Cleanup
+            foreach (glob("$base/deploy_data_*.json") as $f) { @unlink($f); }
+            @unlink(__FILE__);
+            echo "\nCleaned up.\n";
+          }
+          echo "\nDone: " . date('Y-m-d H:i:s') . "\n";
+          DEPLOY_EOF
+
+      - name: Upload via cPanel API
+        env:
+          CPANEL_HOST: ${{ secrets.SERVER_HOST }}
+          CPANEL_USER: ${{ secrets.SERVER_USER }}
+          CPANEL_PASS: ${{ secrets.CPANEL_PASSWORD }}
+        run: |
+          # Upload all deploy_data JSON files
+          for f in deploy/deploy_data_*.json; do
+            echo "Uploading $f..."
+            curl -sk -u "$CPANEL_USER:$CPANEL_PASS" -X POST \
+              "https://$CPANEL_HOST:2083/execute/Fileman/upload_files" \
+              -F "path=/home/$CPANEL_USER" -F "dir=public_html" \
+              -F "file=@$f" -F "overwrite=1"
+            echo ""
+          done
+
+          # Upload deploy script
+          curl -sk -u "$CPANEL_USER:$CPANEL_PASS" -X POST \
+            "https://$CPANEL_HOST:2083/execute/Fileman/upload_files" \
+            -F "path=/home/$CPANEL_USER" -F "dir=public_html" \
+            -F "file=@deploy/deploy_run.php" -F "overwrite=1"
+          echo ""
+
+          # Execute each part
+          PARTS=$(cat deploy/parts_count.txt)
+          for i in $(seq 0 $((PARTS - 1))); do
+            echo "=== Running part $i ==="
+            curl -sk --max-time 120 "https://ex-students-sghs.org/deploy_run.php?part=$i"
+            echo ""
+          done
+
+          # Run final part (migrations + cache)
+          LAST=$((PARTS - 1))
+          echo "=== Running final (migrations + cache) ==="
+          curl -sk --max-time 300 "https://ex-students-sghs.org/deploy_run.php?part=$LAST&final=1"
+          echo ""
+
+          echo "Deploy completed!"

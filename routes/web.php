@@ -771,7 +771,7 @@ Route::post('/admin/idcard-applications/{id}/reject', [AdminController::class, '
 Route::get('/events', [PublicController::class, 'events'])->name('events');
 Route::get('/events/single/{id}', [PublicController::class, 'event'])->name('event');
 Route::get('/events/register/{id}', [PublicController::class, 'register'])->name('event.register');
-Route::post('/events/register/{id}', [PublicController::class, 'search'])->name('event.register');
+Route::post('/events/register/{id}', [PublicController::class, 'search'])->name('event.register.search');
 Route::post('/events/register/payment/{id}', [PublicController::class, 'payment'])->name('event.payment');
 Route::post('/events/register/free/{id}', [PublicController::class, 'freeRegister'])->name('event.free_register');
 
