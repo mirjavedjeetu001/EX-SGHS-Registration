@@ -16,6 +16,10 @@ class BatchmateController extends Controller
             'batch' => 'nullable|integer',
             'name' => 'nullable|string|min:1',
             'phone' => 'nullable|string',
+            'profession' => 'nullable|string',
+            'blood_group' => 'nullable|string',
+            'location' => 'nullable|string',
+            'role' => 'nullable|in:admin,br,moderator,member',
             'per_page' => 'nullable|integer|min:1|max:100',
         ]);
 
@@ -31,6 +35,36 @@ class BatchmateController extends Controller
 
         if ($request->has('phone')) {
             $query->where('PhoneNumber', 'LIKE', '%' . $request->phone . '%');
+        }
+
+        if ($request->has('profession')) {
+            $query->where('Profession', 'LIKE', '%' . $request->profession . '%');
+        }
+
+        if ($request->has('blood_group')) {
+            $query->where('BloodGroup', $request->blood_group);
+        }
+
+        if ($request->has('location')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('PresentAddress', 'LIKE', '%' . $request->location . '%')
+                  ->orWhere('ParmanentAddress', 'LIKE', '%' . $request->location . '%');
+            });
+        }
+
+        if ($request->has('role')) {
+            $roleMap = [
+                'admin' => 2,
+                'br' => 1,
+                'moderator' => 3,
+                'member' => 0,
+            ];
+            $roleValue = $roleMap[$request->role] ?? 0;
+            if ($request->role === 'member') {
+                $query->whereNotIn('br_status', [1, 2, 3]);
+            } else {
+                $query->where('br_status', $roleValue);
+            }
         }
 
         $perPage = $request->input('per_page', 20);
@@ -109,6 +143,8 @@ class BatchmateController extends Controller
             'shift' => $member->shift,
             'photo_url' => $photoUrl,
             'is_me' => $isMe,
+            'role' => $member->roleName(),
+            'br_status' => $member->br_status,
         ];
 
         if ($detailed) {
