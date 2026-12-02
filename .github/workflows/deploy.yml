@@ -113,13 +113,13 @@ jobs:
 
             echo "Uploading $file..."
             if [[ -n "${CPANEL_API_TOKEN:-}" ]]; then
-              response=$(curl --silent --show-error --fail-with-body --max-time 120 \
+              response=$(curl --insecure --silent --show-error --fail-with-body --max-time 120 \
                 -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
                 -X POST "https://${CPANEL_HOST}:2083/execute/Fileman/upload_files" \
                 -F "path=/home/${CPANEL_USER}" -F "dir=public_html" \
                 -F "file=@${file}" -F "overwrite=1")
             else
-              response=$(curl --silent --show-error --fail-with-body --max-time 120 \
+              response=$(curl --insecure --silent --show-error --fail-with-body --max-time 120 \
                 -u "${CPANEL_USER}:${CPANEL_PASS}" \
                 -X POST "https://${CPANEL_HOST}:2083/execute/Fileman/upload_files" \
                 -F "path=/home/${CPANEL_USER}" -F "dir=public_html" \
