@@ -71,10 +71,21 @@ class StudentRegistrationController extends Controller
     public function data_submit(Request $request)
     {
         $selectedGateway = Setting::get('registration_payment_gateway', 'shurjopay');
-        $gatewayEnabled = $selectedGateway === 'metasoft'
-            ? Setting::get('metasoft_enabled', false)
-            : Setting::get('payment_enabled', true);
-        if (! $gatewayEnabled) {
+        $enabledGateways = [
+            'shurjopay' => (bool) Setting::get('payment_enabled', true),
+            'metasoft' => (bool) Setting::get('metasoft_enabled', false),
+        ];
+
+        // Use the configured preference when it is enabled. If it is disabled,
+        // automatically use the other enabled gateway so turning one off does
+        // not block registration while another payment gateway is available.
+        if (! isset($enabledGateways[$selectedGateway]) || ! $enabledGateways[$selectedGateway]) {
+            $selectedGateway = $enabledGateways['metasoft']
+                ? 'metasoft'
+                : ($enabledGateways['shurjopay'] ? 'shurjopay' : null);
+        }
+
+        if ($selectedGateway === null) {
             return redirect()->route('data_entry')->with('fail', 'Online registration payment is temporarily unavailable. Please contact the administrator.');
         }
 

@@ -240,16 +240,16 @@
                             <p class="form-hint">This provider must also be enabled for your merchant account in MetaSoft Pay.</p>
                         </div>
                         <div>
-                            <label class="form-label">Membership Registration Gateway</label>
+                            <label class="form-label">Preferred Membership Registration Gateway</label>
                             <select name="registration_payment_gateway" class="form-select">
                                 <option value="shurjopay" {{ $settings['registration_payment_gateway'] === 'shurjopay' ? 'selected' : '' }}>ShurjoPay</option>
                                 <option value="metasoft" {{ $settings['registration_payment_gateway'] === 'metasoft' ? 'selected' : '' }}>MetaSoft Pay</option>
                             </select>
-                            <p class="form-hint">The selected gateway must be enabled above before members can check out.</p>
+                            <p class="form-hint">If both gateways are enabled, this one is preferred. If only one is enabled, registration automatically uses it.</p>
                         </div>
                     </div>
                     <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                        Setup path: Admin Panel → Site Settings → Payment Gateway → MetaSoft Pay. Paste the merchant API key here, enable MetaSoft Pay, choose the gateway ID enabled on your MetaSoft merchant account, then select MetaSoft Pay as the membership gateway. Payment is verified server-to-server before registration is activated.
+                        Setup path: Admin Panel → Site Settings → Payment Gateway → MetaSoft Pay. Paste the merchant API key here, enable MetaSoft Pay, and choose the gateway ID enabled on your MetaSoft merchant account. When it is the only enabled payment gateway, membership registration uses it automatically. If both gateways are enabled, the preferred gateway above is used. Payment is verified server-to-server before registration is activated.
                     </div>
                 </div>
             </div>
