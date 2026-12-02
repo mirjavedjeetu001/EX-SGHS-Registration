@@ -17,10 +17,25 @@ jobs:
           mkdir -p deploy
           # Create deploy PHP script from base64
           echo 'PD9waHAKaGVhZGVyKCdDb250ZW50LVR5cGU6IHRleHQvcGxhaW4nKTsKc2V0X3RpbWVfbGltaXQoMzAwKTsKJGJhc2UgPSAnL2hvbWUvZXhzZ2hzL3B1YmxpY19odG1sJzsKJHBhcnQgPSAkX0dFVFsncGFydCddID8/ICcwJzsKJGpzb25GaWxlID0gJGJhc2UgLiAnL2RlcGxveV9kYXRhXycgLiAkcGFydCAuICcuanNvbic7CmlmICghZmlsZV9leGlzdHMoJGpzb25GaWxlKSkgeyBlY2hvICJFUlJPUjogJGpzb25GaWxlIG5vdCBmb3VuZFxuIjsgZXhpdCgxKTsgfQokZmlsZXMgPSBqc29uX2RlY29kZShmaWxlX2dldF9jb250ZW50cygkanNvbkZpbGUpLCB0cnVlKTsKaWYgKCEkZmlsZXMpIHsgZWNobyAiRVJST1I6IEpTT04gZGVjb2RlIGZhaWxlZFxuIjsgZXhpdCgxKTsgfQplY2hvICJEZXBsb3lpbmcgcGFydCAkcGFydCAoIiAuIGNvdW50KCRmaWxlcykgLiAiIGZpbGVzKS4uLlxuXG4iOwpmb3JlYWNoICgkZmlsZXMgYXMgJHJlbW90ZVBhdGggPT4gJGI2NCkgewogICAgJGZ1bGxQYXRoID0gJGJhc2UgLiAnLycgLiAkcmVtb3RlUGF0aDsKICAgICRkaXIgPSBkaXJuYW1lKCRmdWxsUGF0aCk7CiAgICBpZiAoIWlzX2RpcigkZGlyKSkgeyBta2RpcigkZGlyLCAwNzU1LCB0cnVlKTsgZWNobyAiQ3JlYXRlZDogJGRpclxuIjsgfQogICAgJGJ5dGVzID0gZmlsZV9wdXRfY29udGVudHMoJGZ1bGxQYXRoLCBiYXNlNjRfZGVjb2RlKCRiNjQpKTsKICAgIGVjaG8gIldyaXR0ZW46ICRyZW1vdGVQYXRoICgkYnl0ZXMgYnl0ZXMpXG4iOwp9CmVjaG8gIlxuUGFydCAkcGFydCBkb25lLlxuIjsKaWYgKGlzc2V0KCRfR0VUWydmaW5hbCddKSkgewogICAgZWNobyAiXG4tLS0gTWlncmF0aW9ucyAtLS1cbiI7CiAgICAkbWlncyA9IGFycmF5X21lcmdlKGdsb2IoIiRiYXNlL2RhdGFiYXNlL21pZ3JhdGlvbnMvMjAyNl8wN18wN18qLnBocCIpLCBnbG9iKCIkYmFzZS9kYXRhYmFzZS9taWdyYXRpb25zLzIwMjZfMDdfMDhfKi5waHAiKSk7CiAgICBmb3JlYWNoICgkbWlncyBhcyAkbWlncmF0aW9uKSB7CiAgICAgICAgJG5hbWUgPSBiYXNlbmFtZSgkbWlncmF0aW9uLCAnLnBocCcpOwogICAgICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gbWlncmF0ZSAtLXBhdGg9ZGF0YWJhc2UvbWlncmF0aW9ucy8kbmFtZS5waHAgLS1mb3JjZSAyPiYxIikgLiAiXG4iOwogICAgfQogICAgZWNobyAiXG4tLS0gQ2FjaGUgLS0tXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjb25maWc6Y2xlYXIgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gcm91dGU6Y2xlYXIgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gc2hlbGxfZXhlYygiY2QgJGJhc2UgJiYgcGhwIGFydGlzYW4gdmlldzpjbGVhciAyPiYxIikgLiAiXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjYWNoZTpjbGVhciAyPiYxIikgLiAiXG4iOwogICAgZWNobyBzaGVsbF9leGVjKCJjZCAkYmFzZSAmJiBwaHAgYXJ0aXNhbiBjb25maWc6Y2FjaGUgMj4mMSIpIC4gIlxuIjsKICAgIGVjaG8gQHNoZWxsX2V4ZWMoImNkICRiYXNlICYmIHBocCBhcnRpc2FuIHJvdXRlOmNhY2hlIDI+JjEiKSAuICJcbiI7CiAgICBlY2hvICJcbi0tLSBSb3V0ZSBjaGVjayAtLS1cbiI7CiAgICBlY2hvIHNoZWxsX2V4ZWMoImNkICRiYXNlICYmIHBocCBhcnRpc2FuIHJvdXRlOmxpc3QgLS1wYXRoPWFwaS92MSAyPiYxIikgLiAiXG4iOwogICAgZm9yZWFjaCAoZ2xvYigiJGJhc2UvZGVwbG95X2RhdGFfKi5qc29uIikgYXMgJGYpIHsgQHVubGluaygkZik7IH0KICAgIEB1bmxpbmsoX19GSUxFX18pOwogICAgZWNobyAiXG5DbGVhbmVkIHVwLlxuIjsKfQplY2hvICJcbkRvbmU6ICIgLiBkYXRlKCdZLW0tZCBIOmk6cycpIC4gIlxuIjsK' | base64 -d > deploy/deploy_run.php
+          python3 - <<'PY'
+          from pathlib import Path
+          script = Path("deploy/deploy_run.php")
+          source = script.read_text()
+          source = source.replace(
+              'glob("$base/database/migrations/2026_07_08_*.php")',
+              'glob("$base/database/migrations/2026_07_08_*.php"), glob("$base/database/migrations/2026_12_02_*.php")',
+          )
+          script.write_text(source)
+          PY
           # Create file list with base64 encoded content
           php -r '
           $files = [];
           $paths = [
+            "app/Http/Controllers/AdminController.php",
+            "app/Http/Controllers/StudentRegistrationController.php",
+            "app/Services/MetasoftPayService.php",
+            "database/migrations/2026_12_02_000001_switch_membership_checkout_to_metasoft.php",
+            "resources/views/Admin/settings/index.blade.php",
             "app/Http/Controllers/Api/V1/AuthController.php",
             "app/Http/Controllers/Api/V1/ProfileController.php",
             "app/Http/Controllers/Api/V1/EventController.php",

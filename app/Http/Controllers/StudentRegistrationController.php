@@ -13,6 +13,7 @@ use App\Models\EventField;
 use App\Models\EventFieldValue;
 use App\Models\Setting;
 use App\Models\PaymentLog;
+use App\Services\MetasoftPayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -68,6 +69,14 @@ class StudentRegistrationController extends Controller
 
     public function data_submit(Request $request)
     {
+        $selectedGateway = Setting::get('registration_payment_gateway', 'shurjopay');
+        $gatewayEnabled = $selectedGateway === 'metasoft'
+            ? Setting::get('metasoft_enabled', false)
+            : Setting::get('payment_enabled', true);
+        if (! $gatewayEnabled) {
+            return redirect()->route('data_entry')->with('fail', 'Online registration payment is temporarily unavailable. Please contact the administrator.');
+        }
+
         // Delete any incomplete registration (status=0) with the same phone number
         // This allows users to retry if their previous payment failed
         $existingIncomplete = students::where('PhoneNumber', $request->PhoneNumber)
@@ -161,8 +170,111 @@ class StudentRegistrationController extends Controller
             'value1' => $PhoneNumber,
             'value2' => 'Membership',
         );
+        if ($selectedGateway === 'metasoft') {
+            try {
+                $orderId = 'EXSGHS-MEMBER-'.$students->id.'-'.bin2hex(random_bytes(8));
+                $returnUrl = route('metasoft.membership.return', ['order_id' => $orderId]);
+                $checkout = app(MetasoftPayService::class)->createCheckout([
+                    'order_id' => $orderId,
+                    'amount' => (float) $total_amount,
+                    'currency' => 'BDT',
+                    'gateway' => Setting::get('metasoft_gateway', 'shurjopay'),
+                    'customer' => [
+                        'name' => $FullName,
+                        'email' => $Email,
+                        'phone' => $PhoneNumber,
+                    ],
+                    'description' => 'EX-SGHS membership registration',
+                    'return_url' => $returnUrl,
+                ]);
+
+                return redirect()->away($checkout['checkout_url']);
+            } catch (\Throwable $exception) {
+                \Log::error('MetaSoft membership checkout failed', [
+                    'student_id' => $students->id,
+                    'error' => $exception->getMessage(),
+                ]);
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment gateway unavailable',
+                    'error_message' => 'We could not start your payment. Please try again or contact the administrator.',
+                ]);
+            }
+        }
+
         $shurjopay_service = new ShurjopayController();
         return $shurjopay_service->checkout($info);
+    }
+
+    /** Verify the MetaSoft Pay return directly with the payment API before activating a member. */
+    public function metasoftMembershipReturn(Request $request, MetasoftPayService $metasoftPay)
+    {
+        $orderId = (string) $request->query('order_id', '');
+        if (! preg_match('/^EXSGHS-MEMBER-(\d+)-[a-f0-9]{16}$/', $orderId, $matches)) {
+            return redirect()->route('data_entry')->with('fail', 'Payment reference is invalid. Please contact the administrator.');
+        }
+
+        try {
+            $payment = $metasoftPay->getPayment($orderId);
+        } catch (\Throwable $exception) {
+            \Log::warning('MetaSoft membership payment verification failed', ['order_id' => $orderId, 'error' => $exception->getMessage()]);
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment verification pending',
+                'error_message' => 'We could not verify your payment yet. Please wait a moment and contact the administrator if the issue continues.',
+            ]);
+        }
+
+        $student = students::find((int) $matches[1]);
+        $paid = strtolower((string) ($payment['status'] ?? '')) === 'paid';
+        $amountMatches = $student && abs((float) ($payment['amount'] ?? 0) - (float) $student->Amount) < 0.01;
+        if (($payment['order_id'] ?? null) !== $orderId || ! $paid || ! $amountMatches) {
+            if ($student && $student->status == 0) {
+                return redirect()->route('data_entry')->with('fail', 'Payment is not confirmed yet. If money was deducted, contact the administrator with reference '.$orderId.'.');
+            }
+            return redirect()->route('data_entry')->with('fail', 'Payment could not be matched to this registration. Please contact the administrator.');
+        }
+
+        if ((int) $student->status !== 1) {
+            $serial = (int) ($student->sl ?: (students::where('Batch', $student->Batch)->max('sl') + 1));
+            $student->UserId = 'EXSGHS'.$student->Batch.$serial;
+            $student->password = self::generate_password();
+            $student->status = 1;
+            $student->save();
+
+            try {
+                PaymentLog::updateOrCreate(['order_id' => $orderId], [
+                    'student_id' => $student->id,
+                    'full_name' => $student->FullName,
+                    'phone_number' => $student->PhoneNumber,
+                    'email' => $student->Email,
+                    'batch' => $student->Batch,
+                    'amount' => $payment['amount'],
+                    'transaction_id' => $payment['provider_transaction_id'] ?? $payment['payment_id'] ?? null,
+                    'gateway_response' => $payment,
+                    'payment_status' => 'success',
+                    'payment_method' => $payment['payment_method'] ?? 'MetaSoft Pay',
+                    'payment_type' => 'membership',
+                    'ip_address' => $request->ip(),
+                    'registration_created' => true,
+                ]);
+            } catch (\Throwable $exception) {
+                \Log::warning('MetaSoft membership payment log failed', ['order_id' => $orderId, 'error' => $exception->getMessage()]);
+            }
+
+            $message = "Dear, {$student->FullName}\nMembership Registration Confirmed.\nMember ID: {$student->UserId}\nUser ID: {$student->PhoneNumber}\nPassword: {$student->password}\nEX SGHS";
+            $this->dispatch_sms($student->PhoneNumber, $message);
+            if ($student->Email) {
+                try {
+                    $mailData = ['name' => $student->FullName, 'Amount' => $student->Amount, 'UserId' => $student->UserId, 'password' => $student->password, 'number' => $student->PhoneNumber, 'Donation' => $student->AmountExt];
+                    Mail::send('mail', ['data1' => $mailData], function ($message) use ($student) {
+                        $message->to($student->Email)->subject('EX-SGHS');
+                    });
+                } catch (\Throwable $exception) {
+                    \Log::warning('MetaSoft membership confirmation email failed', ['student_id' => $student->id, 'error' => $exception->getMessage()]);
+                }
+            }
+        }
+
+        return view('success_page', ['type' => 'registration', 'student' => $student]);
     }
 
     public function ForgotPassword(Request $request)

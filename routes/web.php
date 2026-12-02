@@ -512,6 +512,9 @@ Route::POST('/SearchBy', [StudentRegistrationController::class, 'showSearchList'
 //Route::post('payment-gateway','App\Http\Controllers\PaymentGatewayController@initiatePayment');
 Route::get('/success-url', [StudentRegistrationController::class, 'verifyPayment']);
 Route::get('/registration/success-url', [StudentRegistrationController::class, 'verifyPayment']); // Alias for payment gateway redirect
+Route::get('/metasoft-payment-return', [StudentRegistrationController::class, 'metasoftMembershipReturn'])
+    ->middleware('throttle:20,1')
+    ->name('metasoft.membership.return');
 //Route::get('success-url', 'App\Http\Controllers\StudentRegistrationController@verifyPayment');
 Route::POST('/updateStudent', [StudentRegistrationController::class, 'edit']);
 //***

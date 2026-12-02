@@ -133,8 +133,8 @@
                                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                             </div>
                             <div>
-                                <h3 class="font-bold text-gray-900 text-base">Payment Gateway (ShurjoPay)</h3>
-                                <p class="text-xs text-gray-500 mt-0.5">Configure payment processing credentials</p>
+                                <h3 class="font-bold text-gray-900 text-base">ShurjoPay</h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Enable or disable ShurjoPay for membership registration</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -162,7 +162,7 @@
                             <label class="form-label">Merchant Username</label>
                             <input type="text" name="payment_username" value="{{ $settings['payment_username'] }}"
                                    class="form-input" placeholder="e.g. exsatkhira">
-                            <p class="form-hint">Your ShurjoPay merchant username</p>
+                            <p class="form-hint">Your ShurjoPay merchant username (used where package configuration supports it)</p>
                         </div>
                         <div>
                             <label class="form-label">Merchant Password</label>
@@ -200,6 +200,56 @@
                                 <p class="text-blue-600">Success URL and Cancel URL are configured in the application code.</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-6">
+                <div class="card-header flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-gray-900 text-base">MetaSoft Pay</h3>
+                        <p class="text-xs text-gray-500 mt-1">Use your MetaSoft merchant API key to accept membership payments.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="metasoft_enabled" class="text-sm font-medium text-gray-600">Gateway</label>
+                        <select id="metasoft_enabled" name="metasoft_enabled" class="form-select w-32">
+                            <option value="1" {{ $settings['metasoft_enabled'] ? 'selected' : '' }}>Enabled</option>
+                            <option value="0" {{ !$settings['metasoft_enabled'] ? 'selected' : '' }}>Disabled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="form-label">API Base URL</label>
+                            <input type="url" name="metasoft_api_base_url" value="{{ $settings['metasoft_api_base_url'] }}" class="form-input" required>
+                            <p class="form-hint">Default: https://pay.metasoftinfo.com/api/v1</p>
+                        </div>
+                        <div>
+                            <label class="form-label">MetaSoft Merchant API Key</label>
+                            <input type="password" name="metasoft_api_key" class="form-input" autocomplete="new-password" placeholder="{{ $settings['metasoft_api_key_configured'] ? 'Saved; leave blank to keep current key' : 'Paste your secret API key' }}">
+                            <p class="form-hint">Stored encrypted. Leave blank to keep the current key.</p>
+                        </div>
+                        <div>
+                            <label class="form-label">Merchant Gateway ID</label>
+                            <select name="metasoft_gateway" class="form-select">
+                                @foreach(['shurjopay' => 'ShurjoPay', 'eps' => 'EPS', 'paystation' => 'PayStation'] as $gatewayId => $gatewayName)
+                                    <option value="{{ $gatewayId }}" {{ $settings['metasoft_gateway'] === $gatewayId ? 'selected' : '' }}>{{ $gatewayName }}</option>
+                                @endforeach
+                            </select>
+                            <p class="form-hint">This provider must also be enabled for your merchant account in MetaSoft Pay.</p>
+                        </div>
+                        <div>
+                            <label class="form-label">Membership Registration Gateway</label>
+                            <select name="registration_payment_gateway" class="form-select">
+                                <option value="shurjopay" {{ $settings['registration_payment_gateway'] === 'shurjopay' ? 'selected' : '' }}>ShurjoPay</option>
+                                <option value="metasoft" {{ $settings['registration_payment_gateway'] === 'metasoft' ? 'selected' : '' }}>MetaSoft Pay</option>
+                            </select>
+                            <p class="form-hint">The selected gateway must be enabled above before members can check out.</p>
+                        </div>
+                    </div>
+                    <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                        Add the API key in this settings page, enable MetaSoft Pay, then select it as the membership gateway. Payment status is verified server-to-server before registration is activated.
                     </div>
                 </div>
             </div>

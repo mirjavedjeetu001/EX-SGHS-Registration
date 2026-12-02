@@ -555,6 +555,11 @@ class AdminController extends Controller
             'payment_password' => Setting::get('payment_password', ''),
             'payment_prefix' => Setting::get('payment_prefix', 'SHS'),
             'payment_mode' => Setting::get('payment_mode', 'live'), // live or sandbox
+            'metasoft_enabled' => Setting::get('metasoft_enabled', false),
+            'metasoft_api_base_url' => Setting::get('metasoft_api_base_url', 'https://pay.metasoftinfo.com/api/v1'),
+            'metasoft_gateway' => Setting::get('metasoft_gateway', 'shurjopay'),
+            'registration_payment_gateway' => Setting::get('registration_payment_gateway', 'shurjopay'),
+            'metasoft_api_key_configured' => filled(Setting::get('metasoft_api_key_encrypted', '')),
             
             // SMS Gateway Settings
             'sms_enabled' => Setting::get('sms_enabled', false),
@@ -583,6 +588,11 @@ class AdminController extends Controller
             'payment_password' => 'nullable|string|max:255',
             'payment_prefix' => 'nullable|string|max:10',
             'payment_mode' => 'required|in:live,sandbox',
+            'metasoft_enabled' => 'required|in:0,1',
+            'metasoft_api_base_url' => 'required|url|starts_with:https://',
+            'metasoft_gateway' => 'required|in:shurjopay,eps,paystation',
+            'registration_payment_gateway' => 'required|in:shurjopay,metasoft',
+            'metasoft_api_key' => 'nullable|string|max:2000',
             'sms_enabled' => 'required|in:0,1',
             'sms_provider' => 'nullable|string|max:50',
             'sms_api_key' => 'nullable|string|max:500',
@@ -603,6 +613,13 @@ class AdminController extends Controller
         Setting::set('payment_password', $request->payment_password ?? '', 'string', 'ShurjoPay merchant password');
         Setting::set('payment_prefix', $request->payment_prefix ?? 'SHS', 'string', 'ShurjoPay order prefix');
         Setting::set('payment_mode', $request->payment_mode, 'string', 'Payment gateway mode (live/sandbox)');
+        Setting::set('metasoft_enabled', $request->metasoft_enabled == '1', 'boolean', 'Enable or disable MetaSoft Pay for membership registration');
+        Setting::set('metasoft_api_base_url', rtrim($request->metasoft_api_base_url, '/'), 'string', 'MetaSoft Pay API base URL');
+        Setting::set('metasoft_gateway', $request->metasoft_gateway, 'string', 'Provider enabled for this merchant in MetaSoft Pay');
+        Setting::set('registration_payment_gateway', $request->registration_payment_gateway, 'string', 'Active membership registration payment gateway');
+        if ($request->filled('metasoft_api_key')) {
+            Setting::set('metasoft_api_key_encrypted', \Illuminate\Support\Facades\Crypt::encryptString($request->metasoft_api_key), 'string', 'Encrypted MetaSoft Pay secret API key');
+        }
         
         // SMS Gateway Settings
         Setting::set('sms_enabled', $request->sms_enabled == '1', 'boolean', 'Enable or disable SMS gateway');
