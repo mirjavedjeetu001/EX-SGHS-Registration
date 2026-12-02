@@ -92,36 +92,76 @@ jobs:
           CPANEL_HOST: ${{ secrets.SERVER_HOST }}
           CPANEL_USER: ${{ secrets.SERVER_USER }}
           CPANEL_PASS: ${{ secrets.CPANEL_PASSWORD }}
+          CPANEL_API_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
         run: |
+          set -euo pipefail
+
+          if [[ -z "${CPANEL_HOST:-}" || -z "${CPANEL_USER:-}" ]]; then
+            echo "Missing SERVER_HOST or SERVER_USER GitHub Actions secret."
+            exit 1
+          fi
+
+          if [[ -z "${CPANEL_API_TOKEN:-}" && -z "${CPANEL_PASS:-}" ]]; then
+            echo "Set CPANEL_API_TOKEN (recommended) or CPANEL_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+
+          upload_file() {
+            local file="$1"
+            local response
+            local status
+
+            echo "Uploading $file..."
+            if [[ -n "${CPANEL_API_TOKEN:-}" ]]; then
+              response=$(curl --silent --show-error --fail-with-body --max-time 120 \
+                -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_API_TOKEN}" \
+                -X POST "https://${CPANEL_HOST}:2083/execute/Fileman/upload_files" \
+                -F "path=/home/${CPANEL_USER}" -F "dir=public_html" \
+                -F "file=@${file}" -F "overwrite=1")
+            else
+              response=$(curl --silent --show-error --fail-with-body --max-time 120 \
+                -u "${CPANEL_USER}:${CPANEL_PASS}" \
+                -X POST "https://${CPANEL_HOST}:2083/execute/Fileman/upload_files" \
+                -F "path=/home/${CPANEL_USER}" -F "dir=public_html" \
+                -F "file=@${file}" -F "overwrite=1")
+            fi
+
+            status=$(jq -r '.status // empty' <<<"$response")
+            if [[ "$status" != "1" ]]; then
+              echo "cPanel rejected upload for $file. Check SERVER_HOST, SERVER_USER, and CPANEL_API_TOKEN/CPANEL_PASSWORD secrets."
+              jq -r '.errors[]? // .messages[]? // empty' <<<"$response" | head -n 5 || true
+              exit 1
+            fi
+          }
+
           # Upload all deploy_data JSON files
           for f in deploy/deploy_data_*.json; do
-            echo "Uploading $f..."
-            curl -sk -u "$CPANEL_USER:$CPANEL_PASS" -X POST \
-              "https://$CPANEL_HOST:2083/execute/Fileman/upload_files" \
-              -F "path=/home/$CPANEL_USER" -F "dir=public_html" \
-              -F "file=@$f" -F "overwrite=1"
-            echo ""
+            upload_file "$f"
           done
 
           # Upload deploy script
-          curl -sk -u "$CPANEL_USER:$CPANEL_PASS" -X POST \
-            "https://$CPANEL_HOST:2083/execute/Fileman/upload_files" \
-            -F "path=/home/$CPANEL_USER" -F "dir=public_html" \
-            -F "file=@deploy/deploy_run.php" -F "overwrite=1"
-          echo ""
+          upload_file "deploy/deploy_run.php"
 
           # Execute each part
           PARTS=$(cat deploy/parts_count.txt)
           for i in $(seq 0 $((PARTS - 1))); do
             echo "=== Running part $i ==="
-            curl -sk --max-time 120 "https://ex-students-sghs.org/deploy_run.php?part=$i"
-            echo ""
+            output=$(curl --silent --show-error --fail-with-body --max-time 120 \
+              "https://ex-students-sghs.org/deploy_run.php?part=$i")
+            if [[ "$output" != *"Deploying part $i"* || "$output" != *"Part $i done."* ]]; then
+              echo "Deploy endpoint did not process part $i. Response: ${output:0:500}"
+              exit 1
+            fi
           done
 
           # Run final part (migrations + cache)
           LAST=$((PARTS - 1))
           echo "=== Running final (migrations + cache) ==="
-          curl -sk --max-time 300 "https://ex-students-sghs.org/deploy_run.php?part=$LAST&final=1"
-          echo ""
+          output=$(curl --silent --show-error --fail-with-body --max-time 300 \
+            "https://ex-students-sghs.org/deploy_run.php?part=$LAST&final=1")
+          if [[ "$output" != *"Deploying part $LAST"* || "$output" != *"Route check"* || "$output" != *"Cleaned up."* ]]; then
+            echo "Final deploy step did not complete. Response: ${output:0:1000}"
+            exit 1
+          fi
 
-          echo "Deploy completed!"
+          echo "Deploy completed and remote script confirmed all files and final commands."
