@@ -31,6 +31,15 @@ jobs:
           php -r '
           $files = [];
           $paths = [
+            "app/Http/Controllers/IdCardDeliveryController.php",
+            "app/Models/IdCardDelivery.php",
+            "app/Models/IdCardDeliveryItem.php",
+            "app/Services/SmsGatewayService.php",
+            "resources/views/Admin/id-card/deliveries/index.blade.php",
+            "resources/views/Admin/id-card/deliveries/show.blade.php",
+            "resources/views/Admin/id-card/deliveries/print.blade.php",
+            "resources/views/Admin/master.blade.php",
+            "database/migrations/2026_12_02_000002_create_id_card_deliveries_tables.php",
             "app/Http/Controllers/AdminController.php",
             "app/Http/Controllers/StudentRegistrationController.php",
             "app/Services/MetasoftPayService.php",

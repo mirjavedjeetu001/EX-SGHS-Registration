@@ -233,6 +233,14 @@
                 ID Card Report
             </a>
 
+            <a href="{{ route("admin.idcard_deliveries.index") }}"
+               class="sidebar-nav-link {{ request()->routeIs("admin.idcard_deliveries.*") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
+                <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.idcard_deliveries.*") ? "bg-indigo-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M5 7l1 13h12l1-13M9 7V4h6v3m-5 5v4m4-4v4"/></svg>
+                </div>
+                Card Delivery
+            </a>
+
             <a href="{{ route("admin.idcard_applications") }}"
                class="sidebar-nav-link {{ request()->routeIs("admin.idcard_applications") ? "sidebar-link-active sidebar-active-bar" : "sidebar-link-inactive" }} flex items-center gap-3 px-3.5 py-2.5 text-[13px] font-medium rounded-xl mb-0.5">
                 <div class="w-8 h-8 rounded-lg {{ request()->routeIs("admin.idcard_applications") ? "bg-amber-500/20" : "bg-white/5" }} flex items-center justify-center transition-colors duration-200">
