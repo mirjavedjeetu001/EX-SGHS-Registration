@@ -28,7 +28,8 @@ class MetaSoftPaymentFlow
         ]);
 
         try {
-            $checkout = app(MetasoftPayService::class)->createCheckout([
+            $metasoftPay = app(MetasoftPayService::class);
+            $checkout = $metasoftPay->createCheckout([
                 'order_id' => $orderId,
                 'amount' => round($amount, 2),
                 'currency' => 'BDT',
@@ -39,7 +40,7 @@ class MetaSoftPaymentFlow
                     'phone' => (string) ($customer['phone'] ?? ''),
                 ],
                 'description' => $description,
-                'return_url' => route($returnRoute, ['order_id' => $orderId]),
+                'return_url' => $metasoftPay->returnUrl($returnRoute, ['order_id' => $orderId]),
             ]);
 
             return redirect()->away($checkout['checkout_url']);

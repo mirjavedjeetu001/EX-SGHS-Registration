@@ -9,6 +9,8 @@ use RuntimeException;
 
 class MetasoftPayService
 {
+    private const REGISTERED_MERCHANT_HOST = 'https://ex-students-sghs.org';
+
     private function baseUrl(): string
     {
         return rtrim((string) Setting::get('metasoft_api_base_url', 'https://pay.metasoftinfo.com/api/v1'), '/').'/';
@@ -48,6 +50,14 @@ class MetasoftPayService
         }
 
         return $data;
+    }
+
+    /** Build a callback URL on the exact host registered for this MetaSoft merchant. */
+    public function returnUrl(string $routeName, array $parameters = []): string
+    {
+        $path = route($routeName, $parameters, false);
+
+        return self::REGISTERED_MERCHANT_HOST.'/'.ltrim($path, '/');
     }
 
     public function createCheckout(array $payload): array

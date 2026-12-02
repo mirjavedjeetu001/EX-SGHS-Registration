@@ -250,7 +250,7 @@
                     </div>
                     <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                         <p>Enable MetaSoft Pay and choose a provider enabled on your MetaSoft merchant account. This provider choice is separate from the direct ShurjoPay switch. If only one gateway is enabled, all online payment pages use it. If both are enabled, the preferred gateway above is used.</p>
-                        <p class="mt-2">MetaSoft merchant website host must match this callback URL: <code class="break-all">{{ url('/metasoft-payment-return') }}</code>. Payment is verified server-to-server before registration is activated; no webhook is required for this checkout flow.</p>
+                        <p class="mt-2">Register this exact website host and callback URL with MetaSoft: <code class="break-all">https://ex-students-sghs.org/metasoft-payment-return</code>. Payment is verified server-to-server before registration is activated; no webhook is required for this checkout flow.</p>
                     </div>
                 </div>
             </div>

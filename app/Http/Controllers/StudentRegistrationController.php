@@ -174,7 +174,7 @@ class StudentRegistrationController extends Controller
         if ($selectedGateway === 'metasoft') {
             try {
                 $orderId = 'EXSGHS-MEMBER-'.$students->id.'-'.bin2hex(random_bytes(8));
-                $returnUrl = route('metasoft.membership.return', ['order_id' => $orderId]);
+                $returnUrl = app(MetasoftPayService::class)->returnUrl('metasoft.membership.return', ['order_id' => $orderId]);
                 $checkout = app(MetasoftPayService::class)->createCheckout([
                     'order_id' => $orderId,
                     'amount' => (float) $total_amount,
