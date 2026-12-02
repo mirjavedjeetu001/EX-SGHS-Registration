@@ -7,8 +7,10 @@ use App\Mail\ContactMail;
 use App\Models\students;
 use App\Models\User;
 use App\Models\Donation;
+use App\Services\MetaSoftPaymentFlow;
+use App\Services\PaymentGatewaySelector;
+use App\Services\ShurjoPayRegistrationService;
 use Illuminate\Support\Facades\Mail;
-use shurjopayv2\ShurjopayLaravelPackage8\Http\Controllers\ShurjopayController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -200,6 +202,11 @@ class ManageController extends Controller
         
         // ONLINE PAYMENT: Redirect to ShurjoPay
         if ($paymentMethod === 'Online') {
+            $gateway = app(PaymentGatewaySelector::class)->current();
+            if ($gateway === null) {
+                return back()->with('fail', 'Online payment is unavailable. Please enable a payment gateway in Admin Settings.');
+            }
+
             // Online payment requires exactly one member
             if (empty($selectedMembers) || (count($selectedMembers) == 1 && $selectedMembers[0] == '')) {
                 return back()->with('fail', 'For online payment, please select a specific member (not batch-wide).');
@@ -250,10 +257,38 @@ class ManageController extends Controller
                 'customer_postcode' => "1212",
                 'customer_country' => "BD",
                 'value1' => $donation->phone,
+                'value2' => 'Donation',
             );
             
-            $shurjopay_service = new ShurjopayController();
-            return $shurjopay_service->checkout($info);
+            if ($gateway === 'metasoft') {
+                try {
+                    return app(MetaSoftPaymentFlow::class)->start(
+                        'donation',
+                        (float) $donation->donation_amount,
+                        ['name' => $donation->name, 'email' => $donation->email, 'phone' => $donation->phone],
+                        ['donation_id' => $donation->id],
+                        'EX-SGHS donation added by member admin',
+                        'metasoft.membership.return'
+                    );
+                } catch (\Throwable $exception) {
+                    \Log::error('MetaSoft member-admin donation checkout failed', ['donation_id' => $donation->id, 'error' => $exception->getMessage()]);
+                    return redirect()->route('payment_error_page', [
+                        'error_title' => 'Payment gateway unavailable',
+                        'error_message' => $exception->getMessage(),
+                    ]);
+                }
+            }
+
+            try {
+                $checkout = app(ShurjoPayRegistrationService::class)->createCheckout($info, route('success-url'), route('payment_error_page'));
+                return redirect()->away($checkout['checkout_url']);
+            } catch (\Throwable $exception) {
+                \Log::error('ShurjoPay member-admin donation checkout failed', ['donation_id' => $donation->id, 'error' => $exception->getMessage()]);
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment gateway unavailable',
+                    'error_message' => $exception->getMessage(),
+                ]);
+            }
         }
         
         // CASH PAYMENT: Save directly

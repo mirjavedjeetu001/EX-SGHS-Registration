@@ -8,6 +8,9 @@ use App\Models\EventFieldValue;
 use App\Models\EventPayment;
 use App\Models\EventRegistration;
 use App\Models\PaymentLog;
+use App\Services\MetaSoftPaymentFlow;
+use App\Services\PaymentGatewaySelector;
+use App\Services\ShurjoPayRegistrationService;
 use Illuminate\Http\Request;
 use App\Models\students;
 use Illuminate\Support\Facades\DB;
@@ -278,8 +281,14 @@ class PublicController extends Controller
                 \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
             }
 
-            $shurjopay_service = new ShurjopayController();
-            return $shurjopay_service->checkout($info);
+            return $this->startEventCheckout($request, $student, $event, $additionalAmount, $info, [
+                'mode' => 'update',
+                'existing_registration_id' => $existingReg->id,
+                'guest_count' => $guestCount,
+                'donation_amount' => $donationAmount,
+                'remark' => $request->post('remark'),
+                'custom_fields' => $request->input('custom_fields', session('custom_fields', [])),
+            ]);
         }
 
         $info = array(
@@ -321,8 +330,54 @@ class PublicController extends Controller
             \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
         }
 
-        $shurjopay_service = new ShurjopayController();
-        return $shurjopay_service->checkout($info);
+        return $this->startEventCheckout($request, $student, $event, (float) $request->post('registration_fee'), $info, [
+            'mode' => 'single',
+            'guest_count' => $guestCount,
+            'donation_amount' => $donationAmount,
+            'remark' => $request->post('remark'),
+            'custom_fields' => $request->input('custom_fields', session('custom_fields', [])),
+        ]);
+    }
+
+    private function startEventCheckout(Request $request, students $payer, Event $event, float $amount, array $info, array $context)
+    {
+        $gateway = app(PaymentGatewaySelector::class)->current();
+        if ($gateway === null) {
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment gateway unavailable',
+                'error_message' => 'No online payment gateway is enabled. Please contact the administrator.',
+            ]);
+        }
+
+        if ($gateway === 'metasoft') {
+            try {
+                return app(MetaSoftPaymentFlow::class)->start(
+                    'event',
+                    $amount,
+                    ['name' => $payer->FullName, 'email' => $payer->Email, 'phone' => $payer->PhoneNumber],
+                    array_merge($context, ['event_id' => $event->id, 'student_id' => $payer->id]),
+                    'EX-SGHS event registration: '.$event->title,
+                    'metasoft.membership.return'
+                );
+            } catch (\Throwable $exception) {
+                \Log::error('MetaSoft event checkout failed', ['event_id' => $event->id, 'student_id' => $payer->id, 'error' => $exception->getMessage()]);
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment gateway unavailable',
+                    'error_message' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        try {
+            $checkout = app(ShurjoPayRegistrationService::class)->createCheckout($info, route('success-url'), route('payment_error_page'));
+            return redirect()->away($checkout['checkout_url']);
+        } catch (\Throwable $exception) {
+            \Log::error('ShurjoPay event checkout failed', ['event_id' => $event->id, 'student_id' => $payer->id, 'error' => $exception->getMessage()]);
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment gateway unavailable',
+                'error_message' => $exception->getMessage(),
+            ]);
+        }
     }
 
     public function freeRegister(Request $request, $id)
@@ -834,8 +889,12 @@ class PublicController extends Controller
             \Log::warning('Pre-checkout log failed: ' . $e->getMessage());
         }
 
-        $shurjopay_service = new ShurjopayController();
-        return $shurjopay_service->checkout($info);
+        $bulkPayer = $loggeduserinfo;
+        return $this->startEventCheckout($request, $bulkPayer, $event, (float) $request->input('total_amount'), $info, [
+            'mode' => 'bulk',
+            'registered_by' => $loggeduserinfo->id,
+            'members' => $members,
+        ]);
     }
 
     /**
@@ -1348,8 +1407,15 @@ class PublicController extends Controller
             return redirect()->route('idcard.reapply')->with('error', 'Student not found.');
         }
         
+        $gateway = app(PaymentGatewaySelector::class)->current();
+        if ($gateway === null) {
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment gateway unavailable',
+                'error_message' => 'No online payment gateway is enabled. Please contact the administrator.',
+            ]);
+        }
+
         $amount = 100; // Fixed fee for ID card reapply
-        $orderId = 'IDCARD-' . $student->UserId . '-' . time();
         
         // Create application record
         $application = \App\Models\IdCardApplication::create([
@@ -1358,12 +1424,16 @@ class PublicController extends Controller
             'phone' => $student->PhoneNumber,
             'name' => $student->FullName,
             'amount' => $amount,
-            'order_id' => $orderId,
+            'order_id' => null,
             'payment_status' => 'pending',
             'application_status' => 'pending',
         ]);
         
-        // Use ShurjopayController for payment (same as other payments)
+        $orderId = $gateway === 'metasoft'
+            ? 'EXSGHS-IDCARD-'.$application->id.'-'.bin2hex(random_bytes(8))
+            : 'IDCARD-'.$student->UserId.'-'.time();
+        $application->update(['order_id' => $orderId]);
+
         $info = array(
             'currency' => "BDT",
             'amount' => $amount,
@@ -1385,8 +1455,45 @@ class PublicController extends Controller
             'value4' => $student->UserId,
         );
         
-        $shurjopay_service = new ShurjopayController();
-        return $shurjopay_service->checkout($info);
+        if ($gateway === 'metasoft') {
+            try {
+                return app(\App\Services\MetaSoftPaymentFlow::class)->start(
+                    'idcard_reapply',
+                    (float) $amount,
+                    ['name' => $student->FullName, 'email' => $student->Email, 'phone' => $student->PhoneNumber],
+                    ['application_id' => $application->id],
+                    'EX-SGHS ID card reissue',
+                    'metasoft.membership.return',
+                    $orderId
+                );
+            } catch (\Throwable $exception) {
+                $application->update(['payment_status' => 'failed', 'remark' => $exception->getMessage()]);
+                \Log::error('MetaSoft ID card reapply checkout failed', ['application_id' => $application->id, 'error' => $exception->getMessage()]);
+
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment gateway unavailable',
+                    'error_message' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        try {
+            $checkout = app(ShurjoPayRegistrationService::class)->createCheckout(
+                $info,
+                route('idcard.reapply.callback'),
+                route('payment_error_page')
+            );
+
+            return redirect()->away($checkout['checkout_url']);
+        } catch (\Throwable $exception) {
+            $application->update(['payment_status' => 'failed', 'remark' => $exception->getMessage()]);
+            \Log::error('ShurjoPay ID card reapply checkout failed', ['application_id' => $application->id, 'error' => $exception->getMessage()]);
+
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment gateway unavailable',
+                'error_message' => $exception->getMessage(),
+            ]);
+        }
     }
     
     /**
@@ -1400,45 +1507,43 @@ class PublicController extends Controller
             return redirect()->route('idcard.reapply')->with('error', 'Invalid payment response.');
         }
         
-        $shurjopay_service = new \ShurjopayPlugin\Shurjopay();
-        
         try {
-            $res = $shurjopay_service->verifyPayment($order_id);
-            
-            if ($res && count($res) > 0) {
-                $payment = $res[0];
-                
-                // Find application by order_id
-                $application = \App\Models\IdCardApplication::where('order_id', $order_id)->first();
-                
-                if (!$application) {
-                    return redirect()->route('idcard.reapply')->with('error', 'Application not found.');
-                }
-                
-                if ($payment->sp_code == 1000 && strtolower($payment->bank_status) == 'success') {
-                    // Payment successful
-                    $application->update([
-                        'payment_status' => 'paid',
-                    ]);
-                    
-                    // Send SMS notification
-                    $this->sendIdCardReapplySms($application);
-                    
-                    return redirect()->route('idcard.reapply.success')->with('application_id', $application->id);
-                } else {
-                    $application->update([
-                        'payment_status' => 'failed',
-                        'remark' => 'Payment failed: ' . ($payment->sp_message ?? 'Unknown error'),
-                    ]);
-                    
-                    return redirect()->route('idcard.reapply')->with('error', 'Payment failed. Please try again.');
-                }
+            $application = \App\Models\IdCardApplication::where('order_id', $order_id)->first();
+            if (!$application) {
+                return redirect()->route('idcard.reapply')->with('error', 'Application not found.');
             }
+
+            $verified = json_decode(app(ShurjoPayRegistrationService::class)->verify((string) $order_id), true);
+            $payment = $verified[0] ?? [];
+            $success = (string) ($payment['sp_code'] ?? '') === '1000'
+                || strtolower((string) ($payment['bank_status'] ?? '')) === 'success'
+                || strtolower((string) ($payment['sp_massage'] ?? '')) === 'success';
+
+            if ($success) {
+                $this->completeIdCardReapplyPayment($application);
+
+                return redirect()->route('idcard.reapply.success')->with('application_id', $application->id);
+            }
+
+            $application->update([
+                'payment_status' => 'failed',
+                'remark' => 'Payment failed: '.($payment['sp_message'] ?? $payment['sp_massage'] ?? 'Unknown error'),
+            ]);
+
+            return redirect()->route('idcard.reapply')->with('error', 'Payment failed. Please try again.');
         } catch (\Exception $e) {
             \Log::error('ID Card Reapply Callback Error: ' . $e->getMessage());
         }
         
         return redirect()->route('idcard.reapply')->with('error', 'Payment verification failed.');
+    }
+
+    private function completeIdCardReapplyPayment(\App\Models\IdCardApplication $application): void
+    {
+        if ($application->payment_status !== 'paid') {
+            $application->update(['payment_status' => 'paid']);
+            $this->sendIdCardReapplySms($application);
+        }
     }
     
     /**

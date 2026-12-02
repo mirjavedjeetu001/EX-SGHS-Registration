@@ -13,7 +13,10 @@ use App\Models\EventField;
 use App\Models\EventFieldValue;
 use App\Models\Setting;
 use App\Models\PaymentLog;
+use App\Models\PaymentGatewayIntent;
+use App\Services\MetaSoftPaymentFlow;
 use App\Services\MetasoftPayService;
+use App\Services\PaymentGatewaySelector;
 use App\Services\ShurjoPayRegistrationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,21 +73,7 @@ class StudentRegistrationController extends Controller
 
     public function data_submit(Request $request)
     {
-        $selectedGateway = Setting::get('registration_payment_gateway', 'shurjopay');
-        $enabledGateways = [
-            'shurjopay' => (bool) Setting::get('payment_enabled', true),
-            'metasoft' => (bool) Setting::get('metasoft_enabled', false),
-        ];
-
-        // Use the configured preference when it is enabled. If it is disabled,
-        // automatically use the other enabled gateway so turning one off does
-        // not block registration while another payment gateway is available.
-        if (! isset($enabledGateways[$selectedGateway]) || ! $enabledGateways[$selectedGateway]) {
-            $selectedGateway = $enabledGateways['metasoft']
-                ? 'metasoft'
-                : ($enabledGateways['shurjopay'] ? 'shurjopay' : null);
-        }
-
+        $selectedGateway = app(PaymentGatewaySelector::class)->current();
         if ($selectedGateway === null) {
             return redirect()->route('data_entry')->with('fail', 'Online registration payment is temporarily unavailable. Please contact the administrator.');
         }
@@ -232,6 +221,11 @@ class StudentRegistrationController extends Controller
     public function metasoftMembershipReturn(Request $request, MetasoftPayService $metasoftPay)
     {
         $orderId = (string) $request->query('order_id', '');
+        $intent = PaymentGatewayIntent::where('order_id', $orderId)->first();
+        if ($intent) {
+            return $this->metasoftIntentReturn($intent, $metasoftPay, $request);
+        }
+
         if (! preg_match('/^EXSGHS-MEMBER-(\d+)-[a-f0-9]{16}$/', $orderId, $matches)) {
             return redirect()->route('data_entry')->with('fail', 'Payment reference is invalid. Please contact the administrator.');
         }
@@ -298,6 +292,233 @@ class StudentRegistrationController extends Controller
         }
 
         return view('success_page', ['type' => 'registration', 'student' => $student]);
+    }
+
+    private function metasoftIntentReturn(PaymentGatewayIntent $intent, MetasoftPayService $metasoftPay, Request $request)
+    {
+        try {
+            $payment = $metasoftPay->getPayment($intent->order_id);
+            $paid = strtolower((string) ($payment['status'] ?? '')) === 'paid';
+            $matchesOrder = ($payment['order_id'] ?? null) === $intent->order_id;
+            $matchesAmount = abs((float) ($payment['amount'] ?? 0) - (float) $intent->amount) < 0.01;
+
+            if (!$paid || !$matchesOrder || !$matchesAmount) {
+                $remoteStatus = strtolower((string) ($payment['status'] ?? 'pending'));
+                if (in_array($remoteStatus, ['failed', 'cancelled', 'expired'], true)) {
+                    $intent->update(['status' => 'failed']);
+                }
+
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment not confirmed',
+                    'error_message' => 'MetaSoft Pay has not confirmed this payment. If money was deducted, contact the administrator with order ID '.$intent->order_id.'.',
+                ]);
+            }
+
+            if ($intent->status === 'paid') {
+                return redirect()->route('home')->with('success', 'Payment was already confirmed.');
+            }
+
+            $context = $intent->context ?? [];
+            $result = match ($intent->payment_type) {
+                'donation' => $this->completeMetaSoftDonation($intent, $context, $payment, $request),
+                'event' => $this->completeMetaSoftEvent($intent, $context, $payment),
+                'idcard_reapply' => $this->completeMetaSoftIdCardReapply($intent, $context),
+                default => throw new \RuntimeException('Unknown MetaSoft payment type.'),
+            };
+
+            $intent->update([
+                'status' => 'paid',
+                'transaction_id' => $payment['provider_transaction_id'] ?? $payment['payment_id'] ?? null,
+                'payment_method' => $payment['payment_method'] ?? 'MetaSoft Pay',
+            ]);
+
+            return $result;
+        } catch (\Throwable $exception) {
+            \Log::warning('MetaSoft payment return failed', ['order_id' => $intent->order_id, 'type' => $intent->payment_type, 'error' => $exception->getMessage()]);
+
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment verification pending',
+                'error_message' => 'We could not finish verifying this payment. Contact the administrator with order ID '.$intent->order_id.'.',
+            ]);
+        }
+    }
+
+    private function completeMetaSoftDonation(PaymentGatewayIntent $intent, array $context, array $payment, Request $request)
+    {
+        $donation = Donation::findOrFail((int) ($context['donation_id'] ?? 0));
+        if ((float) $donation->donation_amount !== (float) $intent->amount) {
+            throw new \RuntimeException('Donation amount does not match the payment intent.');
+        }
+
+        $donation->update(['payment_status' => 1]);
+        PaymentLog::updateOrCreate(['order_id' => $intent->order_id], [
+            'full_name' => $donation->name,
+            'phone_number' => $donation->phone,
+            'email' => $donation->email,
+            'amount' => $intent->amount,
+            'transaction_id' => $payment['provider_transaction_id'] ?? $payment['payment_id'] ?? null,
+            'gateway_response' => $payment,
+            'payment_status' => 'success',
+            'payment_method' => $payment['payment_method'] ?? 'MetaSoft Pay',
+            'payment_type' => 'donation',
+            'ip_address' => $request->ip(),
+            'registration_created' => true,
+        ]);
+
+        $message = 'Dear '.$donation->name.', your '.$donation->category.' of BDT '.$donation->donation_amount.' has been received. Thank you for supporting EX-SGHS!';
+        $this->dispatch_sms($donation->phone, $message);
+        if ($donation->email) {
+            try {
+                Mail::send('mail_for_donation', ['data1' => [
+                    'name' => $donation->name,
+                    'Amount' => $donation->donation_amount,
+                    'Category' => $donation->category,
+                    'number' => $donation->phone,
+                ]], function ($mail) use ($donation) {
+                    $mail->to($donation->email)->subject('EX-SGHS');
+                });
+            } catch (\Throwable $exception) {
+                \Log::warning('MetaSoft donation email failed', ['donation_id' => $donation->id, 'error' => $exception->getMessage()]);
+            }
+        }
+
+        return view('success_page', ['type' => 'donation', 'donation' => $donation]);
+    }
+
+    private function completeMetaSoftIdCardReapply(PaymentGatewayIntent $intent, array $context)
+    {
+        $application = \App\Models\IdCardApplication::findOrFail((int) ($context['application_id'] ?? 0));
+        if ((float) $application->amount !== (float) $intent->amount) {
+            throw new \RuntimeException('ID card reapply amount does not match the payment intent.');
+        }
+
+        $application->update(['payment_status' => 'paid', 'order_id' => $intent->order_id]);
+        $this->dispatch_sms($application->phone, 'Dear '.$application->name.', your ID card reapply request has been submitted successfully. Your new ID card will be generated soon. -EXSGHS');
+
+        $student = students::find($application->student_id);
+        if ($student && $student->Email) {
+            try {
+                Mail::send('mail_idcard_reapply', ['data1' => [
+                    'name' => $student->FullName,
+                    'user_id' => $student->UserId,
+                    'amount' => $intent->amount,
+                    'order_id' => $intent->order_id,
+                ]], function ($mail) use ($student) {
+                    $mail->to($student->Email)->subject('ID Card Reapply - EX-SGHS');
+                });
+            } catch (\Throwable $exception) {
+                \Log::warning('MetaSoft ID card reapply email failed', ['application_id' => $application->id, 'error' => $exception->getMessage()]);
+            }
+        }
+
+        return redirect()->route('idcard.reapply.success')->with('application_id', $application->id);
+    }
+
+    private function completeMetaSoftEvent(PaymentGatewayIntent $intent, array $context, array $payment)
+    {
+        $event = Event::findOrFail((int) ($context['event_id'] ?? 0));
+        $mode = (string) ($context['mode'] ?? 'single');
+
+        if ($mode === 'bulk') {
+            $registeredBy = (int) ($context['registered_by'] ?? 0);
+            $successCount = 0;
+            foreach (($context['members'] ?? []) as $memberData) {
+                $student = students::find((int) ($memberData['id'] ?? 0));
+                if (!$student || EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->exists()) {
+                    continue;
+                }
+
+                $guestCount = (int) ($memberData['guest_count'] ?? 0);
+                $registration = EventRegistration::create([
+                    'event_id' => $event->id,
+                    'student_id' => $student->id,
+                    'guest_count' => $guestCount,
+                    'total_amount' => (float) $event->registration_fee + ($guestCount * (float) ($event->guest_fee ?? 0)),
+                    'payment_status' => 'paid',
+                    'created_by' => $registeredBy,
+                ]);
+                $successCount++;
+                $this->send_sms($student, $event, $registration);
+            }
+
+            EventPayment::firstOrCreate(['order_id' => $intent->order_id], [
+                'event_id' => $event->id,
+                'student_id' => $registeredBy,
+                'amount' => $intent->amount,
+                'payment_status' => 'paid',
+            ]);
+
+            return view('success_page', [
+                'type' => 'bulk_paid',
+                'event_title' => $event->title,
+                'success_count' => $successCount,
+                'total_amount' => $intent->amount,
+                'registered_by' => students::find($registeredBy)?->FullName ?? 'Member',
+                'event' => $event,
+            ]);
+        }
+
+        $student = students::findOrFail((int) ($context['student_id'] ?? 0));
+        $existingRegistrationId = (int) ($context['existing_registration_id'] ?? 0);
+        $registration = $existingRegistrationId
+            ? EventRegistration::where('event_id', $event->id)->findOrFail($existingRegistrationId)
+            : EventRegistration::where('event_id', $event->id)->where('student_id', $student->id)->first();
+        $isUpdate = (bool) $registration;
+
+        if ($registration) {
+            $oldGuests = (int) $registration->guest_count;
+            $newGuests = (int) ($context['guest_count'] ?? $oldGuests);
+            $registration->update([
+                'guest_count' => max($oldGuests, $newGuests),
+                'donation_amount' => max((float) $registration->donation_amount, (float) ($context['donation_amount'] ?? 0)),
+                'total_amount' => (float) $registration->total_amount + (float) $intent->amount,
+                'payment_status' => 'paid',
+                'remark' => $context['remark'] ?? $registration->remark,
+            ]);
+            $addedGuests = max(0, $newGuests - $oldGuests);
+            if ($addedGuests > 0) {
+                $this->send_guest_update_sms($student, $event, $registration, $addedGuests);
+            } else {
+                $this->send_sms($student, $event, $registration);
+            }
+        } else {
+            $registration = EventRegistration::create([
+                'event_id' => $event->id,
+                'student_id' => $student->id,
+                'remark' => $context['remark'] ?? null,
+                'guest_count' => (int) ($context['guest_count'] ?? 0),
+                'donation_amount' => (float) ($context['donation_amount'] ?? 0),
+                'total_amount' => (float) $intent->amount,
+                'payment_status' => 'paid',
+            ]);
+
+            foreach (($context['custom_fields'] ?? []) as $fieldId => $value) {
+                if ($value !== null && $value !== '') {
+                    EventFieldValue::create([
+                        'event_registration_id' => $registration->id,
+                        'event_field_id' => $fieldId,
+                        'value' => is_array($value) ? implode(', ', $value) : $value,
+                    ]);
+                }
+            }
+            $this->send_sms($student, $event, $registration);
+        }
+
+        EventPayment::firstOrCreate(['order_id' => $intent->order_id], [
+            'event_id' => $event->id,
+            'student_id' => $student->id,
+            'amount' => $intent->amount,
+            'payment_status' => 'paid',
+        ]);
+
+        return view('success_page', [
+            'type' => $isUpdate ? 'updated' : 'paid',
+            'event_title' => $event->title,
+            'registration' => $registration,
+            'student' => $student,
+            'event' => $event,
+            'additional_amount' => $intent->amount,
+        ]);
     }
 
     public function ForgotPassword(Request $request)
@@ -614,6 +835,11 @@ class StudentRegistrationController extends Controller
     //****Donation form submit ****
     public function donation_submit(Request $request)
     {
+        $gateway = app(PaymentGatewaySelector::class)->current();
+        if ($gateway === null) {
+            return redirect()->route('donation_form')->with('fail', 'Online donations are temporarily unavailable. Please contact the administrator.');
+        }
+
         $request->validate([
             'Batch' => 'required',
             'FullName' => 'required',
@@ -677,9 +903,37 @@ class StudentRegistrationController extends Controller
             'customer_postcode' => "1212",
             'customer_country' => "BD",
             'value1' => $PhoneNumber,
+            'value2' => 'Donation',
         );
-        $shurjopay_service = new ShurjopayController();
-        return $shurjopay_service->checkout($info);
+        if ($gateway === 'metasoft') {
+            try {
+                return app(MetaSoftPaymentFlow::class)->start(
+                    'donation',
+                    (float) $total_donation,
+                    ['name' => $FullName, 'email' => $Email, 'phone' => $PhoneNumber],
+                    ['donation_id' => $donation->id],
+                    'EX-SGHS donation',
+                    'metasoft.membership.return'
+                );
+            } catch (\Throwable $exception) {
+                \Log::error('MetaSoft donation checkout failed', ['donation_id' => $donation->id, 'error' => $exception->getMessage()]);
+                return redirect()->route('payment_error_page', [
+                    'error_title' => 'Payment gateway unavailable',
+                    'error_message' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        try {
+            $checkout = app(ShurjoPayRegistrationService::class)->createCheckout($info, route('success-url'), route('payment_error_page'));
+            return redirect()->away($checkout['checkout_url']);
+        } catch (\Throwable $exception) {
+            \Log::error('ShurjoPay donation checkout failed', ['donation_id' => $donation->id, 'error' => $exception->getMessage()]);
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'Payment gateway unavailable',
+                'error_message' => $exception->getMessage(),
+            ]);
+        }
         // }
         // else{
         //     return redirect(route('donation_form'))->with('fail', 'Fail, Please try again');

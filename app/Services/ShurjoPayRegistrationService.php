@@ -50,7 +50,7 @@ class ShurjoPayRegistrationService
         return $data;
     }
 
-    public function createCheckout(array $info): array
+    public function createCheckout(array $info, ?string $returnUrl = null, ?string $cancelUrl = null): array
     {
         [, , $prefix] = $this->credentials();
         $auth = $this->authenticate();
@@ -61,8 +61,8 @@ class ShurjoPayRegistrationService
         $payload = [
             'prefix' => $prefix,
             'token' => $auth['token'],
-            'return_url' => url('/registration/success-url'),
-            'cancel_url' => route('payment_error_page'),
+            'return_url' => $returnUrl ?: url('/registration/success-url'),
+            'cancel_url' => $cancelUrl ?: route('payment_error_page'),
             'store_id' => $auth['store_id'] ?? '',
             'amount' => number_format((float) ($info['amount'] ?? 0), 2, '.', ''),
             'order_id' => (string) ($info['order_id'] ?? ''),
@@ -85,6 +85,8 @@ class ShurjoPayRegistrationService
             'shipping_phone_number' => $phone,
             'value1' => (string) ($info['value1'] ?? $phone),
             'value2' => (string) ($info['value2'] ?? 'Membership'),
+            'value3' => (string) ($info['value3'] ?? ''),
+            'value4' => (string) ($info['value4'] ?? ''),
         ];
 
         $response = Http::asMultipart()

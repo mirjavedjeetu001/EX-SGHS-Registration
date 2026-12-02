@@ -613,10 +613,10 @@ class AdminController extends Controller
         Setting::set('payment_password', $request->payment_password ?? '', 'string', 'ShurjoPay merchant password');
         Setting::set('payment_prefix', $request->payment_prefix ?? 'SHS', 'string', 'ShurjoPay order prefix');
         Setting::set('payment_mode', $request->payment_mode, 'string', 'Payment gateway mode (live/sandbox)');
-        Setting::set('metasoft_enabled', $request->metasoft_enabled == '1', 'boolean', 'Enable or disable MetaSoft Pay for membership registration');
+        Setting::set('metasoft_enabled', $request->metasoft_enabled == '1', 'boolean', 'Enable or disable MetaSoft Pay for online payments');
         Setting::set('metasoft_api_base_url', rtrim($request->metasoft_api_base_url, '/'), 'string', 'MetaSoft Pay API base URL');
         Setting::set('metasoft_gateway', $request->metasoft_gateway, 'string', 'Provider enabled for this merchant in MetaSoft Pay');
-        Setting::set('registration_payment_gateway', $request->registration_payment_gateway, 'string', 'Active membership registration payment gateway');
+        Setting::set('registration_payment_gateway', $request->registration_payment_gateway, 'string', 'Preferred online payment gateway when multiple gateways are enabled');
         if ($request->filled('metasoft_api_key')) {
             Setting::set('metasoft_api_key_encrypted', \Illuminate\Support\Facades\Crypt::encryptString($request->metasoft_api_key), 'string', 'Encrypted MetaSoft Pay secret API key');
         }
