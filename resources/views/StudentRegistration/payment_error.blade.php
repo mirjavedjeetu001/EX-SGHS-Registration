@@ -44,7 +44,7 @@
                         </svg>
                         <p class="text-sm text-amber-800">
                             <span class="font-semibold">Minimum Amount:</span> 
-                            <span class="text-lg font-bold text-amber-900">৳{{ $min_amount }}</span>
+                            <span class="text-lg font-bold text-amber-900">BDT {{ $min_amount }}</span>
                         </p>
                     </div>
                 </div>
@@ -53,7 +53,7 @@
                 @if(isset($entered_amount))
                 <div class="text-center py-4 border-y border-gray-100 mb-6">
                     <p class="text-sm text-gray-500 mb-1">You entered</p>
-                    <p class="text-3xl font-bold text-gray-400 line-through">৳{{ $entered_amount }}</p>
+                    <p class="text-3xl font-bold text-gray-400 line-through">BDT {{ $entered_amount }}</p>
                 </div>
                 @endif
                 
