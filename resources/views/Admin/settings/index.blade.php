@@ -231,13 +231,13 @@
                             <p class="form-hint">Stored encrypted. Leave blank to keep the current key.</p>
                         </div>
                         <div>
-                            <label class="form-label">Merchant Gateway ID</label>
+                            <label class="form-label">Payment Provider Inside MetaSoft</label>
                             <select name="metasoft_gateway" class="form-select">
                                 @foreach(['shurjopay' => 'ShurjoPay', 'eps' => 'EPS', 'paystation' => 'PayStation'] as $gatewayId => $gatewayName)
-                                    <option value="{{ $gatewayId }}" {{ $settings['metasoft_gateway'] === $gatewayId ? 'selected' : '' }}>{{ $gatewayName }}</option>
+                                    <option value="{{ $gatewayId }}" {{ $settings['metasoft_gateway'] === $gatewayId ? 'selected' : '' }}>{{ $gatewayName }} (through MetaSoft)</option>
                                 @endforeach
                             </select>
-                            <p class="form-hint">This provider must also be enabled for your merchant account in MetaSoft Pay.</p>
+                            <p class="form-hint">Choose a provider enabled on your MetaSoft merchant account. This is separate from the direct ShurjoPay switch above; disabling direct ShurjoPay does not disable ShurjoPay inside MetaSoft.</p>
                         </div>
                         <div>
                             <label class="form-label">Preferred Membership Registration Gateway</label>
@@ -249,7 +249,8 @@
                         </div>
                     </div>
                     <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                        Setup path: Admin Panel → Site Settings → Payment Gateway → MetaSoft Pay. Paste the merchant API key here, enable MetaSoft Pay, and choose the gateway ID enabled on your MetaSoft merchant account. When it is the only enabled payment gateway, membership registration uses it automatically. If both gateways are enabled, the preferred gateway above is used. Payment is verified server-to-server before registration is activated.
+                        <p>Enable MetaSoft Pay and choose a provider enabled on your MetaSoft merchant account. This provider choice is separate from the direct ShurjoPay switch. If MetaSoft is the only enabled membership gateway, registration uses it automatically; if both gateways are enabled, the preferred gateway above is used.</p>
+                        <p class="mt-2">MetaSoft merchant website host must match this callback URL: <code class="break-all">{{ url('/metasoft-payment-return') }}</code>. Payment is verified server-to-server before registration is activated; no webhook is required for this checkout flow.</p>
                     </div>
                 </div>
             </div>
