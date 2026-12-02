@@ -179,8 +179,8 @@
                         <div>
                             <label class="form-label">Order Prefix</label>
                             <input type="text" name="payment_prefix" value="{{ $settings['payment_prefix'] }}"
-                                   class="form-input" placeholder="e.g. SHS" maxlength="10">
-                            <p class="form-hint">Prefix for order IDs (max 10 chars)</p>
+                                   class="form-input" placeholder="Enter the prefix issued by ShurjoPay" maxlength="5">
+                            <p class="form-hint">Enter your merchant prefix from ShurjoPay (up to 5 characters). This value is now sent in the live payment request.</p>
                         </div>
                         <div>
                             <label class="form-label">Gateway Mode</label>
@@ -249,7 +249,7 @@
                         </div>
                     </div>
                     <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                        Add the API key in this settings page, enable MetaSoft Pay, then select it as the membership gateway. Payment status is verified server-to-server before registration is activated.
+                        Setup path: Admin Panel → Site Settings → Payment Gateway → MetaSoft Pay. Paste the merchant API key here, enable MetaSoft Pay, choose the gateway ID enabled on your MetaSoft merchant account, then select MetaSoft Pay as the membership gateway. Payment is verified server-to-server before registration is activated.
                     </div>
                 </div>
             </div>

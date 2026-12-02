@@ -586,7 +586,7 @@ class AdminController extends Controller
             'payment_enabled' => 'required|in:0,1',
             'payment_username' => 'nullable|string|max:255',
             'payment_password' => 'nullable|string|max:255',
-            'payment_prefix' => 'nullable|string|max:10',
+            'payment_prefix' => 'nullable|string|max:5',
             'payment_mode' => 'required|in:live,sandbox',
             'metasoft_enabled' => 'required|in:0,1',
             'metasoft_api_base_url' => 'required|url|starts_with:https://',

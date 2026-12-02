@@ -14,6 +14,7 @@ use App\Models\EventFieldValue;
 use App\Models\Setting;
 use App\Models\PaymentLog;
 use App\Services\MetasoftPayService;
+use App\Services\ShurjoPayRegistrationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -201,8 +202,19 @@ class StudentRegistrationController extends Controller
             }
         }
 
-        $shurjopay_service = new ShurjopayController();
-        return $shurjopay_service->checkout($info);
+        try {
+            $checkout = app(ShurjoPayRegistrationService::class)->createCheckout($info);
+            return redirect()->away($checkout['checkout_url']);
+        } catch (\Throwable $exception) {
+            \Log::error('ShurjoPay membership checkout failed', [
+                'student_id' => $students->id,
+                'error' => $exception->getMessage(),
+            ]);
+            return redirect()->route('payment_error_page', [
+                'error_title' => 'ShurjoPay checkout failed',
+                'error_message' => 'We could not start your payment. Check the ShurjoPay username, password, and merchant prefix in Admin Settings, then retry.',
+            ]);
+        }
     }
 
     /** Verify the MetaSoft Pay return directly with the payment API before activating a member. */
@@ -668,8 +680,7 @@ class StudentRegistrationController extends Controller
     {
         $or_id = $request->order_id;
         $phone = $request->customer_phone;
-        $shurjopay_service = new ShurjopayController();
-        $data = $shurjopay_service->verify($or_id);
+        $data = app(ShurjoPayRegistrationService::class)->verify((string) $or_id);
         $data2 = json_decode($data);
         
         // Log the payment attempt immediately (before any processing)
