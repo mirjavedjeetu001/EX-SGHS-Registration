@@ -46,6 +46,7 @@ jobs:
             "app/Services/ShurjoPayRegistrationService.php",
             "database/migrations/2026_12_02_000001_switch_membership_checkout_to_metasoft.php",
             "resources/views/Admin/settings/index.blade.php",
+            "resources/views/StudentRegistration/payment_error.blade.php",
             "app/Http/Controllers/Api/V1/AuthController.php",
             "app/Http/Controllers/Api/V1/ProfileController.php",
             "app/Http/Controllers/Api/V1/EventController.php",
