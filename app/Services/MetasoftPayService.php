@@ -38,11 +38,31 @@ class MetasoftPayService
             ->baseUrl($this->baseUrl());
     }
 
+    public function profile(): array
+    {
+        $response = $this->request()->get('profile');
+        $data = $response->json();
+        if (! $response->successful() || ! is_array($data) || blank($data['public_id'] ?? null)) {
+            $message = is_array($data) && is_string($data['message'] ?? null) ? ': '.$data['message'] : '.';
+            throw new RuntimeException('MetaSoft Pay API key check failed (HTTP '.$response->status().')'.$message);
+        }
+
+        return $data;
+    }
+
     public function createCheckout(array $payload): array
     {
+        $profile = $this->profile();
+        $gateway = (string) ($payload['gateway'] ?? '');
+        if (! in_array($gateway, $profile['enabled_gateways'] ?? [], true)) {
+            throw new RuntimeException('MetaSoft Pay has not enabled the selected provider for this merchant account.');
+        }
+
         $response = $this->request()->post('payments', $payload);
         if (! $response->successful()) {
-            throw new RuntimeException('MetaSoft Pay could not start checkout (HTTP '.$response->status().').');
+            $data = $response->json();
+            $message = is_array($data) && is_string($data['message'] ?? null) ? ': '.$data['message'] : '.';
+            throw new RuntimeException('MetaSoft Pay rejected checkout (HTTP '.$response->status().')'.$message);
         }
 
         $data = $response->json();

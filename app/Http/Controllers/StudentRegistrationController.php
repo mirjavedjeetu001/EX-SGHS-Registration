@@ -208,7 +208,7 @@ class StudentRegistrationController extends Controller
                 ]);
                 return redirect()->route('payment_error_page', [
                     'error_title' => 'Payment gateway unavailable',
-                    'error_message' => 'We could not start your payment. Please try again or contact the administrator.',
+                    'error_message' => $exception->getMessage(),
                 ]);
             }
         }
